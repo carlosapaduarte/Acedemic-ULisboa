@@ -1,156 +1,29 @@
-/* Container Principal */
-.settingsPage {
-    width: 100%;
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 2rem 1rem 6rem 1rem; /* Espaço extra em baixo para o botão */
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    font-family: var(--font-family1);
-    color: white;
-    animation: fade 0.5s ease;
-}
-
-@keyframes fade {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.settingTitle {
-    font-family: var(--font-family2);
-    font-size: 2.5rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--color-4); /* Amarelo de destaque */
-    margin-bottom: 1rem;
-    text-shadow: 2px 2px var(--color-3);
-}
-
-/* Estilo dos Cartões (Secções) */
-.sectionCard {
-    background-color: var(--color-3);
-    padding: 2rem;
-    position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    
-    /* Cantos cortados estilo Challenge */
-    --edge-size: 1.5rem;
-    clip-path: polygon(
-        var(--edge-size) 0%, 100% 0%, 
-        100% calc(100% - var(--edge-size)), 
-        calc(100% - var(--edge-size)) 100%, 
-        0% 100%, 0% var(--edge-size)
-    );
-}
-
-.sectionCard h2 {
-    font-family: var(--font-family2);
-    text-transform: uppercase;
-    font-size: 1.2rem;
-    margin-bottom: 1.5rem;
-    color: var(--color-2); /* Verde neon */
-    letter-spacing: 1px;
-}
-
-/* Inputs e Labels */
-.fieldGroup {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-.fieldGroup label {
-    font-weight: 700;
-    min-width: 120px;
-    opacity: 0.8;
-}
-
-.nameInput {
-    background-color: rgba(255, 255, 255, 0.9);
-    border: none;
-    padding: 0.8rem 1rem;
-    font-family: var(--font-family1);
-    font-size: 1rem;
-    color: black;
-    flex: 1;
-    border-radius: 4px;
-    outline: none;
-    transition: box-shadow 0.2s;
-}
-
-.nameInput:focus {
-    box-shadow: 0 0 0 3px var(--color-2);
-}
-
-/* Grelha de Avatares */
-.avatarGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-    gap: 1rem;
-    margin-top: 1rem;
-}
-
-.avatarItem {
-    cursor: pointer;
-    transition: transform 0.2s;
-    border-radius: 50%;
-    padding: 5px;
-    border: 3px solid transparent;
-}
-
-.avatarItem:hover {
-    transform: scale(1.1);
-    background-color: rgba(255, 255, 255, 0.1);
-}
-
-.avatarSelected {
-    border-color: var(--color-2);
-    background-color: rgba(125, 244, 190, 0.2);
-}
-
-/* Área do Botão de Guardar (imagem_026b9b.png style) */
-.footerActions {
-    display: flex;
-    justify-content: center;
-    margin-top: 1rem;
-}
-
-.saveButton {
-    /* composes: cutButton from '@/components/Button/button.module.css'; <- Se tiveres um componente base */
-    background-color: var(--color-4); /* Cor amarela ou salmão conforme imagem */
-    color: black;
-    padding: 1.2rem 3rem;
-    font-family: var(--font-family2);
-    font-weight: 800;
-    font-size: 1.1rem;
-    text-transform: uppercase;
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    /* O recorte exato do botão */
-    --edge-btn: 12px;
-    clip-path: polygon(
-        var(--edge-btn) 0%, 100% 0%, 
-        100% calc(100% - var(--edge-btn)), 
-        calc(100% - var(--edge-btn)) 100%, 
-        0% 100%, 0% var(--edge-btn)
-    );
-}
-
-.saveButton:hover {
-    background-color: var(--color-4-hover);
-    transform: translateY(-2px);
-}
-
-.saveButton:active {
-    transform: translateY(0);
-}
-
-.success {
-    background-color: var(--color-2) !important;
-}
+.settingsPage { width: min(100% - 2rem, 860px); margin: 0 auto; padding: 2.5rem 0 7rem; color: var(--text-color-2); font-family: var(--font-family1), sans-serif; }
+.settingTitle { margin: 0 0 2rem; color: var(--color-4); font-family: var(--font-family2), sans-serif; font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: .04em; text-transform: uppercase; }
+.sectionsWrapper { display: grid; gap: 1.25rem; }
+.sectionCard { padding: 1.5rem; background: var(--color-3); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.12); }
+.cardTitle { margin: 0 0 1.25rem; color: var(--color-2); font-family: var(--font-family2), sans-serif; font-size: 1.2rem; letter-spacing: .04em; text-transform: uppercase; }
+.fieldGroup { display: grid; gap: .45rem; margin-bottom: 1rem; }
+.label { color: rgba(255,255,255,.78); font-size: .9rem; font-weight: 700; }
+.readOnlyValue { color: rgba(255,255,255,.9); }
+.nameInput { width: 100%; box-sizing: border-box; padding: .75rem .9rem; border: 2px solid transparent; border-radius: 8px; background: rgba(255,255,255,.95); color: #191019; font: inherit; }
+.nameInput:focus { border-color: var(--color-2); outline: none; }
+.description { margin: -.5rem 0 1rem; color: rgba(255,255,255,.78); }
+.levelButtonGroup { display: flex; flex-wrap: wrap; gap: .75rem; }
+.levelBtn { flex: 1 1 150px; padding: .75rem 1rem; border: 1px solid rgba(125,244,190,.45); border-radius: 8px; background: transparent; color: var(--text-color-2); font: inherit; font-weight: 700; }
+.levelBtn:hover, .levelBtnSelected { background: var(--color-2); color: #241027; }
+.avatarGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 1rem; }
+.avatarItem { padding: 5px; border: 3px solid transparent; border-radius: 50%; cursor: pointer; transition: transform .2s; }
+.avatarItem:hover { transform: scale(1.06); background: rgba(255,255,255,.08); }
+.avatarSelected { border-color: var(--color-2); background: rgba(125,244,190,.18); }
+.avatarImg { display: block; width: 100%; height: auto; }
+.cardHeaderWithBadge, .systemRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.comingSoonBadge { color: var(--color-4); font-size: .8rem; }
+.switchDisabled { opacity: .55; }
+.slider { display: block; width: 42px; height: 24px; border-radius: 20px; background: rgba(255,255,255,.25); }
+.actionFooter { display: flex; justify-content: center; margin-top: 1.5rem; }
+.saveButton { width: min(100%, 360px); padding: .9rem 1.25rem; border: 0; border-radius: 8px; background: var(--color-4); color: #241027; font: 800 1rem var(--font-family2), sans-serif; text-transform: uppercase; cursor: pointer; }
+.saveButton:hover { background: var(--color-4-hover); }
+.saveButton:disabled { cursor: wait; opacity: .65; }
+.loadingContainer { display: grid; min-height: 40vh; place-items: center; color: white; }
+@media (max-width: 600px) { .settingsPage { width: min(100% - 1.25rem, 860px); padding-top: 1.5rem; } .sectionCard { padding: 1.15rem; } .systemRow { align-items: flex-start; } }

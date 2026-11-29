@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request, HTTPException, Depends
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy.orm import Session
+from sqlmodel import Session, select
 from datetime import timedelta
 import os
 from repository.sql.models.database import predefined_global_tag_names
@@ -8,13 +8,99 @@ from repository.sql.models.database import get_session
 from service.auth.saml_service import init_saml_auth, prepare_request
 from repository.sql.commons.repo_sql import CommonsSqlRepo
 from service.common.security import create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
+from service.common.security import get_password_hash
 from service.gamification import core as gamification_service
 from repository.sql.models.models import TagModel, UserTagLink, UserModel
+from router.commons.dtos.input_dtos import CreateUserInputDto
+from service.common import common as common_service
+from urllib.parse import urlencode
 
 router = APIRouter(
     prefix="/auth/ulisboa",
     tags=["Authentication"]
 )
+
+
+def _local_dev_login_is_enabled(request: Request) -> bool:
+    """Keep the development login unavailable outside a local development host."""
+    enabled = os.getenv("LOCAL_DEV_LOGIN_ENABLED", "false").lower() == "true"
+    environment = os.getenv("APP_ENV", "production").lower()
+    host = request.headers.get("host", "").split(":", 1)[0].lower()
+    return enabled and environment == "development" and host in {
+        "localhost", "127.0.0.1", "[::1]"
+    }
+
+
+@router.get("/dev-login", include_in_schema=False)
+async def dev_login(request: Request, target: str = "tracker", db: Session = Depends(get_session)):
+    """Log in the configured local-only test user and redirect to one of the apps."""
+    if not _local_dev_login_is_enabled(request):
+        raise HTTPException(status_code=404, detail="Not found")
+    if target not in {"tracker", "challenge"}:
+        raise HTTPException(status_code=400, detail="Invalid application target")
+
+    username = os.getenv("LOCAL_DEV_LOGIN_USERNAME")
+    password = os.getenv("LOCAL_DEV_LOGIN_PASSWORD")
+    if not username or not password:
+        raise HTTPException(
+            status_code=500,
+            detail="LOCAL_DEV_LOGIN_USERNAME and LOCAL_DEV_LOGIN_PASSWORD are required",
+        )
+
+    user = None
+    try:
+        user = common_service.authenticate_user(db, username, password)
+    except (TypeError, ValueError):
+        # A pre-existing SAML-only account may not have a local password.
+        pass
+    is_new_user = False
+    if not user:
+        existing_user = CommonsSqlRepo.get_user_by_username(db, username)
+        if existing_user:
+            user_model = db.exec(
+                select(UserModel).where(UserModel.username == username)
+            ).first()
+            if user_model is None:
+                raise HTTPException(status_code=401, detail="Local user not found")
+            user_model.hashed_password = get_password_hash(password)
+            db.add(user_model)
+            db.commit()
+            user = CommonsSqlRepo.get_user_by_username(db, username)
+        else:
+            user = common_service.create_user(
+                db, CreateUserInputDto(username=username, password=password)
+            )
+            is_new_user = True
+
+    try:
+        gamification_service.update_login_streak(db, user.id)
+    except Exception:
+        db.rollback()
+
+    access_token = create_access_token(
+        data={"sub": user.username},
+        expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+    frontend_key = (
+        "DEV_FRONTEND_CHALLENGE_URL"
+        if target == "challenge"
+        else "DEV_FRONTEND_TRACKER_URL"
+    )
+    frontend_url = os.getenv(
+        frontend_key,
+        "http://localhost:5173/challenge"
+        if target == "challenge"
+        else "http://localhost:5273/tracker",
+    ).rstrip("/")
+    query = urlencode({
+        "token": access_token,
+        "username": user.username,
+        "target": target,
+        "new": str(is_new_user).lower(),
+    })
+    return RedirectResponse(
+        url=f"{frontend_url}/sso-callback?{query}", status_code=303
+    )
 
 @router.get("/login", summary="Iniciar Login ULisboa (SAML)")
 async def saml_login(request: Request, target: str = "tracker"):

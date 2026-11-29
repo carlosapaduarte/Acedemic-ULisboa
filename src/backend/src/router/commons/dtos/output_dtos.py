@@ -26,6 +26,7 @@ class UserOutputDto(BaseModel):
     fullName: str | None = None
     affiliation: List[str] = []
     institutional_email: Optional[str] = None
+    currentChallengeLevel: Optional[int] = None
     
     @classmethod
     def fromUser(cls, user):
@@ -60,7 +61,12 @@ class UserOutputDto(BaseModel):
             batches=batches_dtos,
             custom_colors=colors,
             displayName=getattr(user, "display_name", None),
-            institutional_email=getattr(user, "institutional_email", None)
+            institutional_email=getattr(user, "institutional_email", None),
+            currentChallengeLevel=(
+                user.metrics.current_challenge_level
+                if getattr(user, "metrics", None)
+                else None
+            )
         )
 
 class TagOutputDto(BaseModel):

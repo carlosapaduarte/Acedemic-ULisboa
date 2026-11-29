@@ -210,6 +210,7 @@ function useTimerSetup(
 
   function onTimerFinish() {
     const timerKey = timerStopDate?.getTime() ?? activeBlock?.endDate.getTime() ?? null;
+    if (timerKey === null) return;
     if (timerKey !== null && lastFinishedTimerKey.current === timerKey) return;
     if (timerKey !== null) lastFinishedTimerKey.current = timerKey;
 
@@ -221,6 +222,7 @@ function useTimerSetup(
     if (isStudyPhase) {
       const elapsed = getElapsedMinutes();
       onSessionEnd(elapsed);
+      service.completePomodoroCycle().catch((error) => setError(error));
 
       setIsStudyPhase(false);
       const now = new Date();

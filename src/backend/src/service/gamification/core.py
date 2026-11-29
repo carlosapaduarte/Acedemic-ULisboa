@@ -59,6 +59,21 @@ def update_login_streak(db: Session, user_id: int) -> List[Badge]: # Adicionado 
         
     return newly_awarded
 
+def update_pomodoro_cycle_metrics(db: Session, user_id: int) -> List[Badge]:
+    """Count one successfully completed Pomodoro work cycle and evaluate badges."""
+    user_metrics = _get_or_create_user_metrics(db, user_id)
+    user_metrics.total_pomodoro_cycles += 1
+    db.add(user_metrics)
+    db.commit()
+    db.refresh(user_metrics)
+
+    newly_awarded, all_earned_codes = evaluate_and_award_badges(
+        db, user_id, context={"action": "pomodoro_cycle_completed"}
+    )
+    if newly_awarded:
+        evaluate_and_promote_leagues(db, user_id, all_earned_codes)
+    return newly_awarded
+
 def update_challenge_completion_metrics(db: Session, user_id: int) -> List[Badge]:
     """Incrementa métricas de desafio, avalia tudo, e DEVOLVE as medalhas ganhas."""
     user_metrics = _get_or_create_user_metrics(db, user_id)

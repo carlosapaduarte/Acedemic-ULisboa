@@ -80,6 +80,7 @@ class UserMetricsResponse(BaseModel):
     challenges_completed_in_current_level: int
     study_sessions_completed: int
     total_points: int
+    total_pomodoro_cycles: int = 0
 
 class GamificationProfileResponse(BaseModel):
     badges_status: List[UserBadgesStatusDto]

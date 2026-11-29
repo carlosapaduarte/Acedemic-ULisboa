@@ -33,6 +33,7 @@ export default function SettingsPage() {
   const [user, setUser] = useState<UserInfo | null>(null);
 
   const [displayName, setDisplayName] = useState<string>("");
+  const [selectedChallengeLevel, setSelectedChallengeLevel] = useState<number | null>(null);
   const [selectedAvatarIndex, setSelectedAvatarIndex] = useState<number>(-1);
   const [avatars, setAvatars] = useState<string[]>([]);
 
@@ -48,6 +49,7 @@ export default function SettingsPage() {
       .then((data) => {
         setUser(data);
         setDisplayName(data.displayName || data.username || "");
+        setSelectedChallengeLevel(data.currentChallengeLevel ?? 1);
 
         const currentAvatarIndex = loadedAvatars.findIndex((a) =>
           a.includes(data.avatarFilename),
@@ -76,12 +78,17 @@ export default function SettingsPage() {
 
       promises.push(service.updateDisplayName(displayName));
 
+      if (selectedChallengeLevel !== null && selectedChallengeLevel !== user.currentChallengeLevel) {
+        promises.push(service.updateChallengeLevel(selectedChallengeLevel));
+      }
+
       if (promises.length > 0) {
         await Promise.all(promises);
         setUser({
           ...user,
           avatarFilename: newAvatarFullString?.split("/").pop() || user.avatarFilename,
           displayName: displayName,
+          currentChallengeLevel: selectedChallengeLevel,
         });
       }
 
@@ -130,20 +137,18 @@ export default function SettingsPage() {
         </section>
 
         {/* SECÇÃO: NÍVEL DO DESAFIO (FUNCIONALIDADE FUTURA) */}
-        <section className={classNames(styles.sectionCard, styles.disabledSection)}>
-          <div className={styles.cardHeaderWithBadge}>
-            <h2 className={styles.cardTitle}>{t("settings:challenge_level_title")}</h2>
-            <span className={styles.comingSoonBadge}>{t("settings:coming_soon")}</span>
-          </div>
+        <section className={styles.sectionCard}>
+          <h2 className={styles.cardTitle}>{t("settings:challenge_level_title")}</h2>
           <p className={styles.description}>{t("settings:challenge_level_description")}</p>
 
           <div className={styles.levelButtonGroup}>
             {CHALLENGE_LEVELS.map((level) => {
-              const isSelected = user?.currentChallengeLevel === level.id;
+              const isSelected = selectedChallengeLevel === level.id;
               return (
                 <button
                   key={level.id}
-                  disabled
+                  type="button"
+                  onClick={() => setSelectedChallengeLevel(level.id)}
                   className={classNames(styles.levelBtn, isSelected && styles.levelBtnSelected)}
                 >
                   {t(`settings:${level.labelKey}`)}

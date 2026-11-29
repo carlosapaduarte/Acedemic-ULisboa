@@ -466,6 +466,7 @@ class UserMetric(SQLModel, table=True):
 
     study_sessions_completed: int = Field(default=0, nullable=False)
     total_points: int = Field(default=0, nullable=False)
+    total_pomodoro_cycles: int = Field(default=0, nullable=False)
 
     user: UserModel = Relationship(back_populates="metrics")
     

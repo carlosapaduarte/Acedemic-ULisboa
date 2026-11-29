@@ -5,6 +5,7 @@ from sqlmodel import Session
 import logging
 
 from repository.sql.models.database import get_session as get_db_session
+from repository.sql.models import models
 from router.commons.common import get_current_user_id
 from router.commons.dtos.gamification_dtos import (
     BadgeResponse,
@@ -21,6 +22,18 @@ from service.gamification import core as gamification_service
 router = APIRouter(prefix="/gamification", tags=["Gamification"])
 
 logger = logging.getLogger(__name__)
+
+@router.post("/pomodoro-cycles/me/complete")
+def complete_pomodoro_cycle(
+    user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db_session),
+):
+    newly_awarded = gamification_service.update_pomodoro_cycle_metrics(db, user_id)
+    metrics = db.get(models.UserMetric, user_id)
+    return {
+        "total_pomodoro_cycles": metrics.total_pomodoro_cycles if metrics else 0,
+        "newly_awarded_badges": newly_awarded,
+    }
 
 @router.get( "/badges",response_model=List[BadgeResponse],summary="Obter todas as definições de medalhas",description="Retorna todas as medalhas disponíveis, filtradas pelo scope da aplicação.")
 def get_all_badges(

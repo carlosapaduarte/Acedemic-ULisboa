@@ -1191,6 +1191,17 @@ async function addTrackedTime(taskIds: number[], minutes: number) {
   }
 }
 
+async function completePomodoroCycle() {
+  const response = await doFetch({
+    path: "gamification/pomodoro-cycles/me/complete",
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw new Error("Could not record completed Pomodoro cycle");
+  }
+  return response.json();
+}
+
 export const service = {
   login,
   testTokenValidity,
@@ -1240,6 +1251,7 @@ export const service = {
   finishStudySession,
   markTutorialAsSeen,
   addTrackedTime,
+  completePomodoroCycle,
   renameArchive,
   renameFile,
   updateDisplayName,

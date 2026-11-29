@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
@@ -27,4 +27,4 @@ class ChallengeCompletedDto(BaseModel):
 
 # DOCUMENTAÇÃO: Classe para receber o novo nível vindo das definições
 class UpdateChallengeLevelDto(BaseModel):
-    level: int
+    level: int = Field(ge=1, le=3)
