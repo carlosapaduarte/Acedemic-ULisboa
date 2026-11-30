@@ -1215,17 +1215,27 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
             week_study_time_model: WeekStudyTimeModel | None = result.first()
             
             if week_study_time_model is None:
-                raise # TODO!
+                week_study_time_model = WeekStudyTimeModel(
+                    year=week_and_year.year,
+                    week=week_and_year.week,
+                    total=study_session_time,
+                    average_by_session=study_session_time,
+                    n_of_sessions=1,
+                    user_id=user_id,
+                )
             else:
                 if week_study_time_model.n_of_sessions == 0:
-                    new_average = study_session_time    
+                    new_average = study_session_time
                 else:
-                    new_average = ((week_study_time_model.average_by_session * week_study_time_model.n_of_sessions) + study_session_time) / (week_study_time_model.n_of_sessions + 1)
-                    new_average = round(new_average, 1)                
+                    new_average = (
+                        (week_study_time_model.average_by_session * week_study_time_model.n_of_sessions)
+                        + study_session_time
+                    ) / (week_study_time_model.n_of_sessions + 1)
+                    new_average = round(new_average, 1)
                 week_study_time_model.average_by_session = new_average
                 week_study_time_model.n_of_sessions += 1
-                session.add(week_study_time_model)
-                session.commit()
+            session.add(week_study_time_model)
+            session.commit()
     
     def get_task(self, user_id: int, task_id: int) -> Task:
         with Session(engine) as session:

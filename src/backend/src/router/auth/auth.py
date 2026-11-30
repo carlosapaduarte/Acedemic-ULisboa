@@ -8,7 +8,6 @@ from repository.sql.models.database import get_session
 from service.auth.saml_service import init_saml_auth, prepare_request
 from repository.sql.commons.repo_sql import CommonsSqlRepo
 from service.common.security import create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
-from service.common.security import get_password_hash
 from service.gamification import core as gamification_service
 from repository.sql.models.models import TagModel, UserTagLink, UserModel
 from router.commons.dtos.input_dtos import CreateUserInputDto
@@ -25,9 +24,9 @@ def _local_dev_login_is_enabled(request: Request) -> bool:
     """Keep the development login unavailable outside a local development host."""
     enabled = os.getenv("LOCAL_DEV_LOGIN_ENABLED", "false").lower() == "true"
     environment = os.getenv("APP_ENV", "production").lower()
-    host = request.headers.get("host", "").split(":", 1)[0].lower()
+    host = (request.url.hostname or "").lower()
     return enabled and environment == "development" and host in {
-        "localhost", "127.0.0.1", "[::1]"
+        "localhost", "127.0.0.1", "::1"
     }
 
 
@@ -47,35 +46,23 @@ async def dev_login(request: Request, target: str = "tracker", db: Session = Dep
             detail="LOCAL_DEV_LOGIN_USERNAME and LOCAL_DEV_LOGIN_PASSWORD are required",
         )
 
-    user = None
-    try:
-        user = common_service.authenticate_user(db, username, password)
-    except (TypeError, ValueError):
-        # A pre-existing SAML-only account may not have a local password.
-        pass
+    existing_user = CommonsSqlRepo.get_user_by_username(db, username)
     is_new_user = False
-    if not user:
-        existing_user = CommonsSqlRepo.get_user_by_username(db, username)
-        if existing_user:
-            user_model = db.exec(
-                select(UserModel).where(UserModel.username == username)
-            ).first()
-            if user_model is None:
-                raise HTTPException(status_code=401, detail="Local user not found")
-            user_model.hashed_password = get_password_hash(password)
-            db.add(user_model)
-            db.commit()
-            user = CommonsSqlRepo.get_user_by_username(db, username)
-        else:
-            user = common_service.create_user(
-                db, CreateUserInputDto(username=username, password=password)
+    if existing_user:
+        if not existing_user.hashed_password:
+            raise HTTPException(
+                status_code=401, detail="Use a dedicated local test account"
             )
-            is_new_user = True
+        user = common_service.authenticate_user(db, username, password)
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid local credentials")
+    else:
+        user = common_service.create_user(
+            db, CreateUserInputDto(username=username, password=password)
+        )
+        is_new_user = True
 
-    try:
-        gamification_service.update_login_streak(db, user.id)
-    except Exception:
-        db.rollback()
+    gamification_service.update_login_streak(db, user.id)
 
     access_token = create_access_token(
         data={"sub": user.username},
@@ -218,4 +205,3 @@ async def metadata(request: Request):
         return Response(content=metadata, media_type="application/xml")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
