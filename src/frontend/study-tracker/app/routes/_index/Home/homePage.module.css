@@ -54,9 +54,8 @@
 }
 
 .card {
-  background-color: #fff;
-  --edge-size: 0.8rem;
-  clip-path: polygon(var(--edge-size) 0,
+  --edge-size: 1rem;
+  --card-shape: polygon(var(--edge-size) 0,
       calc(100% - var(--edge-size)) 0,
       100% var(--edge-size),
       100% calc(100% - var(--edge-size)),
@@ -64,21 +63,46 @@
       var(--edge-size) 100%,
       0 calc(100% - var(--edge-size)),
       0 var(--edge-size));
+  clip-path: var(--card-shape);
+  background-color: transparent;
   padding: 1.5rem;
-  border: 1px solid rgba(89, 46, 37, 0.1);
+  border: 0;
   display: flex;
   flex-direction: column;
   transition: all 0.2s ease;
   position: relative;
+  z-index: 0;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
   cursor: pointer;
+}
+
+.card::before,
+.card::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--card-shape);
+  pointer-events: none;
+}
+
+.card::before {
+  inset: 0;
+  background: rgba(89, 46, 37, 0.2);
+  z-index: -2;
+  transition: background-color 0.2s ease;
+}
+
+.card::after {
+  inset: 2px;
+  background: #fff;
+  z-index: -1;
 }
 
 .card:hover {
   transform: translateY(-2px);
-  border-color: var(--color-2);
-  box-shadow: 0 6px 15px rgba(89, 46, 37, 0.1);
+}
+
+.card:hover::before {
+  background: var(--color-2);
 }
 
 .cardHeader {
@@ -225,7 +249,15 @@
   gap: 10px;
   padding: 10px;
   background-color: var(--color-1);
-  border-radius: 8px;
+  --edge-size: 0.5rem;
+  clip-path: polygon(var(--edge-size) 0,
+      calc(100% - var(--edge-size)) 0,
+      100% var(--edge-size),
+      100% calc(100% - var(--edge-size)),
+      calc(100% - var(--edge-size)) 100%,
+      var(--edge-size) 100%,
+      0 calc(100% - var(--edge-size)),
+      0 var(--edge-size));
   align-items: center;
   font-size: 0.9rem;
 }

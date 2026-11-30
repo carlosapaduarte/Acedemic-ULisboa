@@ -22,6 +22,8 @@ export default function Statistics() {
   const [moodHistory, setMoodHistory] = useState<DailyEnergyStatus[]>([]);
   const [weeklyStudyTime, setWeeklyStudyTime] = useState<WeekTimeStudy[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     async function loadData() {
@@ -38,7 +40,9 @@ export default function Statistics() {
         setWeeklyStudyTime(studyTime);
         setEvents(allEvents);
       } catch (error) {
-        console.error("Erro ao carregar estatísticas:", error);
+        setLoadError(true);
+      } finally {
+        setLoading(false);
       }
     }
     loadData();
@@ -50,6 +54,9 @@ export default function Statistics() {
       <div className={styles.pageTitleDiv}>
         <span className={styles.pageTitle}>{t("statistics:title")}</span>
       </div>
+      {loading ? <p>{t("statistics:loading")}</p> : loadError ? (
+        <p role="alert">{t("statistics:statistics_load_error")}</p>
+      ) : <>
 
       {/* 2. CARTÕES DE RESUMO (TOPO)*/}
       <div className="tutorial-target-stats-summary" style={{ width: "100%" }}>
@@ -85,6 +92,7 @@ export default function Statistics() {
           <DrillDownStats />
         </div>
       </div>
+      </>}
     </RequireAuthn>
   );
 }

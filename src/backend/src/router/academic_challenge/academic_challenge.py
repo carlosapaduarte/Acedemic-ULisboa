@@ -76,12 +76,8 @@ def update_challenge_level(
         input_dto: UpdateChallengeLevelDto,
         db: Session = Depends(get_db_session)
 ):
-    """
-    DOCUMENTAÇÃO: Rota dedicada para atualizar o nível do desafio a partir da página de Definições.
-    Utiliza o serviço de gamificação para guardar o nível no estado atual do utilizador.
-    """
-    gamification_service.set_user_challenge_level(
+    batch_id = academic_challenge_service.change_challenge_level(
         db=db, user_id=user_id, level=input_dto.level
     )
     
-    return {"status": "success", "level_updated_to": input_dto.level}
+    return {"status": "success", "level_updated_to": input_dto.level, "batch_id": batch_id}

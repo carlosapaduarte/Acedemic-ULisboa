@@ -108,6 +108,8 @@ export function useChallenges() {
                     (a, b) => b.startDate - a.startDate,
                 );
                 setBatches(sortedBatches);
+                setCurrentBatch(undefined);
+                setCurrentDayIndex(undefined);
 
                 if (sortedBatches.length > 0) {
                     const latestBatch: Batch = sortedBatches[0];

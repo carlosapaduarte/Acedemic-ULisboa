@@ -3,10 +3,81 @@
     background-color: transparent;
     color: unset;
     border: none;
+    cursor: pointer;
+    padding: 0;
 }
 
 .settingsButtonIcon {
     margin-top: -3px;
     width: 32px;
     height: 32px;
+}
+
+.settingsButton:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+
+.menu {
+    --edge-size: 0.75rem;
+    clip-path: polygon(var(--edge-size) 0, calc(100% - var(--edge-size)) 0,
+        100% var(--edge-size), 100% calc(100% - var(--edge-size)),
+        calc(100% - var(--edge-size)) 100%, var(--edge-size) 100%,
+        0 calc(100% - var(--edge-size)), 0 var(--edge-size));
+    box-sizing: border-box;
+    width: min(250px, var(--radix-dropdown-menu-content-available-width));
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    overflow-y: auto;
+    padding: 0.75rem;
+    background: #fff;
+    color: var(--color-3);
+    font-family: var(--font-family1), sans-serif;
+    z-index: 1000;
+}
+
+.menuLabel {
+    padding: 0.4rem 0.65rem 0.65rem;
+    color: var(--color-3);
+    font-family: var(--font-family2), sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.menuItem {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0.65rem;
+    color: var(--color-3);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    outline: none;
+}
+
+.menuItem svg {
+    flex: 0 0 auto;
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.menuItem[data-highlighted] {
+    background: var(--color-2);
+    color: var(--color-3);
+}
+
+.separator {
+    height: 1px;
+    margin: 0.4rem 0;
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.logoutItem {
+    color: var(--color-text-danger);
 }

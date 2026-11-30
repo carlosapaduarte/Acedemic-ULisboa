@@ -301,6 +301,9 @@
 }
 
 .insightTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   color: red;
   font-size: 0.8rem;
   text-transform: uppercase;
@@ -453,5 +456,10 @@
 }
 
 .insightImpactLabel svg {
+  flex: 0 0 auto;
+}
+
+.insightTitle svg,
+.statTitle svg {
   flex: 0 0 auto;
 }

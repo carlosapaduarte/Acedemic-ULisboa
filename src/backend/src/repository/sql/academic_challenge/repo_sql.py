@@ -1,4 +1,5 @@
 import random
+from contextlib import nullcontext
 from datetime import datetime
 from typing import Optional
 
@@ -13,8 +14,8 @@ engine = database.get_engine()
 
 class AcademicChallengeSqlRepo(AcademicChallengeRepo):
 
-    def create_new_batch(self, user_id: int, new_level: int, challenge_ids: list[int] | list[list[int]]) -> int:
-        with Session(engine) as session:
+    def create_new_batch(self, user_id: int, new_level: int, challenge_ids: list[int] | list[list[int]], db: Session | None = None) -> int:
+        with (nullcontext(db) if db is not None else Session(engine)) as session:
 
             # Generates a random ID, that is not yet taken
             random_generated_id: int = 0
@@ -84,7 +85,10 @@ class AcademicChallengeSqlRepo(AcademicChallengeRepo):
             session.add_all(batch_days)
             session.flush()
             session.add_all(challenges)
-            session.commit()
+            if db is None:
+                session.commit()
+            else:
+                session.flush()
 
             return new_batch.id
 

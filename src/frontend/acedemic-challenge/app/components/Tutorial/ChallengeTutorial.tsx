@@ -9,6 +9,7 @@ import Joyride, {
 import { useLocation } from "@remix-run/react";
 import { service, UserInfo } from "~/service/service";
 import { useTranslation } from "react-i18next";
+import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 
 interface ChallengeTutorialProps {
     user: UserInfo | null;
@@ -19,7 +20,8 @@ export function ChallengeTutorial({
     user,
     refreshUser,
 }: ChallengeTutorialProps) {
-    const { t } = useTranslation(["tutorial"]);
+    const { t } = useTranslation(["tutorial", "settings"]);
+    const { notify } = useAppFeedback();
     const [run, setRun] = useState(false);
     const [steps, setSteps] = useState<Step[]>([]);
     const [tutorialKey, setTutorialKey] = useState("");
@@ -104,14 +106,14 @@ export function ChallengeTutorial({
     const handleJoyrideCallback = async (data: CallBackProps) => {
         const { status } = data;
 
-        if ([STATUS.FINISHED, STATUS.SKIPPED].includes(status as any)) {
+        if (status === STATUS.FINISHED || status === STATUS.SKIPPED) {
             setRun(false);
             if (tutorialKey) {
-                if (service.markTutorialAsSeen) {
+                try {
                     await service.markTutorialAsSeen(tutorialKey);
                     refreshUser();
-                } else {
-                    console.warn("Service method markTutorialAsSeen not implemented yet");
+                } catch {
+                    notify({ type: "error", message: t("settings:tutorial_save_error") });
                 }
             }
         }

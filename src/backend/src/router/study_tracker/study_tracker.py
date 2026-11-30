@@ -7,11 +7,31 @@ from router.commons.common import get_current_user_id
 from router.study_tracker.dtos.input_dtos import CreateArchiveInputDto, MarkTutorialAsSeenInputDto, CreateCurricularUnitInputDto, CreateDailyTags, CreateFileInputDto, CreateGradeInputDto, CreateTaskInputDto, CreateEventInputDto, CreateScheduleNotAvailableBlockInputDto, EditTaskInputDto, TrackTimeInputDto, UpdateArchiveInputDto, UpdateCurricularUnitInputDto, UpdateEventInputDto, UpdateFileInputDto, UpdateGradeValueDto, UpdateStudyTrackerReceiveNotificationsPrefInputDto, UpdateStudyTrackerWeekPlanningDayInputDto, UpdateTaskStatus, CreateMoodLogInputDto
 from router.study_tracker.dtos.output_dtos import ArchiveOutputDto, FileOutputDto, CurricularUnitOutputDto,MoodLogOutputDto, DailyEnergyStatusOutputDto, DailyTasksProgressOutputDto, EventOutputDto, UserTaskOutputDto, WeekTimeStudyOutputDto
 from service import study_tracker as study_tracker_service
+from service.focus_sessions import record_focus, focus_statistics
+from router.study_tracker.dtos.input_dtos import RecordFocusInputDto
+from repository.sql.models.database import get_session
+from sqlmodel import Session
 
 
 router = APIRouter(
     prefix="/study-tracker",
 )
+
+@router.post("/users/me/focus-sessions")
+def save_focus_session(
+    user_id: Annotated[int, Depends(get_current_user_id)],
+    dto: RecordFocusInputDto,
+    db: Session = Depends(get_session),
+):
+    return record_focus(db, user_id, dto)
+
+@router.get("/users/me/statistics/focus-sessions")
+def get_focus_statistics(
+    user_id: Annotated[int, Depends(get_current_user_id)],
+    timeZone: str = "Europe/Lisbon",
+    db: Session = Depends(get_session),
+):
+    return focus_statistics(db, user_id, timeZone)
 
 @router.post("/users/me/tasks")
 def create_task(

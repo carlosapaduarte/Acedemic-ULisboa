@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from repository.sql.models.models import UserMetric
+from domain.commons.user_metrics import UserMetrics
 
 
 class UserNote:
@@ -41,7 +41,7 @@ class User:
             avatar_filename: str | None,
             share_progress: bool | None,
             batches: list[Batch], 
-            metrics: Optional[UserMetric] = None,
+            metrics: Optional[UserMetrics] = None,
             display_name: str | None = None
     ) -> None:
         self.id = id

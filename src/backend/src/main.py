@@ -2,7 +2,7 @@ import os
 import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from exception import AlreadyExistsException, InvalidDate, NotFoundException, NotAvailableScheduleBlockCollision, UsernameAlreadyExistsException
+from exception import AlreadyExistsException, InvalidDate, InvalidInputException, NotFoundException, NotAvailableScheduleBlockCollision, UsernameAlreadyExistsException
 from router import u_lisboa_auth
 from router.academic_challenge import academic_challenge
 from router.commons import common
@@ -30,18 +30,26 @@ logger = logging.getLogger(__name__)
 
 
 # CORS
-dev_mode = True
+dev_mode = os.getenv("APP_ENV", "production").lower() == "development"
 if dev_mode:
-    origins = ["*"]
+    origins = [
+        f"http://{host}:{port}"
+        for host in ("localhost", "127.0.0.1", "[::1]")
+        for port in (3000, 3001, 3002, 3003, 5073, 5173, 5273)
+    ]
 else:
     origins = [
         "https://acedemic.studentlife.ulisboa.pt",
-        "http://localhost:3000",
-        "http://localhost:3001",
-        "http://localhost:3002",
-        "http://localhost:5173",
-        "http://localhost:5273",
     ]
+
+if os.getenv("CORS_ORIGINS"):
+    origins = [
+        origin.strip()
+        for origin in os.environ["CORS_ORIGINS"].split(",")
+        if origin.strip()
+    ]
+if "*" in origins:
+    raise ValueError("CORS_ORIGINS must contain explicit origins, not '*'.")
 
 app.add_middleware(
     CORSMiddleware,
@@ -92,6 +100,10 @@ async def invalid_date_exception_handler(request: Request, exc: InvalidDate):
         status_code=400, # Conflict
         content={"error": "Date is invalid"},
     )
+
+@app.exception_handler(InvalidInputException)
+async def invalid_input_exception_handler(request: Request, exc: InvalidInputException):
+    return JSONResponse(status_code=400, content={"error": str(exc)})
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)

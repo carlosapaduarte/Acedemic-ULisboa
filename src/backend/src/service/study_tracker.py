@@ -1,6 +1,6 @@
 from datetime import datetime
 from domain.study_tracker import Archive, File, CurricularUnit, MoodLog, DailyEnergyStatus, DateInterval, Event, Grade, SlotToWork, Task, UnavailableScheduleBlock, WeekAndYear, WeekTimeStudy, verify_time_of_day
-from exception import InvalidDate, NotAvailableScheduleBlockCollision, NotFoundException
+from exception import InvalidDate, InvalidInputException, NotAvailableScheduleBlockCollision, NotFoundException
 from repository.sql.study_tracker.repo_sql import StudyTrackerSqlRepo
 from utils import get_datetime_utc
 from datetime import date
@@ -163,10 +163,7 @@ def update_task_status(user_id: int, task_id: int, new_status: str):
 
 def delete_task(user_id: int, task_id: int):
     """Apaga uma tarefa pelo ID."""
-    try:
-        study_tracker_repo.delete_task(user_id, task_id)
-    except Exception as e:
-        raise NotFoundException(f"Task {task_id} to delete not found")
+    study_tracker_repo.delete_task(user_id, task_id)
 
 def create_archive(user_id: int, name: str, parent_archive_id: int | None = None):
     # Alterámos para receber também o parent_archive_id
@@ -230,7 +227,7 @@ def create_mood_log(user_id: int, dto: CreateMoodLogInputDto):
 
 def create_daily_energy_status(user_id: int, level: int, time_of_day: str):
     if not verify_time_of_day(time_of_day):
-        raise # TODO
+        raise InvalidInputException("time_of_day must be morning, afternoon, or night")
         
     today = date.today()
     status = DailyEnergyStatus(

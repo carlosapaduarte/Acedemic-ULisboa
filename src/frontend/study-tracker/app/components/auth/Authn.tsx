@@ -2,6 +2,7 @@ import * as React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Logger } from "tslog";
 import { service } from "~/service/service";
+import { markExplicitLogout } from "./returningVisit";
 
 const logger = new Logger({ name: "Authn" });
 
@@ -25,6 +26,7 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
 
     function logOut() {
         console.log("Logging out Tracker...");
+        markExplicitLogout();
         
         // 1. Limpar as chaves do Tracker
         const keysToRemove = [
@@ -32,8 +34,6 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
             "tracker_jwt", "tracker_token", "tracker_user"
         ];
         keysToRemove.forEach(key => localStorage.removeItem(key));
-
-        sessionStorage.clear();
 
         document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/tracker/; SameSite=Lax;";
         document.cookie = "access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/tracker/; SameSite=Lax;";

@@ -3,8 +3,9 @@ import { ArchiveItem, FileItem, service } from "~/service/service";
 import styles from "./notesPage.module.css";
 import { useTranslation } from "react-i18next";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
-import React, { useEffect, useState, startTransition } from "react";
+import React, { useEffect, useState, useRef, startTransition } from "react";
 import { RichTextEditor } from "~/components/RichTextEditor/RichTextEditor";
+import { createNoteAutosave, NoteSaveStatus } from "./noteAutosave";
 
 import {
   FaFolder,
@@ -79,7 +80,10 @@ function NotesPage() {
 
   const [editingFile, setEditingFile] = useState<FileItem | null>(null);
   const [textContent, setTextContent] = useState("");
-  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">("saved");
+  const [saveStatus, setSaveStatus] = useState<NoteSaveStatus>("saved");
+  const autosave = useRef<ReturnType<typeof createNoteAutosave> | null>(null);
+  const [closingEditor, setClosingEditor] = useState(false);
+  const mounted = useRef(true);
 
   // RENOMEAR
   const [renameTarget, setRenameTarget] = useState<{
@@ -142,20 +146,29 @@ function NotesPage() {
     loadData();
   }, []);
 
-  // AUTO-SAVE DA NOTA
   useEffect(() => {
-    if (!editingFile || !isClient) return;
-    setSaveStatus("saving");
-    const timer = setTimeout(() => {
-      service
-        .updateFileText(editingFile.id, textContent)
-        .then(() => setSaveStatus("saved"))
-        .catch(() => setSaveStatus("error"));
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [editingFile?.id, isClient, textContent]);
+    mounted.current = true;
+    const warnUnsaved = (event: BeforeUnloadEvent) => {
+      if (!autosave.current?.hasUnsavedChanges()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnUnsaved);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener("beforeunload", warnUnsaved);
+    };
+  }, []);
 
   const openTextEditor = (file: FileItem) => {
+    const controller = createNoteAutosave(
+      file.text || "",
+      content => service.updateFileText(file.id, content),
+      status => {
+        if (mounted.current && autosave.current === controller) setSaveStatus(status);
+      },
+    );
+    autosave.current = controller;
     startTransition(() => {
       setEditingFile(file);
       setTextContent(file.text || "");
@@ -177,6 +190,21 @@ function NotesPage() {
       localStorage.setItem("recent_notes", JSON.stringify(updated.slice(0, 3)));
     } catch (e) {
       console.error("Erro ao guardar no histórico:", e);
+    }
+  };
+
+  const closeTextEditor = async () => {
+    if (closingEditor) return;
+    setClosingEditor(true);
+    try {
+      await autosave.current?.flush();
+      autosave.current = null;
+      setEditingFile(null);
+      loadData();
+    } catch {
+      notify({ type: "error", message: t("notes:save_error_detail") });
+    } finally {
+      setClosingEditor(false);
     }
   };
 
@@ -410,10 +438,8 @@ function NotesPage() {
         >
           <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
             <button
-              onClick={() => {
-                setEditingFile(null);
-                loadData();
-              }}
+              onClick={() => void closeTextEditor()}
+              disabled={closingEditor}
               style={{
                 background: "none",
                 border: "none",
@@ -433,13 +459,21 @@ function NotesPage() {
               {editingFile.name}
             </h1>
           </div>
-          <span style={{ fontSize: "0.9rem", fontWeight: "700", opacity: 0.8 }}>
+          <span role={saveStatus === "error" ? "alert" : "status"} style={{ fontSize: "0.9rem", fontWeight: "700", opacity: 0.8 }}>
             {t(`notes:${saveStatus === "error" ? "save_error" : saveStatus}`)}
+            {saveStatus === "error" && <button type="button" onClick={() => {
+              void autosave.current?.flush().catch(() => {
+                notify({ type: "error", message: t("notes:save_error_detail") });
+              });
+            }}>{t("notes:retry_save")}</button>}
           </span>
         </header>
         <div className={styles.editorWorkspace}>
           {isClient && (
-            <RichTextEditor key={editingFile.id} content={textContent} onUpdate={setTextContent} />
+            <RichTextEditor key={editingFile.id} content={textContent} onUpdate={content => {
+              setTextContent(content);
+              autosave.current?.edit(content);
+            }} />
           )}
         </div>
       </div>

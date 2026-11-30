@@ -3,7 +3,7 @@ import { service, UserInfo } from "~/service/service";
 import { useTranslation } from "react-i18next";
 import styles from "./settingsPage.module.css";
 import classNames from "classnames";
-import { RiSave3Fill, RiMoonClearFill } from "react-icons/ri";
+import { RiSave3Fill, RiMoonClearFill, RiRestartLine } from "react-icons/ri";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 
 const CHALLENGE_LEVELS = [
@@ -30,10 +30,12 @@ export default function SettingsPage() {
   // ESTADOS DO FORMULÁRIO
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [repeatingTutorial, setRepeatingTutorial] = useState(false);
   const [user, setUser] = useState<UserInfo | null>(null);
 
   const [displayName, setDisplayName] = useState<string>("");
   const [selectedChallengeLevel, setSelectedChallengeLevel] = useState<number | null>(null);
+  const [levelConfirmed, setLevelConfirmed] = useState(false);
   const [selectedAvatarIndex, setSelectedAvatarIndex] = useState<number>(-1);
   const [avatars, setAvatars] = useState<string[]>([]);
 
@@ -49,16 +51,24 @@ export default function SettingsPage() {
       .then((data) => {
         setUser(data);
         setDisplayName(data.displayName || data.username || "");
-        setSelectedChallengeLevel(data.currentChallengeLevel ?? 1);
+        const latestBatch = [...data.batches].sort((a, b) => b.startDate - a.startDate)[0];
+        setSelectedChallengeLevel(latestBatch?.level ?? data.currentChallengeLevel ?? 1);
 
         const currentAvatarIndex = loadedAvatars.findIndex((a) =>
           a.includes(data.avatarFilename),
         );
         setSelectedAvatarIndex(currentAvatarIndex !== -1 ? currentAvatarIndex : 0);
       })
-      .catch((err) => console.error("Failed to load settings:", err))
+      .catch(() => notify({ type: "error", message: t("settings:load_error") }))
       .finally(() => setLoading(false));
   }, []);
+
+  const activeChallengeLevel = user
+    ? [...user.batches].sort((a, b) => b.startDate - a.startDate)[0]?.level
+      ?? user.currentChallengeLevel
+    : null;
+  const changingLevel = selectedChallengeLevel !== null
+    && selectedChallengeLevel !== activeChallengeLevel;
 
   /**
    * ETAPA: Lógica para persistir as alterações no servidor.
@@ -78,19 +88,10 @@ export default function SettingsPage() {
 
       promises.push(service.updateDisplayName(displayName));
 
-      if (selectedChallengeLevel !== null && selectedChallengeLevel !== user.currentChallengeLevel) {
-        promises.push(service.updateChallengeLevel(selectedChallengeLevel));
-      }
-
       if (promises.length > 0) {
         await Promise.all(promises);
-        setUser({
-          ...user,
-          avatarFilename: newAvatarFullString?.split("/").pop() || user.avatarFilename,
-          displayName: displayName,
-          currentChallengeLevel: selectedChallengeLevel,
-        });
       }
+      setUser(await service.fetchUserInfoFromApi());
 
       notify({ type: "success", message: t("settings:save_success") });
     } catch (error: unknown) {
@@ -101,6 +102,38 @@ export default function SettingsPage() {
       notify({ type: "error", message: t("settings:save_error", { message }) });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleStartProgram = async () => {
+    if (!user || saving || !changingLevel || selectedChallengeLevel === null) return;
+    if (!levelConfirmed) {
+      notify({ type: "error", message: t("settings:level_confirmation_required") });
+      return;
+    }
+    setSaving(true);
+    try {
+      await service.updateChallengeLevel(selectedChallengeLevel, levelConfirmed);
+      setLevelConfirmed(false);
+      setUser(await service.fetchUserInfoFromApi());
+      notify({ type: "success", message: t("settings:program_start_success") });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : t("settings:save_error_unknown");
+      notify({ type: "error", message: t("settings:save_error", { message }) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRepeatTutorial = async () => {
+    if (!user || saving || repeatingTutorial) return;
+    setRepeatingTutorial(true);
+    try {
+      await service.resetTutorial();
+      window.location.assign("/challenge/calendar");
+    } catch {
+      notify({ type: "error", message: t("settings:repeat_tutorial_error") });
+      setRepeatingTutorial(false);
     }
   };
 
@@ -121,8 +154,9 @@ export default function SettingsPage() {
           <h2 className={styles.cardTitle}>{t("settings:profile_title")}</h2>
 
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>{t("settings:name_label")}</label>
+            <label className={styles.label} htmlFor="display-name">{t("settings:name_label")}</label>
             <input
+              id="display-name"
               type="text"
               className={styles.nameInput}
               value={displayName}
@@ -136,7 +170,6 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* SECÇÃO: NÍVEL DO DESAFIO (FUNCIONALIDADE FUTURA) */}
         <section className={styles.sectionCard}>
           <h2 className={styles.cardTitle}>{t("settings:challenge_level_title")}</h2>
           <p className={styles.description}>{t("settings:challenge_level_description")}</p>
@@ -148,7 +181,12 @@ export default function SettingsPage() {
                 <button
                   key={level.id}
                   type="button"
-                  onClick={() => setSelectedChallengeLevel(level.id)}
+                  onClick={() => {
+                    setSelectedChallengeLevel(level.id);
+                    setLevelConfirmed(false);
+                  }}
+                  disabled={saving || repeatingTutorial || !user}
+                  aria-pressed={isSelected}
                   className={classNames(styles.levelBtn, isSelected && styles.levelBtnSelected)}
                 >
                   {t(`settings:${level.labelKey}`)}
@@ -156,6 +194,33 @@ export default function SettingsPage() {
               );
             })}
           </div>
+          {changingLevel && (
+            <div className={styles.levelConfirmation}>
+              <p className={styles.warning} id="level-change-warning">
+                {t("settings:level_change_warning")}
+              </p>
+              <label className={styles.confirmationLabel} htmlFor="level-confirmation">
+                <input
+                  id="level-confirmation"
+                  type="checkbox"
+                  checked={levelConfirmed}
+                  onChange={(event) => setLevelConfirmed(event.target.checked)}
+                  disabled={saving}
+                  required
+                  aria-describedby="level-change-warning"
+                />
+                {t("settings:level_confirmation_label")}
+              </label>
+              <button
+                type="button"
+                onClick={handleStartProgram}
+                disabled={saving || repeatingTutorial || !levelConfirmed}
+                className={styles.programButton}
+              >
+                {saving ? t("common:saving") : t("settings:start_new_program")}
+              </button>
+            </div>
+          )}
         </section>
 
         {/* SECÇÃO: SELEÇÃO DE AVATAR */}
@@ -163,31 +228,30 @@ export default function SettingsPage() {
           <h2 className={styles.cardTitle}>{t("settings:avatar_title")}</h2>
           <div className={styles.avatarGrid}>
             {avatars.map((avatar, index) => (
-              <div
+              <button
                 key={index}
+                type="button"
                 className={classNames(styles.avatarItem, selectedAvatarIndex === index && styles.avatarSelected)}
                 onClick={() => setSelectedAvatarIndex(index)}
+                aria-label={t("settings:select_avatar", { number: index + 1 })}
+                aria-pressed={selectedAvatarIndex === index}
+                disabled={saving || repeatingTutorial || !user}
               >
-                <img src={avatar} alt={`avatar-${index}`} className={styles.avatarImg} />
-              </div>
+                <img src={avatar} alt="" className={styles.avatarImg} />
+              </button>
             ))}
           </div>
         </section>
 
-        {/* SECÇÃO: MODO NOTURNO (VISUAL) */}
         <section className={styles.sectionCard}>
-          <div className={styles.cardHeaderWithBadge}>
-            <h2 className={styles.cardTitle}>
-              <RiMoonClearFill /> {t("settings:dark_mode_title")}
-            </h2>
-            <span className={styles.comingSoonBadge}>{t("settings:coming_soon_short")}</span>
+          <h2 className={styles.cardTitle}>{t("settings:system_title")}</h2>
+          <div className={styles.systemFeature}>
+            <RiMoonClearFill aria-hidden="true" />
+            <span>{t("settings:dark_mode_title")} <span className={styles.comingSoonBadge}>({t("settings:coming_soon_short")})</span></span>
           </div>
-          <div className={styles.systemRow}>
-            <p className={styles.description}>{t("settings:dark_mode_description")}</p>
-            <label className={styles.switchDisabled}>
-              <span className={styles.slider}></span>
-            </label>
-          </div>
+          <button type="button" onClick={handleRepeatTutorial} disabled={saving || repeatingTutorial || !user} className={styles.tutorialButton}>
+            <RiRestartLine aria-hidden="true" /> {t(repeatingTutorial ? "settings:repeating_tutorial" : "settings:repeat_tutorial")}
+          </button>
         </section>
 
       </div>
@@ -195,15 +259,16 @@ export default function SettingsPage() {
       {/* RODAPÉ DE AÇÕES */}
       <div className={styles.actionFooter}>
         <button
+          type="button"
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || repeatingTutorial || !user}
           className={styles.saveButton}
         >
           {saving ? (
             t("common:saving")
           ) : (
             <>
-              <RiSave3Fill /> {t("settings:save_profile")}
+              <RiSave3Fill aria-hidden="true" /> {t("settings:save_profile")}
             </>
           )}
         </button>

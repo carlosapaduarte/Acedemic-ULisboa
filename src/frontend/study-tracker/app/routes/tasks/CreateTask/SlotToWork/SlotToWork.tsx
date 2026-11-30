@@ -6,7 +6,7 @@ import { SecondModalContext } from "~/routes/tasks/CreateTask/SecondModalContext
 import { useTranslation } from "react-i18next";
 import { FaXmark } from "react-icons/fa6";
 import { SlotToWorkDto } from "~/service/output_dtos";
-import { isTimeRangeInvalid } from "~/routes/tasks/CreateTask/slotValidation";
+import { isTimeRangeInvalid, localDateFromInput } from "~/routes/tasks/CreateTask/slotValidation";
 
 const formatDate = (
   dateString: string | undefined,
@@ -14,7 +14,7 @@ const formatDate = (
   t: any
 ) => {
   if (!dateString) return t("task:unset_date", "Sem data");
-  const date = new Date(dateString);
+  const date = localDateFromInput(dateString);
   return date.toLocaleDateString(locale, {
     year: "numeric",
     month: "long",

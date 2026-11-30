@@ -7,7 +7,7 @@ export type CreateTaskInputDto = {
   title: string;
   description: string | undefined;
   deadline: Date | undefined;
-  priority: string;
+  priority: string | null;
   tags: string[];
   status: string;
   subTasks: CreateTaskInputDto[];

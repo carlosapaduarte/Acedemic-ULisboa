@@ -4,6 +4,13 @@
 
 ### 1. User Onboarding and Personalization
 
+Each app remembers a completed visit independently in the current browser.
+On a later visit without an app session, it attempts ULisboa SSO once before
+showing the login page; ULisboa may still request credentials if its session
+has expired. Explicit logout disables automatic SSO until the user signs in
+again. A new browser has no visit history. If an automatic attempt fails,
+return to the app in the same tab to reach the manual login screen.
+
 - **User Account Setup**:
     - Integration with ULisboa accounts for seamless login.
     - Option to set username, avatar, and email manually if ULisboa integration is unavailable.
@@ -60,5 +67,86 @@ and personal growth.
 ---
 
 ## Technical Notes
+
+### Note persistence
+
+Notes use Tiptap HTML, including formatting, and autosave via
+`PUT /study-tracker/users/me/files/{id}` after 1.5 seconds without changes.
+The backend commits the content to `st_file.text`; reopening reads it through
+the root-files or archives API. `localStorage.recent_notes` stores only shortcut
+metadata, not note content.
+
+Writes are serialized. The editor's Back button waits for pending changes to
+be saved; failed saves keep the editor open and provide a retry button.
+Closing/reloading the browser with unsaved changes shows the browser's warning
+where supported. Wait for **Saved** before closing the tab or changing browsers.
+
+Manual cross-browser verification requires a running backend and database:
+create a note, add bold/italic/headings/a list, wait for **Saved**, then sign in
+to the same account in another browser or private window without local data.
+Open the note from the Notes list and verify text and formatting. Check that
+the PUT succeeded and the fresh GET response contains the same HTML.
+This procedure must not be reported as verified by isolated tests alone.
+
+```powershell
+node --experimental-strip-types --test .\tests\note-autosave.test.mjs
+```
+
+The new-event form loads the predefined Study, Class, Self-care, Leisure and
+Project tags alongside personal and UC tags. The backend restores missing
+default associations for existing accounts. A failed tag request displays a
+localized warning and retry button instead of silently showing an empty list.
+
+Grade inputs recalculate the UC progress, scenarios and ECTS-weighted dashboard
+average immediately. Grade changes are saved automatically after 800 ms without
+typing. Writes for each grade are serialized; failed saves display an error and
+leave the values as unconfirmed simulations. Creating/deleting assessments
+reloads the data automatically, without a browser refresh.
+
+```powershell
+node --experimental-strip-types --test .\tests\grade-editor.test.mjs
+```
+
+### Statistics and Pomodoro accounting
+
+- Weeks run from local Monday 00:00 to the next Monday (exclusive), using
+  the browser's IANA timezone and ISO week-year.
+- Focus totals count only active Pomodoro intervals, including interrupted
+  sessions. A 50-minute timer stopped after 25 active minutes records 25 minutes.
+  Pauses and rest phases do not count; late expiry is capped at the chosen duration.
+- Average session duration includes interrupted sessions. Session counts and
+  completed cycles belong to the week of session end; focus itself is split
+  across week boundaries. Zero-duration starts do not count as sessions.
+- The shared controller continues across in-app navigation. Reloading restores
+  the active intervals and paused state. Closing the browser cannot establish
+  whether a person actually studied: an unpaused timer counts until its deadline.
+- Finished records remain in a per-account browser queue until acknowledged by
+  the backend. Retries use the same session UUID. Failed requests show an error;
+  do not clear browser storage while records are pending. Task time uses the
+  existing whole-minute field; focus statistics preserve seconds.
+- Calendar charts show **planned** time, clipped to the current week. Inactive
+  events are excluded. Each unique tag receives the full event duration, so tag
+  totals may overlap. They are not added to measured focus.
+- Task counts include recursive subtasks once per identifier, using their current
+  completed state and completion date. Reopening a task removes it from the count.
+- Energy uses exactly 30 local calendar days, ending today, with the latest
+  non-future record per day. Weekly mood counts include all raw records.
+  Repeated energy associations are descriptive, not proof of causation or habit.
+- Old wall-clock focus totals are preserved separately, never relabelled as
+  corrected focus because their pauses cannot be reconstructed.
+
+Regression checks (Node 22.13+ with TypeScript stripping):
+
+```powershell
+node --experimental-strip-types --test .\tests\statistics.test.mjs .\tests\pomodoro-controller.test.mjs
+```
+
+After updating the backend, apply its new Alembic migration before testing
+Pomodoro persistence against an existing database.
+
+**Repeat Tutorial** in Settings resets only Study Tracker tutorial completion
+and returns to the dashboard to replay onboarding. Page tutorials are shown
+again when visiting each page. Challenge tutorial progress and study data are
+unchanged.
 
 See [technical notes](technical-notes.md).

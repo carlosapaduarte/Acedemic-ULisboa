@@ -48,10 +48,6 @@ const TagSectionContent = ({
   const getTagName = (tag: Tag) => {
     if (!tag) return "";
 
-    if (tag.name_en?.toLowerCase && ["fun", "work", "personal", "study"].includes(tag.name_en.toLowerCase())) {
-      return t(`tags:${tag.name_en}`);
-    }
-
     const lang = i18n?.language ? i18n.language.toLowerCase() : "pt";
 
     if (lang.startsWith("en") && tag.name_en) {

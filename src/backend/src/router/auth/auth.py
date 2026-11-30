@@ -3,14 +3,13 @@ from fastapi.responses import RedirectResponse, Response
 from sqlmodel import Session, select
 from datetime import timedelta
 import os
-from repository.sql.models.database import predefined_global_tag_names
+from repository.sql.models.database import ensure_predefined_user_tags
 from repository.sql.models.database import get_session
 from service.auth.saml_service import init_saml_auth, prepare_request
 from repository.sql.commons.repo_sql import CommonsSqlRepo
 from service.common.security import create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
-from service.common.security import get_password_hash
 from service.gamification import core as gamification_service
-from repository.sql.models.models import TagModel, UserTagLink, UserModel
+from repository.sql.models.models import UserModel
 from router.commons.dtos.input_dtos import CreateUserInputDto
 from service.common import common as common_service
 from urllib.parse import urlencode
@@ -25,9 +24,9 @@ def _local_dev_login_is_enabled(request: Request) -> bool:
     """Keep the development login unavailable outside a local development host."""
     enabled = os.getenv("LOCAL_DEV_LOGIN_ENABLED", "false").lower() == "true"
     environment = os.getenv("APP_ENV", "production").lower()
-    host = request.headers.get("host", "").split(":", 1)[0].lower()
+    host = (request.url.hostname or "").lower()
     return enabled and environment == "development" and host in {
-        "localhost", "127.0.0.1", "[::1]"
+        "localhost", "127.0.0.1", "::1"
     }
 
 
@@ -47,35 +46,23 @@ async def dev_login(request: Request, target: str = "tracker", db: Session = Dep
             detail="LOCAL_DEV_LOGIN_USERNAME and LOCAL_DEV_LOGIN_PASSWORD are required",
         )
 
-    user = None
-    try:
-        user = common_service.authenticate_user(db, username, password)
-    except (TypeError, ValueError):
-        # A pre-existing SAML-only account may not have a local password.
-        pass
+    existing_user = CommonsSqlRepo.get_user_by_username(db, username)
     is_new_user = False
-    if not user:
-        existing_user = CommonsSqlRepo.get_user_by_username(db, username)
-        if existing_user:
-            user_model = db.exec(
-                select(UserModel).where(UserModel.username == username)
-            ).first()
-            if user_model is None:
-                raise HTTPException(status_code=401, detail="Local user not found")
-            user_model.hashed_password = get_password_hash(password)
-            db.add(user_model)
-            db.commit()
-            user = CommonsSqlRepo.get_user_by_username(db, username)
-        else:
-            user = common_service.create_user(
-                db, CreateUserInputDto(username=username, password=password)
+    if existing_user:
+        if not existing_user.hashed_password:
+            raise HTTPException(
+                status_code=401, detail="Use a dedicated local test account"
             )
-            is_new_user = True
+        user = common_service.authenticate_user(db, username, password)
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid local credentials")
+    else:
+        user = common_service.create_user(
+            db, CreateUserInputDto(username=username, password=password)
+        )
+        is_new_user = True
 
-    try:
-        gamification_service.update_login_streak(db, user.id)
-    except Exception:
-        db.rollback()
+    gamification_service.update_login_streak(db, user.id)
 
     access_token = create_access_token(
         data={"sub": user.username},
@@ -160,7 +147,6 @@ async def saml_callback(request: Request, db: Session = Depends(get_session)):
                 username = f"{username}_sso"
             
             new_user_model = CommonsSqlRepo.create_user_from_saml(db, username, fenix_id, email)
-            gamification_service._get_or_create_user_metrics(db, new_user_model.id)
             user = CommonsSqlRepo.get_user_by_id(db, new_user_model.id)
             
             if real_name:
@@ -170,18 +156,8 @@ async def saml_callback(request: Request, db: Session = Depends(get_session)):
                     db.add(user_db)
                     db.commit()
 
-            # Tags Predefinidas
-            try:
-                for tag_data in predefined_global_tag_names:
-                    new_tag = TagModel(name_pt=tag_data.get("name_pt"), name_en=tag_data.get("name_en"), color=tag_data.get("color"), is_uc=False, is_global=False)
-                    db.add(new_tag)
-                    db.flush() 
-                    link = UserTagLink(user_id=user.id, tag_id=new_tag.id, is_custom=False)
-                    db.add(link)
-                db.commit()
-            except Exception as e:
-                db.rollback()
-                print(f"Erro tags: {e}")
+            ensure_predefined_user_tags(db, user.id)
+            db.commit()
                 
         else:
             # Atualização para user existente
@@ -218,4 +194,3 @@ async def metadata(request: Request):
         return Response(content=metadata, media_type="application/xml")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-

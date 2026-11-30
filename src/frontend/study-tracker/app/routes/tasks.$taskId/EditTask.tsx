@@ -20,7 +20,7 @@ function useEditTask(task: Task) {
   const [title, setTitle] = useState<string | undefined>(undefined);
   const [description, setDescription] = useState<string | undefined>(undefined);
   const [deadline, setDeadline] = useState<Date | undefined>(undefined);
-  const [priority, setPriority] = useState<string | undefined>("low");
+  const [priority, setPriority] = useState<string | null>(null);
   const [status, setStatus] = useState<string | undefined>(undefined);
   const [subTasks, setSubTasks] = useState<CreateTaskInputDto[]>([]);
   const [isMicroTask, setIsMicroTask] = useState<boolean>(false);
@@ -88,7 +88,7 @@ function useEditTask(task: Task) {
     setTitle(undefined);
     setDescription(undefined);
     setDeadline(undefined);
-    setPriority("low");
+    setPriority(null);
     setStatus(undefined);
     setSubTasks([]);
     setSlotsToWork([]);
@@ -167,7 +167,7 @@ const EditTaskModal = React.memo(function EditTaskModal({
   const [isCreateTagModalOpen, setIsCreateTagModalOpen] = useState(false);
 
   const finishCreatingTaskButtonDisabled =
-    !title || !priority || !slotsLoaded || hasInvalidSlotRanges(slotsToWork);
+    !title || !slotsLoaded || hasInvalidSlotRanges(slotsToWork);
 
   async function handleConfirm(
     newTaskInfo: CreateTaskInputDto,
@@ -244,7 +244,7 @@ const EditTaskModal = React.memo(function EditTaskModal({
                       title: title!,
                       description,
                       deadline,
-                      priority: priority!,
+                      priority,
                       tags: selectedTags,
                       status: status ?? "not_completed",
                       subTasks,

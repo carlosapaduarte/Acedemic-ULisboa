@@ -1,4 +1,9 @@
 {
+  "focus_save_error": "Focus has not been confirmed by the server. The record is saved in this browser and will be retried while you are logged in. Do not clear browser data.",
+  "focus_restore_error": "The saved timer could not be restored. Do not start another session or clear browser data before resolving this error.",
+  "focus_storage_error": "The browser could not save the focus record or timer change. It has not been safely saved. Check browser storage before continuing.",
+  "timer_sound_error": "The timer finished, but the browser did not allow the notification sound.",
+  "timer_invalid_settings": "Choose valid positive study and rest durations and a positive whole number of cycles.",
   "associate_tasks": "Select tasks to associate!",
   "confirm": "Confirm",
   "cancel": "Cancel",

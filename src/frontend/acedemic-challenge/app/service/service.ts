@@ -241,11 +241,11 @@ async function updateDisplayName(displayName: string) {
  * DOCUMENTAÇÃO: Envia o novo nível de desafio para a API.
  * @param level Número correspondente ao nível (1, 2 ou 3)
  */
-async function updateChallengeLevel(level: number) {
+async function updateChallengeLevel(level: number, confirmed: boolean) {
     const request = {
         path: `academic-challenge/users/me/level`, 
         method: "PUT",
-        body: toJsonBody({ level: level })
+        body: toJsonBody({ level, confirmed })
     };
     
     const response: Response = await doFetch(request);
@@ -312,11 +312,21 @@ async function markTutorialAsSeen(tutorialKey: string) {
     const response = await doFetch(request);
 
     if (!response.ok) {
-        console.error("Falha ao gravar progresso do tutorial");
+        throw new Error("Could not save tutorial progress");
     }
 }
 
+async function resetTutorial() {
+    const response = await doFetch({
+        path: "commons/users/me/tutorial/reset",
+        method: "POST",
+        body: toJsonBody({ application: "challenge" }),
+    });
+    if (!response.ok) throw new Error("Could not reset tutorial progress");
+}
+
 export const service = {
+    resetTutorial,
     login,
     testTokenValidity,
     createUser,

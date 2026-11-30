@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ShareProgressPage from "~/routes/log-in/ShareProgressPage/ShareProgressPage";
 import QuizPage from "~/routes/log-in/QuizPage/QuizPage";
 import SelectLevelPage from "~/routes/log-in/SelectLevelPage/SelectLevelPage";
@@ -10,6 +10,7 @@ import { useAppBar } from "~/components/AppBar/AppBarProvider";
 import { useIsLoggedIn } from "~/components/auth/Authn";
 import { Button } from "react-aria-components";
 import { useTranslation } from "react-i18next";
+import { markAuthenticationSucceeded, markVisitAuthenticated, returningVisitAction } from "~/components/auth/returningVisit";
 
 type Views =
     | "initial"
@@ -28,6 +29,7 @@ function CurrentView() {
     
     const isSetup = searchParams.get("setup") === "true";
     const [userId, setUserId] = useState<number | undefined>(undefined);
+    const redirectStarted = useRef(false);
 
     useEffect(() => {
         if (isLoggedIn === undefined) return; 
@@ -35,6 +37,7 @@ function CurrentView() {
         if (isLoggedIn) {
             if (currentView === "initial" || currentView === "authentication") {
                 if (isSetup) {
+                    markAuthenticationSucceeded();
                     const token = localStorage.getItem("token");
                     if (token) {
                         fetch('/api/commons/users/me', {
@@ -46,12 +49,18 @@ function CurrentView() {
                     }
                     setCurrentView("chooseLevel");
                 } else {
+                    markVisitAuthenticated();
                     navigate(`/`);
                 }
             }
         } else {
             if (currentView === "initial") {
-                setCurrentView("authentication");
+                if (!redirectStarted.current && returningVisitAction() === "sso") {
+                    redirectStarted.current = true;
+                    window.location.replace("/api/auth/ulisboa/login?target=challenge");
+                } else if (!redirectStarted.current) {
+                    setCurrentView("authentication");
+                }
             }
         }
     }, [isLoggedIn, currentView, isSetup, navigate]);

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Logger } from "tslog";
 import { service, UserInfo } from "~/service/service";
+import { markExplicitLogout } from "./returningVisit";
 
 const logger = new Logger({ name: "Authn" });
 
@@ -41,7 +42,7 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
             logger.debug("Dados do utilizador carregados com sucesso");
         } catch (error) {
             logger.error("Erro ao carregar utilizador:", error);
-            logOut();
+            clearSession();
         }
     }, []);
 
@@ -51,6 +52,14 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
     }
 
     function logOut() {
+        markExplicitLogout();
+        clearSession();
+        ["justCompletedLevel", "pendingBadgeAnimation", "show_novato_badge"]
+            .forEach((key) => sessionStorage.removeItem(key));
+        window.location.href = "/challenge/log-in";
+    }
+
+    function clearSession() {
         console.log("Logging out...");
         
         const keysToRemove = [
@@ -58,8 +67,6 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
             "challenge_jwt", "challenge_token", "challenge_user"
         ];
         keysToRemove.forEach(key => localStorage.removeItem(key));
-
-        sessionStorage.clear();
 
         document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/challenge/; SameSite=Lax;";
         document.cookie = "access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/challenge/; SameSite=Lax;";
@@ -69,7 +76,6 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
         setIsLoggedIn(false);
         setUser(null);
 
-        window.location.href = "/challenge/log-in";
     }
 
     useEffect(() => {
@@ -93,7 +99,7 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
                 await fetchUserData();
             } catch (e) {
                 logger.warn("Token invalid or validation failed", e);
-                logOut();
+                clearSession();
             }
         }
 

@@ -25,6 +25,7 @@ import { TagSection } from "~/components/TagSection/TagSection";
 import calendarStyles from "~/routes/calendar/CreateEvent/EventModal.module.css";
 import { SecondModalContext } from "~/routes/tasks/CreateTask/SecondModalContext";
 import slotStyles from "~/routes/tasks/CreateTask/SlotToWork/slotToWork.module.css";
+import { togglePriority } from "~/routes/tasks/priority";
 
 const priorityValues = ["low", "medium", "high"];
 
@@ -303,27 +304,29 @@ const PrioritySection = React.memo(function PrioritySection({
   priority,
   setPriority,
 }: {
-  priority: string | undefined;
-  setPriority: (priority: string) => void;
+  priority: string | null;
+  setPriority: (priority: string | null) => void;
 }) {
   const { t } = useTranslation(["task"]);
 
   function priorityButtonClickHandler(
     event: React.MouseEvent<HTMLButtonElement>,
-    priority: string
+    selectedPriority: string
   ) {
     event?.preventDefault();
 
-    setPriority(priority);
+    setPriority(togglePriority(priority, selectedPriority));
   }
 
   return (
     <div className={styles.prioritySectionContainer}>
-      <h1 className={styles.formSectionTitle}>{t("task:priority_label")}</h1>
+      <h1 className={styles.formSectionTitle}>{t("task:priority_optional")}</h1>
+      <p>{t("task:priority_clear_hint")}</p>
       <div className={styles.priorityValuesContainer}>
         {priorityValues.map((priorityValue, index) => (
           <button
             key={index}
+            type="button"
             aria-pressed={priority === priorityValue}
             onClick={(e) => priorityButtonClickHandler(e, priorityValue)}
             className={classNames(
@@ -367,8 +370,8 @@ export function CreateTaskForm({
   setDeadline: (deadline: Date | undefined) => void;
   title: string | undefined;
   setTitle: (title: string) => void;
-  priority: string | undefined;
-  setPriority: (priority: string) => void;
+  priority: string | null;
+  setPriority: (priority: string | null) => void;
   selectedTagIds: string[];
   setSelectedTagIds: React.Dispatch<React.SetStateAction<string[]>>;
   availableTags: Tag[];

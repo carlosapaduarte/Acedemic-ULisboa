@@ -12,7 +12,7 @@ import {
 import type { TooltipPayload } from "recharts/types/state/tooltipSlice";
 import styles from "./statistics.module.css";
 import { service, Event, Tag } from "~/service/service";
-import { utils } from "~/utils";
+import { weekRange, weeklyOccurrences } from "./calculations";
 import { useTranslation } from "react-i18next";
 import { FaArrowLeft, FaMagnifyingGlass } from "react-icons/fa6";
 
@@ -62,71 +62,12 @@ function InteractiveTagCursor({
   );
 }
 
-function expandEventsForCurrentWeek(
-  rawEvents: Event[],
-  currentWeek: number,
-  currentYear: number,
-): Event[] {
-  const expanded: Event[] = [];
-
-  rawEvents.forEach((ev) => {
-    const evDate = new Date(ev.startDate);
-    const evEnd = new Date(ev.endDate);
-    const durationMs = evEnd.getTime() - evDate.getTime();
-
-    if (!ev.everyWeek && !ev.everyDay) {
-      if (
-        utils.getWeekNumber(evDate) === currentWeek &&
-        evDate.getFullYear() === currentYear
-      ) {
-        expanded.push(ev);
-      }
-      return;
-    }
-
-    const today = new Date();
-    const startOfWeek = new Date(today);
-    const dayOfWeek = today.getDay() || 7;
-    startOfWeek.setDate(today.getDate() - dayOfWeek + 1);
-    startOfWeek.setHours(0, 0, 0, 0);
-
-    for (let i = 0; i < 7; i++) {
-      const loopDate = new Date(startOfWeek);
-      loopDate.setDate(startOfWeek.getDate() + i);
-
-      let occurs = false;
-
-      if (ev.recurrenceStart && loopDate < new Date(ev.recurrenceStart))
-        continue;
-      if (ev.recurrenceEnd && loopDate > new Date(ev.recurrenceEnd)) continue;
-
-      if (ev.everyDay) occurs = true;
-      if (ev.everyWeek && loopDate.getDay() === evDate.getDay()) occurs = true;
-
-      if (occurs) {
-        const newStart = new Date(loopDate);
-        newStart.setHours(evDate.getHours(), evDate.getMinutes());
-        const newEnd = new Date(newStart.getTime() + durationMs);
-
-        if (utils.getWeekNumber(newStart) === currentWeek) {
-          expanded.push({
-            ...ev,
-            startDate: newStart,
-            endDate: newEnd,
-          } as any);
-        }
-      }
-    }
-  });
-
-  return expanded;
-}
-
 export function DrillDownStats() {
-  const { t } = useTranslation(["statistics"]);
+  const { t, i18n } = useTranslation(["statistics"]);
   const [rawEvents, setRawEvents] = useState<Event[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [selectedTagKey, setSelectedTagKey] = useState<string | null>(null);
 
@@ -137,19 +78,14 @@ export function DrillDownStats() {
         setTags(tagsData);
         setLoading(false);
       })
-      .catch((err) => console.error(err));
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false));
   }, []);
 
   const { ucData, otherData, drillDownData } = useMemo(() => {
     const today = new Date();
-    const currentWeek = utils.getWeekNumber(today);
-    const currentYear = today.getFullYear();
-
-    const weeklyEvents = expandEventsForCurrentWeek(
-      rawEvents,
-      currentWeek,
-      currentYear,
-    );
+    const { start, end } = weekRange(today);
+    const weeklyEvents = weeklyOccurrences(rawEvents, start, end);
 
     const ucMap: Record<string, { name: string; value: number; color: string }> = {};
     const otherMap: Record<string, { name: string; value: number; color: string }> = {};
@@ -177,12 +113,8 @@ export function DrillDownStats() {
           if (tagReference.id !== undefined && tagReference.id !== null) {
             return String(candidate.id) === String(tagReference.id);
           }
-          return (
-            candidate.name_pt === tagReference.name_pt ||
-            candidate.name_en === tagReference.name_en ||
-            candidate.name_pt === tagReference.name ||
-            candidate.name_en === tagReference.name
-          );
+          return [tagReference.name_pt, tagReference.name_en, tagReference.name]
+            .some(name => !!name && (candidate.name_pt === name || candidate.name_en === name));
         }
         return (
           String(candidate.id) === String(tagItem) ||
@@ -190,10 +122,11 @@ export function DrillDownStats() {
           candidate.name_en === tagItem
         );
       });
+      const english = i18n.language.startsWith("en");
       const name = tag
-        ? tag.name_pt || tag.name_en || t("unnamed_tag")
+        ? (english ? tag.name_en || tag.name_pt : tag.name_pt || tag.name_en) || t("unnamed_tag")
         : tagReference
-          ? tagReference.name_pt || tagReference.name_en || tagReference.name || t("unnamed_tag")
+          ? (english ? tagReference.name_en || tagReference.name_pt : tagReference.name_pt || tagReference.name_en) || tagReference.name || t("unnamed_tag")
           : String(tagItem || t("unknown_tag"));
       const id = tag?.id ?? tagReference?.id;
       const key =
@@ -218,14 +151,13 @@ export function DrillDownStats() {
     };
 
     weeklyEvents.forEach((event) => {
-      const duration = Math.round(
-        (new Date(event.endDate).getTime() -
-          new Date(event.startDate).getTime()) /
-          (1000 * 60),
-      );
+      const duration = (event.endDate.getTime() - event.startDate.getTime()) / 60000;
 
       if (event.tags && event.tags.length > 0) {
-        const eventTags = event.tags.map(resolveTag);
+        const eventTags = [...new Map(event.tags.map(item => {
+          const tag = resolveTag(item);
+          return [tag.key, tag] as const;
+        })).values()];
 
         eventTags.forEach((tag) => {
           if (
@@ -283,19 +215,20 @@ export function DrillDownStats() {
       otherData: formatData(otherMap),
       drillDownData: formatCoOccurrences(),
     };
-  }, [rawEvents, tags, selectedTagKey, t]);
+  }, [rawEvents, tags, selectedTagKey, t, i18n.language]);
 
+  const selectedTag = tags.find(tag => selectedTagKey === `id:${tag.id}`);
   const selectedTagName = selectedTagKey
-    ? tags.find((tag) => selectedTagKey === `id:${tag.id}`)?.name_pt ||
-      tags.find((tag) => selectedTagKey === `id:${tag.id}`)?.name_en ||
-      selectedTagKey.replace(/^name:/, "")
+    ? (i18n.language.startsWith("en")
+      ? selectedTag?.name_en || selectedTag?.name_pt
+      : selectedTag?.name_pt || selectedTag?.name_en) || selectedTagKey.replace(/^name:/, "")
     : null;
   const selectTag = (tagKey: string) => {
     setSelectedTagKey(tagKey);
   };
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
-      const min = payload[0].value;
+      const min = Math.round(payload[0].value);
       const h = Math.floor(min / 60);
       const m = min % 60;
       return (
@@ -308,12 +241,19 @@ export function DrillDownStats() {
     return null;
   };
 
+  if (loading || loadError) {
+    return <div className={styles.statCardContainer}>
+      <div className={styles.statTitle}>{t("planned_distribution_time")}</div>
+      <p role={loadError ? "alert" : "status"}>{t(loadError ? "statistics_load_error" : "loading")}</p>
+    </div>;
+  }
+
   return (
     <div className={styles.statCardContainer}>
       <div className={styles.statTitle}>
         {selectedTagName
           ? <><FaMagnifyingGlass aria-hidden="true" /> {t("tag_detail", { tag: selectedTagName })}</>
-          : t("distribution_time")}
+          : t("planned_distribution_time")}
       </div>
 
       {!selectedTagKey && (
@@ -325,11 +265,11 @@ export function DrillDownStats() {
             paddingLeft: "1rem",
           }}
         >
-          {t("where_time_this_week")}
+          {t("planned_distribution_note")}
         </p>
       )}
 
-      {selectedTagKey ? (
+      {loading ? <p>{t("loading")}</p> : loadError ? <p role="alert">{t("statistics_load_error")}</p> : selectedTagKey ? (
         <div style={{ padding: "1rem" }}>
           <div
             style={{
@@ -419,7 +359,8 @@ export function DrillDownStats() {
           <div className={styles.chartWrapper}>
             <div className={styles.chartTitleSmall}>{t("general")}</div>
             {otherData.length > 0 ? (
-                <div style={{ width: "100%", height: 250, fontSize: "0.7rem" }}>
+              <>
+                <div className={styles.tagsChartContainer}>
                 <ResponsiveContainer>
                   <BarChart
                     layout="vertical"
@@ -463,6 +404,7 @@ export function DrillDownStats() {
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+                </div>
                 <div
                   style={{
                     textAlign: "center",
@@ -474,7 +416,7 @@ export function DrillDownStats() {
                 >
                   {t("click_bar_details")}
                 </div>
-                </div>
+              </>
             ) : (
               <div className={styles.noDataAvailableMessage}>
                 {t("no_general_records")}
@@ -485,7 +427,8 @@ export function DrillDownStats() {
           <div className={styles.chartWrapper}>
             <div className={styles.chartTitleSmall}>{t("academic_units")}</div>
             {ucData.length > 0 ? (
-                <div style={{ width: "100%", height: 250, fontSize: "0.7rem" }}>
+              <>
+                <div className={styles.tagsChartContainer}>
                 <ResponsiveContainer>
                   <BarChart
                     layout="vertical"
@@ -529,6 +472,7 @@ export function DrillDownStats() {
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+                </div>
                 <div
                   style={{
                     textAlign: "center",
@@ -540,7 +484,7 @@ export function DrillDownStats() {
                 >
                   {t("click_bar_details")}
                 </div>
-                </div>
+              </>
             ) : (
               <div className={styles.noDataAvailableMessage}>
                 {t("no_unit_data")}

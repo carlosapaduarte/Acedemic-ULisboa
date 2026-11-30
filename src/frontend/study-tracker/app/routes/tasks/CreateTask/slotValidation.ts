@@ -1,4 +1,9 @@
-import { SlotToWorkDto } from "~/service/output_dtos";
+import type { SlotToWorkDto } from "~/service/output_dtos";
+
+export function localDateFromInput(dateString: string): Date {
+  const [year, month, day] = dateString.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
 
 /** Compares HH:mm strings (same-day slot picker). */
 export function isTimeRangeInvalid(

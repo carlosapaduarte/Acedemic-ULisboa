@@ -1,4 +1,9 @@
 {
+  "focus_save_error": "O foco ainda não foi confirmado pelo servidor. O registo está guardado neste navegador e será reenviado enquanto tiveres sessão iniciada. Não limpes os dados do navegador.",
+  "focus_restore_error": "Não foi possível recuperar o cronómetro guardado. Não inicies outra sessão nem limpes os dados do navegador antes de resolver este erro.",
+  "focus_storage_error": "O navegador não conseguiu guardar o registo de foco ou a alteração do cronómetro. Os dados não ficaram guardados em segurança. Verifica o armazenamento antes de continuar.",
+  "timer_sound_error": "O cronómetro terminou, mas o navegador não permitiu o som de aviso.",
+  "timer_invalid_settings": "Escolhe durações de estudo e pausa positivas e válidas e um número inteiro positivo de ciclos.",
   "associate_tasks": "Seleciona tarefas para associar!",
   "confirm": "Confirmar",
   "cancel": "Cancelar",

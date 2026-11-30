@@ -1,4 +1,5 @@
 {
+  "grade_save_error": "The grade could not be saved. Displayed values are a simulation and have not yet been confirmed by the server.",
   "page_title": "My Curricular Units",
   "btn_new_uc": "New Course",
   "modal_new_uc": "New Course",

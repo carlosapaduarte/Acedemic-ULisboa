@@ -13,6 +13,7 @@ export interface Tag {
   name_pt: string;
   name_en?: string;
   user_id: number;
+  is_custom?: boolean;
   color?: string;
   is_uc: boolean;
 }
@@ -475,7 +476,7 @@ export type TaskData = {
   title: string;
   description: string | undefined;
   deadline: Date | undefined;
-  priority: string;
+  priority: string | null;
   tags: string[];
   status: string;
   is_micro_task: boolean;
@@ -574,7 +575,7 @@ export type TaskDto = {
   title: string;
   description: string;
   deadline: number | undefined;
-  priority: string;
+  priority: string | null;
   tags: string[];
   status: string;
   is_micro_task: boolean;
@@ -1102,11 +1103,13 @@ export type WeekTimeStudy = {
   averageBySession: number;
   nOfSessions: number;
   target: number | null;
+  completedCycles?: number;
+  legacyMinutes?: number;
 };
 
 async function getStudyTimeByWeek(): Promise<WeekTimeStudy[]> {
   const request = {
-    path: `study-tracker/users/me/statistics/week-study-time`,
+    path: `study-tracker/users/me/statistics/focus-sessions?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
     method: "GET",
   };
   const response: Response = await doFetch(request);
@@ -1127,6 +1130,16 @@ async function startStudySession() {
   const response: Response = await doFetch(request);
   if (!response.ok)
     return Promise.reject(new Error("Could not start study session!"));
+}
+
+async function recordFocusSession(record: import("~/routes/pomodoro/focusClock").FocusRecord) {
+  const response = await doFetch({
+    path: "study-tracker/users/me/focus-sessions",
+    method: "POST",
+    body: toJsonBody(record),
+  });
+  if (!response.ok) throw new Error("Could not save focus session");
+  return response.json();
 }
 async function saveMood(data: {
   value: number;
@@ -1172,8 +1185,17 @@ async function markTutorialAsSeen(tutorialKey: string) {
   };
   const response: Response = await doFetch(request);
   if (!response.ok) {
-    console.warn("Could not save tutorial progress");
+    throw new Error("Could not save tutorial progress");
   }
+}
+
+async function resetTutorial() {
+  const response = await doFetch({
+    path: "commons/users/me/tutorial/reset",
+    method: "POST",
+    body: toJsonBody({ application: "tracker" }),
+  });
+  if (!response.ok) throw new Error("Could not reset tutorial progress");
 }
 
 async function addTrackedTime(taskIds: number[], minutes: number) {
@@ -1203,6 +1225,8 @@ async function completePomodoroCycle() {
 }
 
 export const service = {
+  recordFocusSession,
+  resetTutorial,
   login,
   testTokenValidity,
   createUser,

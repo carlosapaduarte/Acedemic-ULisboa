@@ -21,7 +21,7 @@ function useCreateNewTask() {
   const [title, setTitle] = useState<string | undefined>(undefined);
   const [description, setDescription] = useState<string | undefined>(undefined);
   const [deadline, setDeadline] = useState<Date | undefined>(undefined);
-  const [priority, setPriority] = useState<string | undefined>("low");
+  const [priority, setPriority] = useState<string | null>(null);
   const [status, setStatus] = useState<string | undefined>(undefined);
   const [subTasks, setSubTasks] = useState<CreateTaskInputDto[]>([]);
   const [slotsToWork, setSlotsToWork] = useState<SlotToWorkDto[]>([]);
@@ -45,7 +45,7 @@ function useCreateNewTask() {
     setTitle(undefined);
     setDescription(undefined);
     setDeadline(undefined);
-    setPriority("low");
+    setPriority(null);
     setStatus(undefined);
     setSubTasks([]);
     setSlotsToWork([]);
@@ -166,7 +166,7 @@ const CreateTaskModal = React.memo(function CreateTaskModal({
   }
 
   const finishCreatingTaskButtonDisabled =
-    !title || !priority || hasInvalidSlotRanges(slotsToWork);
+    !title || hasInvalidSlotRanges(slotsToWork);
 
   return (
     <>
@@ -221,7 +221,7 @@ const CreateTaskModal = React.memo(function CreateTaskModal({
                         title: title!,
                         description,
                         deadline,
-                        priority: priority!,
+                        priority,
                         tags: selectedTagIds,
                         status: status ?? "not_completed",
                         subTasks,
