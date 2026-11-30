@@ -1,5 +1,10 @@
 {
     "title": "Definições",
+    "tutorial_title": "Tutorial",
+    "tutorial_save_error": "Não foi possível guardar o progresso do tutorial.",
+    "repeat_tutorial": "Repetir tutorial",
+    "repeating_tutorial": "A reiniciar tutorial...",
+    "repeat_tutorial_error": "Não foi possível reiniciar o tutorial. Tenta novamente.",
     "profile_title": "Perfil do Aluno",
     "name_label": "Nome:",
     "id_label": "ID:",

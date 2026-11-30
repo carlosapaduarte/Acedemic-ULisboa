@@ -1172,8 +1172,17 @@ async function markTutorialAsSeen(tutorialKey: string) {
   };
   const response: Response = await doFetch(request);
   if (!response.ok) {
-    console.warn("Could not save tutorial progress");
+    throw new Error("Could not save tutorial progress");
   }
+}
+
+async function resetTutorial() {
+  const response = await doFetch({
+    path: "commons/users/me/tutorial/reset",
+    method: "POST",
+    body: toJsonBody({ application: "tracker" }),
+  });
+  if (!response.ok) throw new Error("Could not reset tutorial progress");
 }
 
 async function addTrackedTime(taskIds: number[], minutes: number) {
@@ -1203,6 +1212,7 @@ async function completePomodoroCycle() {
 }
 
 export const service = {
+  resetTutorial,
   login,
   testTokenValidity,
   createUser,

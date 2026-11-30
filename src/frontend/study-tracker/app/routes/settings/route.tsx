@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "@remix-run/react";
 import { service, UserInfo } from "~/service/service";
 import { useTranslation } from "react-i18next";
 import styles from "./settings.module.css";
@@ -12,12 +11,12 @@ function createAvatars(): string[] {
 }
 
 export default function SettingsPage() {
-  const navigate = useNavigate();
   const { t } = useTranslation(["common", "settings"]);
   const { notify } = useAppFeedback();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [repeatingTutorial, setRepeatingTutorial] = useState(false);
   const [user, setUser] = useState<UserInfo | null>(null);
 
   const [displayName, setDisplayName] = useState<string>("");
@@ -49,6 +48,18 @@ export default function SettingsPage() {
     } catch (error: any) {
       notify({ type: "error", message: t("settings:save_error", "Erro ao guardar!") });
     } finally { setSaving(false); }
+  };
+
+  const handleRepeatTutorial = async () => {
+    if (!user || saving || repeatingTutorial) return;
+    setRepeatingTutorial(true);
+    try {
+      await service.resetTutorial();
+      window.location.assign("/tracker/");
+    } catch {
+      notify({ type: "error", message: t("settings:repeat_tutorial_error") });
+      setRepeatingTutorial(false);
+    }
   };
 
   if (loading) return <div className={styles.pageContainer}>{t("common:loading", "A carregar...")}</div>;
@@ -92,7 +103,7 @@ export default function SettingsPage() {
             <RiMoonClearFill aria-hidden="true" />
             <span>{t("settings:dark_mode", "Modo Noturno (Em breve)")}</span>
           </div>
-          <button onClick={() => window.location.reload()} className={styles.dangerButton}><RiRestartLine /> {t("settings:repeat_tutorial", "Repetir Tutorial")}</button>
+          <button type="button" onClick={handleRepeatTutorial} disabled={saving || repeatingTutorial || !user} className={styles.dangerButton}><RiRestartLine /> {t(repeatingTutorial ? "settings:repeating_tutorial" : "settings:repeat_tutorial")}</button>
         </section>
 
         <div style={{ height: "60px" }}></div>
@@ -110,7 +121,7 @@ export default function SettingsPage() {
       }}>
         <button
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || repeatingTutorial}
           className={styles.saveButton}
           style={{ width: "100%", maxWidth: "500px", margin: "0 auto", display: "flex", justifyContent: "center", alignItems: "center", gap: "8px" }}
         >

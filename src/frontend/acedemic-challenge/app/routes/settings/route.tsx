@@ -3,7 +3,7 @@ import { service, UserInfo } from "~/service/service";
 import { useTranslation } from "react-i18next";
 import styles from "./settingsPage.module.css";
 import classNames from "classnames";
-import { RiSave3Fill, RiMoonClearFill } from "react-icons/ri";
+import { RiSave3Fill, RiMoonClearFill, RiRestartLine } from "react-icons/ri";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 
 const CHALLENGE_LEVELS = [
@@ -30,6 +30,7 @@ export default function SettingsPage() {
   // ESTADOS DO FORMULÁRIO
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [repeatingTutorial, setRepeatingTutorial] = useState(false);
   const [user, setUser] = useState<UserInfo | null>(null);
 
   const [displayName, setDisplayName] = useState<string>("");
@@ -124,6 +125,18 @@ export default function SettingsPage() {
     }
   };
 
+  const handleRepeatTutorial = async () => {
+    if (!user || saving || repeatingTutorial) return;
+    setRepeatingTutorial(true);
+    try {
+      await service.resetTutorial();
+      window.location.assign("/challenge/calendar");
+    } catch {
+      notify({ type: "error", message: t("settings:repeat_tutorial_error") });
+      setRepeatingTutorial(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className={styles.loadingContainer}>{t("common:loading")}</div>
@@ -171,7 +184,7 @@ export default function SettingsPage() {
                     setSelectedChallengeLevel(level.id);
                     setLevelConfirmed(false);
                   }}
-                  disabled={saving || !user}
+                  disabled={saving || repeatingTutorial || !user}
                   aria-pressed={isSelected}
                   className={classNames(styles.levelBtn, isSelected && styles.levelBtnSelected)}
                 >
@@ -200,7 +213,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={handleStartProgram}
-                disabled={saving || !levelConfirmed}
+                disabled={saving || repeatingTutorial || !levelConfirmed}
                 className={styles.saveButton}
               >
                 {saving ? t("common:saving") : t("settings:start_new_program")}
@@ -225,6 +238,13 @@ export default function SettingsPage() {
           </div>
         </section>
 
+        <section className={styles.sectionCard}>
+          <h2 className={styles.cardTitle}>{t("settings:tutorial_title")}</h2>
+          <button type="button" onClick={handleRepeatTutorial} disabled={saving || repeatingTutorial || !user} className={styles.saveButton}>
+            <RiRestartLine /> {t(repeatingTutorial ? "settings:repeating_tutorial" : "settings:repeat_tutorial")}
+          </button>
+        </section>
+
         {/* SECÇÃO: MODO NOTURNO (VISUAL) */}
         <section className={styles.sectionCard}>
           <div className={styles.cardHeaderWithBadge}>
@@ -247,7 +267,7 @@ export default function SettingsPage() {
       <div className={styles.actionFooter}>
         <button
           onClick={handleSave}
-          disabled={saving || !user}
+          disabled={saving || repeatingTutorial || !user}
           className={styles.saveButton}
         >
           {saving ? (

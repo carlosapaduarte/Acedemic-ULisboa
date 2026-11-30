@@ -4,6 +4,7 @@ import { ACTIONS, CallBackProps, EVENTS, STATUS, Step } from "react-joyride";
 import { useLocation } from "@remix-run/react";
 import { useTranslation } from "react-i18next";
 import { service, UserInfo } from "~/service/service";
+import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 import {
   isOnboardingMenuNavStep,
   ONBOARDING_HAMBURGER_STEP,
@@ -24,7 +25,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const targetRetryRef = useRef<Record<number, number>>({});
   const { setPreventSidebarClose, setSidebarOpen } = useTutorialMenu();
 
-  const { t, i18n } = useTranslation(["tutorial"]);
+  const { t, i18n } = useTranslation(["tutorial", "settings"]);
+  const { notify } = useAppFeedback();
 
   // Movido para dentro para aceder ao t() de forma limpa!
   const TUTORIAL_STEPS = {
@@ -368,7 +370,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       },
     ];
 
-    if (location.pathname === "/" && !seen.includes("onboarding_general")) {
+    if (["/", "/tracker", "/tracker/"].includes(location.pathname) && !seen.includes("onboarding_general")) {
       stepsToRun = TUTORIAL_STEPS.general;
       key = "onboarding_general";
     } else if (
@@ -487,13 +489,17 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       setStepIndex(index + (action === ACTIONS.PREV ? -1 : 1));
     }
 
-    if ([STATUS.FINISHED, STATUS.SKIPPED].includes(status as any)) {
+    if (status === STATUS.FINISHED || status === STATUS.SKIPPED) {
       setRun(false);
       setPreventSidebarClose(false);
       targetRetryRef.current = {};
       if (tutorialKey) {
-        await service.markTutorialAsSeen(tutorialKey);
-        refreshUser();
+        try {
+          await service.markTutorialAsSeen(tutorialKey);
+          refreshUser();
+        } catch {
+          notify({ type: "error", message: t("settings:tutorial_save_error") });
+        }
       }
     }
   };

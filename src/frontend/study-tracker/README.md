@@ -61,4 +61,9 @@ and personal growth.
 
 ## Technical Notes
 
+**Repeat Tutorial** in Settings resets only Study Tracker tutorial completion
+and returns to the dashboard to replay onboarding. Page tutorials are shown
+again when visiting each page. Challenge tutorial progress and study data are
+unchanged.
+
 See [technical notes](technical-notes.md).

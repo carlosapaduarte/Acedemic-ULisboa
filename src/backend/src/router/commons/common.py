@@ -16,7 +16,7 @@ from typing import Annotated, Any, List
 from repository.sql.models.database import predefined_global_tag_names
 from router.commons.dtos.output_dtos import TagOutputDto
 from router.academic_challenge.dtos.input_dtos import SetShareProgressPreferenceDto
-from router.commons.dtos.input_dtos import CreateUserInputDto, SetUserAvatarDto
+from router.commons.dtos.input_dtos import CreateUserInputDto, SetUserAvatarDto, TutorialProgressInputDto, ResetTutorialInputDto
 from router.study_tracker.dtos.input_dtos import CreateTagInputDto, UpdateTagInputDto
 from router.commons.dtos.output_dtos import UserOutputDto
 from service.common import common as common_service
@@ -52,6 +52,47 @@ class Token(BaseModel):
     access_token: str
     token_type: str
     newly_awarded_badges: List[BadgeResponse] = []
+
+TUTORIAL_KEYS = {
+    "tracker": {
+        "onboarding_general", "page_calendar", "page_statistics",
+        "page_pomodoro", "page_tasks", "page_notes", "page_curricular_units",
+    },
+    "challenge": {"challenge_calendar", "challenge_badges"},
+}
+
+@router.put("/users/me/tutorial", status_code=204)
+def mark_tutorial_seen(
+    user_id: Annotated[int, Depends(get_current_user_id)],
+    dto: TutorialProgressInputDto,
+    db: Session = Depends(get_db_session),
+):
+    if dto.tutorial_key not in set().union(*TUTORIAL_KEYS.values()):
+        raise HTTPException(status_code=422, detail="Unknown tutorial key")
+    user = db.get(UserModel, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    progress = list(user.tutorial_progress or [])
+    if dto.tutorial_key not in progress:
+        user.tutorial_progress = [*progress, dto.tutorial_key]
+        db.add(user)
+        db.commit()
+
+@router.post("/users/me/tutorial/reset", status_code=204)
+def reset_tutorial(
+    user_id: Annotated[int, Depends(get_current_user_id)],
+    dto: ResetTutorialInputDto,
+    db: Session = Depends(get_db_session),
+):
+    user = db.get(UserModel, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.tutorial_progress = [
+        key for key in (user.tutorial_progress or [])
+        if key not in TUTORIAL_KEYS[dto.application]
+    ]
+    db.add(user)
+    db.commit()
 
 @router.post("/token")
 def login_for_access_token(

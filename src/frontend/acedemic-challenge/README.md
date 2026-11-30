@@ -10,6 +10,10 @@
 
 ## 2. User Onboarding
 
+**Repeat tutorial** in Settings resets only Challenge tutorial completion and
+opens the calendar tutorial. The badges tutorial is shown again when visiting
+Badges. Study Tracker tutorial progress and challenge programs are unchanged.
+
 - **Account Setup**:
     - Integration with ULisboa accounts for automatic profile setup.
     - Options to manually set username, avatar, email, and password.

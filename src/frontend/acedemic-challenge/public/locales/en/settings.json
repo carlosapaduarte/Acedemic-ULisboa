@@ -1,5 +1,10 @@
 {
     "title": "Settings",
+    "tutorial_title": "Tutorial",
+    "tutorial_save_error": "Unable to save tutorial progress.",
+    "repeat_tutorial": "Repeat tutorial",
+    "repeating_tutorial": "Restarting tutorial...",
+    "repeat_tutorial_error": "Unable to restart the tutorial. Please try again.",
     "profile_title": "Student Profile",
     "name_label": "Name:",
     "id_label": "ID:",
