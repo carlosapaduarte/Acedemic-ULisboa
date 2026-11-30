@@ -1,4 +1,6 @@
 {
+    "save_error_detail": "The note could not be saved to the server. Keep the editor open and retry before leaving.",
+    "retry_save": "Retry saving",
     "archive_list": "My Archives:",
     "archive_name": "Name:",
     "create_archive": "Create new Archive",

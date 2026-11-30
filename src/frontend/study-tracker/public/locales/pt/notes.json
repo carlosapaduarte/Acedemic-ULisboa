@@ -1,4 +1,6 @@
 {
+    "save_error_detail": "Não foi possível guardar a nota no servidor. Mantém o editor aberto e tenta novamente antes de sair.",
+    "retry_save": "Tentar guardar novamente",
     "archive_list": "Os meus arquivos:",
     "archive_name": "Nome:",
     "create_archive": "Criar Novo arquivo",

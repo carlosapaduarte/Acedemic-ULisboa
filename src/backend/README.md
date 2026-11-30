@@ -65,6 +65,19 @@ In short, it's a very simple tool that scans the current state of the database, 
 
 ## Time Management
 
+Note HTML is persisted in `st_file.text` by the file-update repository transaction
+and returned in the file/archives DTOs. To verify persistence through a fresh
+database connection, run with the backend dependencies installed:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+python -m unittest discover -s .\tests -p "test_note_persistence.py"
+```
+
+These tests use a temporary SQLite database and the real repository and DTO
+mapping. They do not replace the cross-browser acceptance check documented
+in the Study Tracker README.
+
 Predefined tags (Study, Class, Self-care, Leisure and Project) are ensured by the
 shared `ensure_predefined_user_tags` helper during account creation and when
 listing user tags. Existing accounts missing links are repaired automatically,

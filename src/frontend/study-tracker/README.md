@@ -61,6 +61,30 @@ and personal growth.
 
 ## Technical Notes
 
+### Note persistence
+
+Notes use Tiptap HTML, including formatting, and autosave via
+`PUT /study-tracker/users/me/files/{id}` after 1.5 seconds without changes.
+The backend commits the content to `st_file.text`; reopening reads it through
+the root-files or archives API. `localStorage.recent_notes` stores only shortcut
+metadata, not note content.
+
+Writes are serialized. The editor's Back button waits for pending changes to
+be saved; failed saves keep the editor open and provide a retry button.
+Closing/reloading the browser with unsaved changes shows the browser's warning
+where supported. Wait for **Saved** before closing the tab or changing browsers.
+
+Manual cross-browser verification requires a running backend and database:
+create a note, add bold/italic/headings/a list, wait for **Saved**, then sign in
+to the same account in another browser or private window without local data.
+Open the note from the Notes list and verify text and formatting. Check that
+the PUT succeeded and the fresh GET response contains the same HTML.
+This procedure must not be reported as verified by isolated tests alone.
+
+```powershell
+node --experimental-strip-types --test .\tests\note-autosave.test.mjs
+```
+
 The new-event form loads the predefined Study, Class, Self-care, Leisure and
 Project tags alongside personal and UC tags. The backend restores missing
 default associations for existing accounts. A failed tag request displays a
