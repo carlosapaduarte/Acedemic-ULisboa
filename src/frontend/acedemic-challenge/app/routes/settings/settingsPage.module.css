@@ -1,7 +1,7 @@
 .settingsPage {
   max-width: 800px;
   margin: 0 auto;
-  padding: 2rem 2rem 7rem;
+  padding: 2rem;
   color: var(--text-color-2);
   font-family: var(--font-family1), sans-serif;
 }
@@ -219,25 +219,19 @@
 }
 
 .actionFooter {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 100;
   display: flex;
   justify-content: center;
-  padding: 20px;
-  pointer-events: none;
+  margin-top: 1.5rem;
 }
 
 .saveButton {
+  composes: cutButton from "../../components/Button/button.module.css";
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   padding: 0.8rem 1.5rem;
   border: 0;
-  border-radius: 6px;
   background: var(--color-4);
   color: var(--color-3);
   font: 700 1rem var(--font-family2), sans-serif;
@@ -248,7 +242,6 @@
   width: 100%;
   max-width: 500px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  pointer-events: auto;
 }
 
 .saveButton:hover:not(:disabled) {
@@ -278,7 +271,7 @@
 
 @media (max-width: 480px) {
   .settingsPage {
-    padding: 1rem 1rem 7rem;
+    padding: 1rem;
   }
 
   .sectionCard {

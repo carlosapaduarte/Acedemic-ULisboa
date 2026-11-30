@@ -16,6 +16,7 @@ type ContextType = {
     isLoggedIn: boolean | undefined;
     user: UserInfo | null;
     refreshUser: () => void;
+    resetChallengeTutorialProgress: () => void;
     logIn: () => void;
     logOut: () => void;
 };
@@ -24,6 +25,7 @@ const LoggedInContext = createContext<ContextType>({
     isLoggedIn: false,
     user: null,
     refreshUser: () => {},
+    resetChallengeTutorialProgress: () => {},
     logIn: () => {},
     logOut: () => {},
 });
@@ -112,6 +114,12 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
                 isLoggedIn,
                 user,
                 refreshUser: fetchUserData,
+                resetChallengeTutorialProgress: () => setUser((current) => current && ({
+                    ...current,
+                    tutorial_progress: (current.tutorial_progress || []).filter(
+                        (key) => key !== "challenge_calendar" && key !== "challenge_badges",
+                    ),
+                })),
                 logIn,
                 logOut,
             }}

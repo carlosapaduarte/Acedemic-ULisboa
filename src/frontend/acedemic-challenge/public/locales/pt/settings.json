@@ -4,6 +4,7 @@
     "tutorial_save_error": "Não foi possível guardar o progresso do tutorial.",
     "repeat_tutorial": "Repetir tutorial",
     "repeating_tutorial": "A reiniciar tutorial...",
+    "repeat_tutorial_success": "Tutorial ativado. Será apresentado quando visitares o calendário e as medalhas.",
     "repeat_tutorial_error": "Não foi possível reiniciar o tutorial. Tenta novamente.",
     "profile_title": "Perfil do Aluno",
     "name_label": "Nome:",

@@ -5,6 +5,7 @@ import styles from "./settingsPage.module.css";
 import classNames from "classnames";
 import { RiSave3Fill, RiMoonClearFill, RiRestartLine } from "react-icons/ri";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
+import { useAuthn } from "~/components/auth/Authn";
 
 const CHALLENGE_LEVELS = [
   { id: 1, labelKey: "level_beginner" },
@@ -26,6 +27,7 @@ function createAvatars(): string[] {
 export default function SettingsPage() {
   const { t } = useTranslation(["common", "settings"]);
   const { notify } = useAppFeedback();
+  const { resetChallengeTutorialProgress } = useAuthn();
 
   // ESTADOS DO FORMULÁRIO
   const [loading, setLoading] = useState(true);
@@ -118,9 +120,11 @@ export default function SettingsPage() {
     setRepeatingTutorial(true);
     try {
       await service.resetTutorial();
-      window.location.assign("/challenge/calendar");
+      resetChallengeTutorialProgress();
+      notify({ type: "success", message: t("settings:repeat_tutorial_success") });
     } catch {
       notify({ type: "error", message: t("settings:repeat_tutorial_error") });
+    } finally {
       setRepeatingTutorial(false);
     }
   };
@@ -156,6 +160,26 @@ export default function SettingsPage() {
           <div className={styles.fieldGroup}>
             <span className={styles.label}>{t("settings:email_label")}</span>
             <span className={styles.readOnlyValue}>{user?.institutional_email}</span>
+          </div>
+        </section>
+
+        {/* SECÇÃO: SELEÇÃO DE AVATAR */}
+        <section className={styles.sectionCard}>
+          <h2 className={styles.cardTitle}>{t("settings:avatar_title")}</h2>
+          <div className={styles.avatarGrid}>
+            {avatars.map((avatar, index) => (
+              <button
+                key={index}
+                type="button"
+                className={classNames(styles.avatarItem, selectedAvatarIndex === index && styles.avatarSelected)}
+                onClick={() => setSelectedAvatarIndex(index)}
+                aria-label={t("settings:select_avatar", { number: index + 1 })}
+                aria-pressed={selectedAvatarIndex === index}
+                disabled={saving || repeatingTutorial || !user}
+              >
+                <img src={avatar} alt="" className={styles.avatarImg} />
+              </button>
+            ))}
           </div>
         </section>
 
@@ -202,26 +226,6 @@ export default function SettingsPage() {
               </label>
             </div>
           )}
-        </section>
-
-        {/* SECÇÃO: SELEÇÃO DE AVATAR */}
-        <section className={styles.sectionCard}>
-          <h2 className={styles.cardTitle}>{t("settings:avatar_title")}</h2>
-          <div className={styles.avatarGrid}>
-            {avatars.map((avatar, index) => (
-              <button
-                key={index}
-                type="button"
-                className={classNames(styles.avatarItem, selectedAvatarIndex === index && styles.avatarSelected)}
-                onClick={() => setSelectedAvatarIndex(index)}
-                aria-label={t("settings:select_avatar", { number: index + 1 })}
-                aria-pressed={selectedAvatarIndex === index}
-                disabled={saving || repeatingTutorial || !user}
-              >
-                <img src={avatar} alt="" className={styles.avatarImg} />
-              </button>
-            ))}
-          </div>
         </section>
 
         <section className={styles.sectionCard}>

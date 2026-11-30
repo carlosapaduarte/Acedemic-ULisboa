@@ -16,7 +16,7 @@ const source = ts.transpileModule(readFileSync(sourcePath, "utf8"), {
   },
 }).outputText;
 
-async function setup({ failRefresh = false, failLevel = false } = {}) {
+async function setup({ failRefresh = false, failLevel = false, failTutorial = false } = {}) {
   const calls = [];
   const notifications = [];
   const user = {
@@ -36,6 +36,10 @@ async function setup({ failRefresh = false, failLevel = false } = {}) {
     },
     updateDisplayName: async (name) => { calls.push(["name", name]); },
     selectAvatar: async (avatar) => { calls.push(["avatar", avatar]); },
+    resetTutorial: async () => {
+      calls.push(["resetTutorial"]);
+      if (failTutorial) throw new Error("reset failed");
+    },
     updateChallengeLevel: async (level, confirmed) => {
       calls.push(["level", level, confirmed]);
       if (failLevel) throw new Error("level change failed");
@@ -67,6 +71,11 @@ async function setup({ failRefresh = false, failLevel = false } = {}) {
     "react-icons/ri": {},
     "~/components/error/GlobalErrorContainer": {
       useAppFeedback: () => ({ notify: (message) => notifications.push(message) }),
+    },
+    "~/components/auth/Authn": {
+      useAuthn: () => ({
+        resetChallengeTutorialProgress: () => calls.push(["resetContext"]),
+      }),
     },
   };
   const exports = {};
@@ -112,6 +121,32 @@ test("profile displays the institutional email instead of the username", async (
   assert.ok(find(tree, (node) => node.props.children === "settings:email_label"));
   assert.ok(find(tree, (node) => node.props.children === "student@example.edu"));
   assert.equal(find(tree, (node) => node.props.children === "settings:id_label"), undefined);
+});
+
+test("avatar card appears immediately after the profile card", async () => {
+  const { render } = await setup();
+  const wrapper = find(render(), (node) => node.props.className === "sectionsWrapper");
+  assert.deepEqual(
+    Array.from(wrapper.props.children, (section) => section.props.children[0].props.children),
+    ["settings:profile_title", "settings:avatar_title", "settings:challenge_level_title", "settings:system_title"],
+  );
+});
+
+test("repeating the tutorial updates progress without navigation", async () => {
+  const { render, calls, notifications } = await setup();
+  const repeat = find(render(), (node) => node.props.className === "tutorialButton");
+  await repeat.props.onClick();
+  assert.deepEqual(calls, [["resetTutorial"], ["resetContext"]]);
+  assert.equal(notifications.at(-1).message, "settings:repeat_tutorial_success");
+  assert.equal(find(render(), (node) => node.props.className === "tutorialButton").props.disabled, false);
+});
+
+test("failed tutorial reset reports an error without resetting local progress", async () => {
+  const { render, calls, notifications } = await setup({ failTutorial: true });
+  await find(render(), (node) => node.props.className === "tutorialButton").props.onClick();
+  assert.deepEqual(calls, [["resetTutorial"]]);
+  assert.equal(notifications.at(-1).message, "settings:repeat_tutorial_error");
+  assert.equal(find(render(), (node) => node.props.className === "tutorialButton").props.disabled, false);
 });
 
 test("a changed level requires confirmation before any changes are saved", async () => {

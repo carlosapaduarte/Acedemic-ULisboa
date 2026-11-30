@@ -1,8 +1,6 @@
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Joyride, {
-    ACTIONS,
     CallBackProps,
-    EVENTS,
     STATUS,
     Step,
 } from "react-joyride";
@@ -95,11 +93,22 @@ export function ChallengeTutorial({
             key = "challenge_badges";
         }
 
-        // Se encontrou um tutorial novo para mostrar
+        if (!key && tutorialKey) {
+            setRun(false);
+            setSteps([]);
+            setTutorialKey("");
+            return;
+        }
+
         if (key && key !== tutorialKey) {
+            setRun(false);
             setSteps(stepsToRun);
             setTutorialKey(key);
-            setTimeout(() => setRun(true), 1000);
+            return;
+        }
+        if (key) {
+            const timeout = setTimeout(() => setRun(true), 1000);
+            return () => clearTimeout(timeout);
         }
     }, [user, location.pathname, tutorialKey, TUTORIAL_STEPS]);
 
