@@ -34,6 +34,7 @@ export default function SettingsPage() {
 
   const [displayName, setDisplayName] = useState<string>("");
   const [selectedChallengeLevel, setSelectedChallengeLevel] = useState<number | null>(null);
+  const [levelConfirmed, setLevelConfirmed] = useState(false);
   const [selectedAvatarIndex, setSelectedAvatarIndex] = useState<number>(-1);
   const [avatars, setAvatars] = useState<string[]>([]);
 
@@ -49,16 +50,24 @@ export default function SettingsPage() {
       .then((data) => {
         setUser(data);
         setDisplayName(data.displayName || data.username || "");
-        setSelectedChallengeLevel(data.currentChallengeLevel ?? 1);
+        const latestBatch = [...data.batches].sort((a, b) => b.startDate - a.startDate)[0];
+        setSelectedChallengeLevel(latestBatch?.level ?? data.currentChallengeLevel ?? 1);
 
         const currentAvatarIndex = loadedAvatars.findIndex((a) =>
           a.includes(data.avatarFilename),
         );
         setSelectedAvatarIndex(currentAvatarIndex !== -1 ? currentAvatarIndex : 0);
       })
-      .catch((err) => console.error("Failed to load settings:", err))
+      .catch(() => notify({ type: "error", message: t("settings:load_error") }))
       .finally(() => setLoading(false));
   }, []);
+
+  const activeChallengeLevel = user
+    ? [...user.batches].sort((a, b) => b.startDate - a.startDate)[0]?.level
+      ?? user.currentChallengeLevel
+    : null;
+  const changingLevel = selectedChallengeLevel !== null
+    && selectedChallengeLevel !== activeChallengeLevel;
 
   /**
    * ETAPA: Lógica para persistir as alterações no servidor.
@@ -78,19 +87,10 @@ export default function SettingsPage() {
 
       promises.push(service.updateDisplayName(displayName));
 
-      if (selectedChallengeLevel !== null && selectedChallengeLevel !== user.currentChallengeLevel) {
-        promises.push(service.updateChallengeLevel(selectedChallengeLevel));
-      }
-
       if (promises.length > 0) {
         await Promise.all(promises);
-        setUser({
-          ...user,
-          avatarFilename: newAvatarFullString?.split("/").pop() || user.avatarFilename,
-          displayName: displayName,
-          currentChallengeLevel: selectedChallengeLevel,
-        });
       }
+      setUser(await service.fetchUserInfoFromApi());
 
       notify({ type: "success", message: t("settings:save_success") });
     } catch (error: unknown) {
@@ -98,6 +98,26 @@ export default function SettingsPage() {
         error instanceof Error
           ? error.message
           : t("settings:save_error_unknown");
+      notify({ type: "error", message: t("settings:save_error", { message }) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleStartProgram = async () => {
+    if (!user || saving || !changingLevel || selectedChallengeLevel === null) return;
+    if (!levelConfirmed) {
+      notify({ type: "error", message: t("settings:level_confirmation_required") });
+      return;
+    }
+    setSaving(true);
+    try {
+      await service.updateChallengeLevel(selectedChallengeLevel, levelConfirmed);
+      setLevelConfirmed(false);
+      setUser(await service.fetchUserInfoFromApi());
+      notify({ type: "success", message: t("settings:program_start_success") });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : t("settings:save_error_unknown");
       notify({ type: "error", message: t("settings:save_error", { message }) });
     } finally {
       setSaving(false);
@@ -136,7 +156,6 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* SECÇÃO: NÍVEL DO DESAFIO (FUNCIONALIDADE FUTURA) */}
         <section className={styles.sectionCard}>
           <h2 className={styles.cardTitle}>{t("settings:challenge_level_title")}</h2>
           <p className={styles.description}>{t("settings:challenge_level_description")}</p>
@@ -148,7 +167,12 @@ export default function SettingsPage() {
                 <button
                   key={level.id}
                   type="button"
-                  onClick={() => setSelectedChallengeLevel(level.id)}
+                  onClick={() => {
+                    setSelectedChallengeLevel(level.id);
+                    setLevelConfirmed(false);
+                  }}
+                  disabled={saving || !user}
+                  aria-pressed={isSelected}
                   className={classNames(styles.levelBtn, isSelected && styles.levelBtnSelected)}
                 >
                   {t(`settings:${level.labelKey}`)}
@@ -156,6 +180,33 @@ export default function SettingsPage() {
               );
             })}
           </div>
+          {changingLevel && (
+            <div className={styles.fieldGroup}>
+              <p className={styles.description} id="level-change-warning">
+                {t("settings:level_change_warning")}
+              </p>
+              <label className={styles.label} htmlFor="level-confirmation">
+                <input
+                  id="level-confirmation"
+                  type="checkbox"
+                  checked={levelConfirmed}
+                  onChange={(event) => setLevelConfirmed(event.target.checked)}
+                  disabled={saving}
+                  required
+                  aria-describedby="level-change-warning"
+                />
+                {t("settings:level_confirmation_label")}
+              </label>
+              <button
+                type="button"
+                onClick={handleStartProgram}
+                disabled={saving || !levelConfirmed}
+                className={styles.saveButton}
+              >
+                {saving ? t("common:saving") : t("settings:start_new_program")}
+              </button>
+            </div>
+          )}
         </section>
 
         {/* SECÇÃO: SELEÇÃO DE AVATAR */}
@@ -196,7 +247,7 @@ export default function SettingsPage() {
       <div className={styles.actionFooter}>
         <button
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || !user}
           className={styles.saveButton}
         >
           {saving ? (

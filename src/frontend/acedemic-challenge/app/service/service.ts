@@ -241,11 +241,11 @@ async function updateDisplayName(displayName: string) {
  * DOCUMENTAÇÃO: Envia o novo nível de desafio para a API.
  * @param level Número correspondente ao nível (1, 2 ou 3)
  */
-async function updateChallengeLevel(level: number) {
+async function updateChallengeLevel(level: number, confirmed: boolean) {
     const request = {
         path: `academic-challenge/users/me/level`, 
         method: "PUT",
-        body: toJsonBody({ level: level })
+        body: toJsonBody({ level, confirmed })
     };
     
     const response: Response = await doFetch(request);

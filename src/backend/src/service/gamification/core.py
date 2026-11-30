@@ -201,23 +201,31 @@ def get_user_current_league_membership(db: Session, user_id: int) -> Optional[Us
     statement = (select(UserLeague).join(League).where(UserLeague.user_id == user_id).order_by(League.rank.desc()).options(selectinload(UserLeague.league)))
     return db.exec(statement).first()
 
-def _get_or_create_user_metrics(db: Session, user_id: int) -> UserMetric:
+def _get_or_create_user_metrics(db: Session, user_id: int, commit: bool = True) -> UserMetric:
     user_metrics = db.exec(select(UserMetric).where(UserMetric.user_id == user_id)).first()
     if not user_metrics:
         user_metrics = UserMetric(user_id=user_id)
-        db.add(user_metrics); db.commit(); db.refresh(user_metrics)
+        db.add(user_metrics)
+        if commit:
+            db.commit()
+            db.refresh(user_metrics)
+        else:
+            db.flush()
     return user_metrics
 
-def set_user_challenge_level(db: Session, user_id: int, level: int):
+def set_user_challenge_level(db: Session, user_id: int, level: int, commit: bool = True):
     """Define o nível de desafio ativo para um utilizador"""
-    user_metrics = _get_or_create_user_metrics(db, user_id)
+    user_metrics = _get_or_create_user_metrics(db, user_id, commit=commit)
 
     user_metrics.current_challenge_level = level
     
     user_metrics.challenges_completed_in_current_level = 0
+    user_metrics.challenge_completion_streak = 0
+    user_metrics.last_challenge_completion_date = None
     
     db.add(user_metrics)
-    db.commit()
+    if commit:
+        db.commit()
 
 def get_user_badge_history(db: Session, user_id: int) -> List[UserBadge]:
     """Procura todas as medalhas que um utilizador ganhou, com as suas datas."""

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool, field_validator
 from typing import Optional
 
 
@@ -28,3 +28,11 @@ class ChallengeCompletedDto(BaseModel):
 # DOCUMENTAÇÃO: Classe para receber o novo nível vindo das definições
 class UpdateChallengeLevelDto(BaseModel):
     level: int = Field(ge=1, le=3)
+    confirmed: StrictBool
+
+    @field_validator("confirmed")
+    @classmethod
+    def validate_confirmed(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError("Confirmation is required to start a new program")
+        return value
