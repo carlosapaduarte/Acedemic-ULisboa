@@ -4,6 +4,13 @@
 
 ### 1. User Onboarding and Personalization
 
+Each app remembers a completed visit independently in the current browser.
+On a later visit without an app session, it attempts ULisboa SSO once before
+showing the login page; ULisboa may still request credentials if its session
+has expired. Explicit logout disables automatic SSO until the user signs in
+again. A new browser has no visit history. If an automatic attempt fails,
+return to the app in the same tab to reach the manual login screen.
+
 - **User Account Setup**:
     - Integration with ULisboa accounts for seamless login.
     - Option to set username, avatar, and email manually if ULisboa integration is unavailable.
