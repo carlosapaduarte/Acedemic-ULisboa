@@ -15,7 +15,11 @@
 
 .modalContent {
     padding: 2rem;
+    box-sizing: border-box;
+    width: min(550px, calc(100vw - 2rem));
     max-width: 550px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
     display: flex;
     flex-direction: column;
@@ -57,6 +61,7 @@
 
 .modalActions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 1rem;
     margin-top: 1rem;

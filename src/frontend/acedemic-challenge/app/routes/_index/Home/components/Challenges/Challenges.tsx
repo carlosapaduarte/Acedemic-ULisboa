@@ -4,15 +4,20 @@ import { useState } from "react";
 import { ReflectionModal } from "~/routes/_index/Home/components/ReflectionModal/ReflectionModal";
 import styles from "./challenges.module.css";
 import { useTranslation } from "react-i18next";
+import { ReflectionEditor } from "~/components/ReflectionEditor/ReflectionEditor";
 
 export default function Challenges({
     currentBatchDay,
     onMarkComplete,
     onViewNotesButtonClick,
+    batchId,
+    onReflectionSaved,
 }: {
     currentBatchDay: BatchDay;
     onMarkComplete: (challenge: Challenge, userAnswer: string | null) => void;
     onViewNotesButtonClick: () => void;
+    batchId: number;
+    onReflectionSaved: () => void;
 }) {
     const { t } = useTranslation(["dashboard"]);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -82,14 +87,7 @@ export default function Challenges({
                         <p className={styles.challengeDescription}>
                             {challenges[0].description}
                         </p>
-                        {challenges[0].completionDate &&
-                            challenges[0].user_answer && (
-                                <blockquote className={styles.userAnswerQuote}>
-                                    <p>
-                                        <strong>{challenges[0].reflection_prompt}</strong>: {challenges[0].user_answer}
-                                    </p>
-                                </blockquote>
-                            )}
+                        <ReflectionEditor challenge={challenges[0]} batchId={batchId} dayId={currentBatchDay.id} onSaved={onReflectionSaved} />
                         <p className={styles.batchDayNotes}>
                             {currentBatchDay.notes != null &&
                             currentBatchDay.notes !== ""
@@ -117,13 +115,6 @@ export default function Challenges({
                             </button>
                         )}
                     </div>
-                    {isModalOpen && selectedChallenge && (
-                        <ReflectionModal
-                            challenge={selectedChallenge}
-                            onSubmit={handleModalSubmit}
-                            onClose={handleModalClose}
-                        />
-                    )}
                 </div>
             ) : (
                 <>
@@ -197,20 +188,7 @@ export default function Challenges({
                                                     >
                                                         {challenge.description}
                                                     </p>
-                                                    {challenge.completionDate &&
-                                                        challenge.user_answer && (
-                                                            <blockquote
-                                                                className={
-                                                                    styles.userAnswerQuote
-                                                                }
-                                                            >
-                                                                <p>
-                                                                    <strong>
-                                                                        {challenge.reflection_prompt}
-                                                                    </strong>: {challenge.user_answer}
-                                                                </p>
-                                                            </blockquote>
-                                                        )}
+                                                    <ReflectionEditor challenge={challenge} batchId={batchId} dayId={currentBatchDay.id} onSaved={onReflectionSaved} />
                                                     {challenge.completionDate !=
                                                     null ? (
                                                         <></>
@@ -232,6 +210,9 @@ export default function Challenges({
                                                             >
                                                                 {t(
                                                                     "dashboard:mark_complete",
+                                                                )}
+                                                                {isModalOpen && selectedChallenge && (
+                                                                    <ReflectionModal challenge={selectedChallenge} onSubmit={handleModalSubmit} onClose={handleModalClose} />
                                                                 )}
                                                             </button>
                                                         </div>

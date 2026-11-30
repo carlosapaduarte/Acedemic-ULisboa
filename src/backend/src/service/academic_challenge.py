@@ -3,12 +3,41 @@ from typing import Any, Dict, Optional
 from sqlmodel import Session, select
 from repository.sql.models.database import get_session
 from fastapi import Depends, HTTPException
-from repository.sql.models.models import BatchModel
+from repository.sql.models.models import BatchModel, ChallengeModel
 
 from repository.sql.academic_challenge.repo_sql import AcademicChallengeSqlRepo
 from service.gamification import core as gamification_service
 
 academic_challenge_repo = AcademicChallengeSqlRepo()
+
+# Keep in sync with reflection_prompt entries in both dashboard translations.
+REFLECTION_CHALLENGES = {
+    1: {0, 1, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 19, 20},
+    2: {0, 2, 3, 5, 6, 7, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20},
+    3: set(),
+}
+
+def update_reflection(db: Session, user_id: int, batch_id: int, batch_day_id: int, challenge_id: int, answer: str | None):
+    result = db.exec(
+        select(ChallengeModel, BatchModel.level)
+        .join(BatchModel, (BatchModel.id == ChallengeModel.batch_id) & (BatchModel.user_id == ChallengeModel.user_id))
+        .where(
+            ChallengeModel.user_id == user_id,
+            ChallengeModel.batch_id == batch_id,
+            ChallengeModel.batch_day_id == batch_day_id,
+            ChallengeModel.id == challenge_id,
+        )
+    ).first()
+    if result is None:
+        raise HTTPException(status_code=404, detail="Challenge not found")
+    challenge, level = result
+    if challenge_id not in REFLECTION_CHALLENGES.get(level, set()):
+        raise HTTPException(status_code=422, detail="This challenge does not support a reflection")
+    if challenge.completion_date is None:
+        raise HTTPException(status_code=409, detail="Challenge must be completed first")
+    challenge.user_answer = answer if answer and answer.strip() else None
+    db.add(challenge)
+    db.commit()
 
 def create_batch(user_id: int, level: int, challenge_ids: list[int] | list[list[int]]) -> int:
     return academic_challenge_repo.create_new_batch(user_id, level, challenge_ids)

@@ -7,6 +7,7 @@ import { useNavigate } from "@remix-run/react";
 import Confetti from "react-confetti";
 import { service } from "~/service/service";
 import { useTranslation } from "react-i18next";
+import { RiTrophyFill } from "react-icons/ri";
 
 function useWindowSize() {
     const [size, setSize] = useState({
@@ -163,7 +164,7 @@ export default function BadgesPage() {
                                 {t(`badges:${league.code}_name`, { defaultValue: league.name })}
                             </h2>
                             <div className={styles.headerRight}>
-                                <span className={styles.badgeCounter}>🏆 {earnedCount} / {totalCount}</span>
+                                <span className={styles.badgeCounter}><RiTrophyFill aria-hidden="true" /> {earnedCount} / {totalCount}</span>
                                 <div className={classNames({ [styles.chipAnimate]: animatingLevel === league.rank, })}>
                                     <LevelStatusChip statusKey={statusKey} />
                                 </div>

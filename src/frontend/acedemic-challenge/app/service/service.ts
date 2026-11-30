@@ -289,6 +289,17 @@ async function markChallengeAsCompleted(
     return response.json();
 }
 
+async function updateChallengeReflection(
+    batchId: number, batchDayId: number, challengeId: number, userAnswer: string | null,
+) {
+    const response = await doFetch({
+        path: `academic-challenge/users/me/batches/${batchId}/${batchDayId}/challenges/${challengeId}/reflection`,
+        method: "PUT",
+        body: toJsonBody({ user_answer: userAnswer }),
+    });
+    if (!response.ok) throw new Error("Failed to update reflection");
+}
+
 async function fetchGamificationProfile() {
     const request = {
         path: `gamification/profile/me?app_scope=academic_challenge`,
@@ -338,6 +349,7 @@ export const service = {
     fetchUserInfo: fetchUserInfoFromApi,
     editDayNote,
     markChallengeAsCompleted,
+    updateChallengeReflection,
     fetchBadgeHistory,
     fetchGamificationProfile,
     markTutorialAsSeen,

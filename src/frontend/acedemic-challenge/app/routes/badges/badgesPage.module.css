@@ -282,6 +282,7 @@
 .badgeCounter {
     display: flex;
     align-items: center;
+    gap: 0.35rem;
     background-color: rgba(0, 0, 0, 0.2);
     padding: 0.3rem 0.8rem;
     border-radius: 9999px;
