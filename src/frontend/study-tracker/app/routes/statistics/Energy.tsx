@@ -168,7 +168,6 @@ export function EnergyStats() {
                         background: "#e8f5e9",
                         padding: "2px 8px",
                         borderRadius: "4px",
-                        display: "inline-block",
                         marginTop: "4px",
                       }}
                     >
