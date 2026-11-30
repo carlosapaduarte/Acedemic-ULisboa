@@ -1,6 +1,9 @@
 from dataclasses import Field
 from typing import List, Optional
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field as PydanticField, model_validator
+from uuid import UUID
+from datetime import datetime, timezone
+import math
 
 class UpdateStudyTrackerReceiveNotificationsPrefInputDto(BaseModel):
     receive: bool
@@ -153,3 +156,32 @@ class MarkTutorialAsSeenInputDto(BaseModel):
 class TrackTimeInputDto(BaseModel):
     task_ids: list[int]
     minutes: int
+
+class RecordFocusInputDto(BaseModel):
+    id: UUID
+    ended_at: float
+    planned_seconds: int = PydanticField(gt=0)
+    completed: bool
+    intervals: list[tuple[float, float]] = PydanticField(max_length=1000)
+    task_ids: list[int] = PydanticField(default_factory=list, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_intervals(self):
+        now = datetime.now(timezone.utc).timestamp()
+        if not math.isfinite(self.ended_at) or not 0 < self.ended_at <= now + 60:
+            raise ValueError("Invalid session end")
+        previous_end = 0
+        total = 0
+        for start, end in self.intervals:
+            if not all(math.isfinite(value) for value in (start, end)):
+                raise ValueError("Invalid focus interval")
+            if start < previous_end or start <= 0 or end <= start or end > self.ended_at:
+                raise ValueError("Focus intervals must be ordered and non-overlapping")
+            previous_end = end
+            total += end - start
+        if total > self.planned_seconds + 0.01:
+            raise ValueError("Focus exceeds the planned study phase")
+        if self.completed and abs(total - self.planned_seconds) > 0.01:
+            raise ValueError("An incomplete phase cannot count as a completed cycle")
+        self.task_ids = sorted(set(self.task_ids))
+        return self

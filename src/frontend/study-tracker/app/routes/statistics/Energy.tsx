@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { DailyEnergyStatus, service } from "~/service/service";
 import { useTranslation } from "react-i18next";
 import { FaTrophy, FaDumbbell, FaWandMagicSparkles } from "react-icons/fa6";
+import { energyTimeline, energyInsights } from "./calculations";
 
 const MOOD_CONFIG: Record<
   number,
@@ -36,124 +37,21 @@ const IMPACT_KEYS: Record<string, string> = {
   "Auto-estima": "self_esteem", "Acontecimentos Atuais": "current_events",
 };
 
-// --- 3. LÓGICA DE ANÁLISE ---
-function calculateZimmermanInsights(history: DailyEnergyStatus[]) {
-  const validLogs = history.filter((h) => h.level !== null);
-
-  if (validLogs.length === 0) return null;
-
-  const getFrequency = (logs: DailyEnergyStatus[]) => {
-    const counts: Record<string, number> = {};
-    logs.forEach((log) => {
-      if (log.impacts) {
-        log.impacts.forEach((imp) => (counts[imp] = (counts[imp] || 0) + 1));
-      }
-    });
-    return counts;
-  };
-
-  const happyLogs = validLogs.filter((h) => h.level! >= 4); 
-  const sadLogs = validLogs.filter((h) => h.level! <= 2); 
-
-  const happyCounts = getFrequency(happyLogs);
-  const sadCounts = getFrequency(sadLogs);
-
-  const getTop = (counts: Record<string, number>) =>
-    Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-
-  const facilitator = getTop(happyCounts);
-  const barrier = getTop(sadCounts);
-
-  let resilienceEvent: { date: Date; impact: string } | null = null;
-  if (barrier) {
-    const resilienceLog = validLogs.find(
-      (log) => log.level! >= 3 && log.impacts?.includes(barrier),
-    );
-    if (resilienceLog) {
-      resilienceEvent = { date: resilienceLog.date, impact: barrier };
-    }
-  }
-
-  return {
-    facilitator,
-    barrier,
-    resilienceEvent,
-    hasData: validLogs.length > 0,
-  };
-}
-
 // --- 4. PREENCHER LINHA DO TEMPO ---
-function fillMissingDays(history: DailyEnergyStatus[]): DailyEnergyStatus[] {
-  if (history.length === 0) return [];
-
-  const normalize = (d: Date) => {
-    const newD = new Date(d);
-    newD.setHours(0, 0, 0, 0);
-    return newD;
-  };
-
-  const sorted = [...history].sort(
-    (a, b) => a.date.getTime() - b.date.getTime(),
-  );
-
-  const firstDate = normalize(sorted[0].date);
-  const today = normalize(new Date());
-  const lastDateLog = normalize(sorted[sorted.length - 1].date);
-
-  const effectiveLastDate = lastDateLog > today ? lastDateLog : today;
-
-  const MAX_DAYS = 30;
-  const minDate = new Date(effectiveLastDate);
-  minDate.setDate(minDate.getDate() - MAX_DAYS);
-
-  const startDate = firstDate < minDate ? minDate : firstDate;
-
-  const timeline: DailyEnergyStatus[] = [];
-  const current = new Date(startDate); 
-
-  const getLocalKey = (d: Date) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-
-  const logMap = new Map(
-    sorted.map((i) => [getLocalKey(i.date), i]),
-  );
-
-  while (current <= effectiveLastDate) {
-    const dateKey = getLocalKey(current);
-
-    if (logMap.has(dateKey)) {
-      timeline.push(logMap.get(dateKey)!);
-    } else {
-      timeline.push({
-        date: new Date(current),
-        level: null,
-        label: "no_record",
-        emotions: [],
-        impacts: [],
-      });
-    }
-    current.setDate(current.getDate() + 1);
-  }
-  return timeline;
-}
-
 // --- COMPONENTE PRINCIPAL ---
 export function EnergyStats() {
   const { t, i18n } = useTranslation(["statistics"]);
   const locale = i18n.language.startsWith("en") ? "en-GB" : "pt-PT";
   const [timeline, setTimeline] = useState<DailyEnergyStatus[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     service
       .fetchEnergyHistory()
       .then((data) => {
-        const fullHistory = fillMissingDays(data);
+        const fullHistory = energyTimeline(data, new Date());
         setTimeline(fullHistory);
         setLoading(false);
         setTimeout(() => {
@@ -163,12 +61,19 @@ export function EnergyStats() {
         }, 100);
       })
       .catch(() => {
-        setTimeline([]);
+        setLoadError(true);
         setLoading(false);
       });
   }, []);
 
-  const insights = calculateZimmermanInsights(timeline);
+  const insights = energyInsights(timeline);
+
+  if (loading || loadError) {
+    return <div className={styles.statCardContainer}>
+      <div className={styles.statTitle}>{t("energy_monitoring")}</div>
+      <p role={loadError ? "alert" : "status"}>{t(loadError ? "statistics_load_error" : "loading")}</p>
+    </div>;
+  }
 
   return (
     <div className={styles.statsContainer}>
@@ -233,13 +138,14 @@ export function EnergyStats() {
         </div>
       ) : (
         <div className={styles.noDataAvailableMessage}>
-          {loading ? t("loading") : t("no_data_available")}
+          {loading ? t("loading") : loadError ? t("statistics_load_error") : t("no_data_available")}
         </div>
       )}
 
       {/* --- PADRÕES DE AUTORREGULAÇÃO --- */}
       <div>
-        <div className={styles.historyTitle}>{t("performance_patterns")}</div>
+        <div className={styles.historyTitle}>{t("energy_descriptive_patterns")}</div>
+        <p>{t("energy_patterns_note", { count: insights?.sampleSize ?? 0 })}</p>
 
         {insights && insights.hasData ? (
           <div className={styles.insightsContainer}>
@@ -248,12 +154,12 @@ export function EnergyStats() {
               className={styles.insightCard}
             >
               <div className={styles.insightTitle}>
-                {t("efficacy_source")}
+                {t("energy_positive_association")}
               </div>
               <div className={styles.insightContent}>
                 {insights.facilitator ? (
                   <>
-                    {t("more_capable_context")} {" "}
+                    {t("energy_positive_context")} {" "}
                     <br />
                     <span
                       className={styles.insightImpactLabel}
@@ -312,7 +218,7 @@ export function EnergyStats() {
                   className={styles.insightTitle}
                   style={{ color: "#1565C0" }}
                 >
-                  <FaTrophy /> {t("resilience_moment")}
+                  <FaTrophy /> {t("energy_later_positive")}
                 </div>
                 <div className={styles.insightContent}>
                   <div
@@ -326,10 +232,10 @@ export function EnergyStats() {
                     <div>
                       {t("on_day", { date: insights.resilienceEvent.date.toLocaleDateString(locale, { day: "numeric", month: "long" }) })}{" "}
                       <b>"{t(`impact_${IMPACT_KEYS[insights.resilienceEvent.impact] || "other"}`)}"</b>{" "}
-                      {t("maintained_energy")}
+                      {t("energy_positive_same_context")}
                       <br />
                       <span style={{ fontSize: "0.8rem", color: "#666" }}>
-                        {t("adaptation_reflection")}
+                        {t("energy_reflection")}
                       </span>
                     </div>
                   </div>
@@ -350,7 +256,7 @@ export function EnergyStats() {
               borderRadius: "8px",
             }}
           >
-            {t("keep_logging_energy")}
+            {t("energy_insufficient_data")}
           </div>
         )}
       </div>

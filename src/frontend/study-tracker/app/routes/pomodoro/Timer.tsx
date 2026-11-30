@@ -1,29 +1,31 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import useTimer from "react-timer-hook";
-import { utils } from "~/utils";
+import { useTimer } from "react-timer-hook";
 import styles from "./pomodoroPage.module.css";
 import { FaPause } from "react-icons/fa6";
 
 export function Timer({
   title,
   stopDate,
-  onStart,
   onStopClick,
   onFinish,
   currentCycle,
   totalCycles,
+  paused = false,
+  remainingSeconds = 0,
+  onPauseChange,
 }: {
   title: string;
   stopDate: Date;
-  onStart: () => void;
-  onStopClick: (minutesElapsed: number) => void;
+  onStopClick: () => void;
   onFinish: () => void;
   currentCycle?: number;
   totalCycles?: number;
+  paused?: boolean;
+  remainingSeconds?: number;
+  onPauseChange?: (paused: boolean) => void;
 }) {
   const { t } = useTranslation(["study"]);
-  const [startDate, setStartDate] = useState(new Date());
 
   const onFinishRef = useRef(onFinish);
   useEffect(() => {
@@ -35,27 +37,16 @@ export function Timer({
     minutes,
     hours,
     isRunning,
-    start,
-    pause,
-    resume,
     restart,
-  } = // @ts-ignore
-    useTimer({ expiryTimestamp: stopDate, onExpire: () => onFinishRef.current() });
+  } = useTimer({ expiryTimestamp: stopDate, autoStart: !paused, onExpire: () => onFinishRef.current() });
 
   useEffect(() => {
-    onStart();
-  }, []);
-
-  useEffect(() => {
-    restart(stopDate);
-  }, [stopDate]);
-
-  function onStopClickHandler() {
-    const now = new Date();
-    const minutesElapsed = utils.elapsedMinutes(now, startDate);
-    setStartDate(now);
-    onStopClick(minutesElapsed);
-  }
+    if (paused) {
+      restart(new Date(Date.now() + remainingSeconds * 1000), false);
+    } else {
+      restart(stopDate);
+    }
+  }, [stopDate.getTime(), paused, remainingSeconds]);
 
   return (
     <div className={styles.pomodoroContainer}>
@@ -95,7 +86,7 @@ export function Timer({
         <button
           type="button"
           className={styles.controlButton}
-          onClick={isRunning ? pause : resume}
+          onClick={() => onPauseChange?.(!paused)}
         >
           {isRunning ? t("study:timer_pause") : t("study:timer_resume")}
         </button>
@@ -103,7 +94,7 @@ export function Timer({
           <button
             type="button"
             className={styles.controlButton}
-            onClick={onStopClickHandler}
+            onClick={onStopClick}
           >
             {t("study:timer_stop")}
           </button>

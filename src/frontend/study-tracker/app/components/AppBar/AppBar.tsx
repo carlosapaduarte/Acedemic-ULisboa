@@ -25,13 +25,6 @@ function GlobalStatusWidgets() {
   const [tick, setTick] = useState(0);
   const [isStreakWarningDismissed, setIsStreakWarningDismissed] = useState(false);
   
-  // 💡 INJETAR O SOM DIRETAMENTE NA APPBAR
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => {
-    audioRef.current = new Audio('/tracker/sounds/bell.mp3');
-    audioRef.current.load();
-  }, []);
-
   useEffect(() => {
     const handleStorageChange = () => setTick(t => t + 1);
     window.addEventListener("storage", handleStorageChange);
@@ -43,6 +36,7 @@ function GlobalStatusWidgets() {
       const now = Date.now();
       const state = localStorage.getItem("pomodoro_state");
       const endStr = localStorage.getItem("active_pomodoro_end");
+      const pausedRemaining = localStorage.getItem("pomodoro_paused_remaining");
       
       setCurrentState(state);
 
@@ -50,38 +44,15 @@ function GlobalStatusWidgets() {
       if (state && endStr) {
         const end = parseInt(endStr, 10);
         
-        if (now < end) {
+        if (now < end || pausedRemaining) {
           // AINDA A CONTAR
-          const diff = Math.floor((end - now) / 1000);
+          const diff = pausedRemaining ? Math.ceil(Number(pausedRemaining)) : Math.max(0, Math.ceil((end - now) / 1000));
           const m = Math.floor(diff / 60).toString().padStart(2, "0");
           const s = (diff % 60).toString().padStart(2, "0");
           setPomodoroTimeLeft(`${m}:${s}`);
         } else {
-          // 🚨 O TEMPO ACABOU! Tocar som e fazer transição
-          if (audioRef.current) {
-            audioRef.current.currentTime = 1.0;
-            audioRef.current.play().catch(e => console.log("Erro som AppBar:", e));
-          }
-
-          if (state === "study") {
-            const pauseEndStr = localStorage.getItem("active_pause_end");
-            if (pauseEndStr) {
-              localStorage.setItem("active_pomodoro_end", pauseEndStr);
-              localStorage.setItem("pomodoro_state", "pause");
-              setPomodoroTimeLeft("00:00");
-            }
-          } else if (state === "pause") {
-            const isFinalCycle =
-              localStorage.getItem("pomodoro_final_cycle") === "true";
-            localStorage.removeItem("active_pomodoro_end");
-            localStorage.removeItem("active_pause_end");
-            localStorage.removeItem("pomodoro_state");
-            localStorage.removeItem("pomodoro_final_cycle");
-            if (isFinalCycle) {
-              localStorage.setItem("streak_deadline", (now + 5 * 60000).toString());
-            }
-            setPomodoroTimeLeft(null);
-          }
+          // The shared controller owns phase transitions and persisted records.
+          setPomodoroTimeLeft("00:00");
         }
       } else {
         setPomodoroTimeLeft(null);

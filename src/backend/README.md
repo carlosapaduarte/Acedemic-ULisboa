@@ -65,6 +65,35 @@ In short, it's a very simple tool that scans the current state of the database, 
 
 ## Time Management
 
+### Study Tracker focus sessions
+
+`POST /study-tracker/users/me/focus-sessions` accepts a session UUID, UTC epoch
+`ended_at`, `planned_seconds`, `completed`, ordered active `intervals`, and owned
+`task_ids`. Duplicate identical UUID submissions do not increment task minutes
+or completed-cycle counters again; conflicting payloads return HTTP 409.
+Session creation, task minutes, and cycle count commit together. Badge evaluation
+can be retried after a committed session without counting the session again.
+
+`GET /study-tracker/users/me/statistics/focus-sessions?timeZone=Europe%2FLisbon`
+splits active intervals at local Monday boundaries and returns ISO year/week,
+focus minutes (`total`), average active session minutes, recorded session count,
+and completed cycle count. A session's average/count belongs to its end week.
+Historical wall-clock totals are exposed only as `legacyMinutes`.
+
+Existing databases require migration `e6a7b8c9d0e1`:
+
+```powershell
+Set-Location .\src\backend
+python -m pip install -r .\src\requirements.txt
+python -m alembic upgrade head
+$env:PYTHONPATH = ".\src"
+python -m unittest discover -s .\tests -p "test_focus*.py"
+```
+
+The `tzdata` dependency supplies IANA timezones on Windows. The old
+`week-study-time-session` endpoints are legacy wall-clock APIs and are not used
+by the corrected Pomodoro frontend.
+
 In python, duo to the [datetime](https://docs.python.org/3/library/datetime.html) python type, which defines a timestamp as the number of seconds elapsed from **1970**, all requests that require a timestamp, should be made in this format, i.e., as the elapsed number of seconds from 1970.
 
 ## Instructions to Run

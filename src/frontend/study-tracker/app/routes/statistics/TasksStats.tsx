@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import styles from "./statistics.module.css";
 import { Task } from "~/service/service";
+import { weekRange, completedTasks } from "./calculations";
 import { useTranslation } from "react-i18next";
 import { FaBed, FaBolt, FaChartLine, FaBullseye, FaCircleCheck } from "react-icons/fa6";
 
@@ -28,11 +29,11 @@ function calculateDetailedInsights(
   activeDaysCount: number,
   priorityBreakdown: { high: number; med: number; low: number },
 ) {
-  if (totalCompleted === 0) return { type: "neutral", titleKey: "no_data_recent_title", icon: FaBed, textKey: "no_data_recent_text" };
-  if (activeDaysCount <= 2 && totalCompleted > 3) return { type: "warning", titleKey: "productivity_bursts_title", icon: FaBolt, textKey: "productivity_bursts_text", values: { total: totalCompleted, days: activeDaysCount } };
-  if (activeDaysCount >= 4) return { type: "success", titleKey: "consistent_pace_title", icon: FaChartLine, textKey: "consistent_pace_text" };
-  if (priorityBreakdown.high > priorityBreakdown.low + priorityBreakdown.med) return { type: "success", titleKey: "essential_focus_title", icon: FaBullseye, textKey: "essential_focus_text" };
-  return { type: "neutral", titleKey: "tasks_on_track_title", icon: FaCircleCheck, textKey: "tasks_on_track_text", values: { total: totalCompleted } };
+  if (totalCompleted === 0) return { type: "neutral", titleKey: "task_week_empty_title", icon: FaBed, textKey: "task_week_empty_text" };
+  if (activeDaysCount <= 2 && totalCompleted > 3) return { type: "neutral", titleKey: "task_week_concentration_title", icon: FaBolt, textKey: "task_week_concentration_text", values: { total: totalCompleted, days: activeDaysCount } };
+  if (activeDaysCount >= 4) return { type: "neutral", titleKey: "task_week_days_title", icon: FaChartLine, textKey: "task_week_days_text", values: { days: activeDaysCount } };
+  if (priorityBreakdown.high > priorityBreakdown.low + priorityBreakdown.med) return { type: "neutral", titleKey: "task_week_priority_title", icon: FaBullseye, textKey: "task_week_priority_text", values: { count: priorityBreakdown.high } };
+  return { type: "neutral", titleKey: "task_week_total_title", icon: FaCircleCheck, textKey: "task_week_total_text", values: { total: totalCompleted } };
 }
 
 // --- COMPONENTE PRINCIPAL ---
@@ -44,11 +45,7 @@ export function TasksStats({ tasks }: { tasks: Task[] }) {
   const { barData, pieData, totalCompleted, activeDays, priorities } =
     useMemo(() => {
       // 1. Preparar últimos 7 dias
-      const endExclusive = new Date();
-      endExclusive.setHours(0, 0, 0, 0);
-      endExclusive.setDate(endExclusive.getDate() + 1);
-      const startInclusive = new Date(endExclusive);
-      startInclusive.setDate(startInclusive.getDate() - 7);
+      const { start: startInclusive, end: endExclusive } = weekRange(new Date());
 
       const last7Days = Array.from({ length: 7 }, (_, i) => {
         const date = new Date(startInclusive);
@@ -69,15 +66,10 @@ export function TasksStats({ tasks }: { tasks: Task[] }) {
       const prioCount = { high: 0, med: 0, low: 0 };
 
       // 2. Iterar tarefas
-      tasks.forEach((task) => {
-        const status = task.data?.status || (task as any).status;
-        const completedAt =
-          task.data?.completed_at || (task as any).completed_at;
-        const prio = (
-          task.data?.priority ||
-          (task as any).priority ||
-          "low"
-        ).toLowerCase();
+      completedTasks(tasks, startInclusive, endExclusive).forEach((task) => {
+        const status = task.data.status;
+        const completedAt = task.data.completed_at;
+        const prio = task.data.priority.toLowerCase();
 
         if (status === "completed" && completedAt) {
           const date = new Date(completedAt);

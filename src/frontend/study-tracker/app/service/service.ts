@@ -1102,11 +1102,13 @@ export type WeekTimeStudy = {
   averageBySession: number;
   nOfSessions: number;
   target: number | null;
+  completedCycles?: number;
+  legacyMinutes?: number;
 };
 
 async function getStudyTimeByWeek(): Promise<WeekTimeStudy[]> {
   const request = {
-    path: `study-tracker/users/me/statistics/week-study-time`,
+    path: `study-tracker/users/me/statistics/focus-sessions?timeZone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
     method: "GET",
   };
   const response: Response = await doFetch(request);
@@ -1127,6 +1129,16 @@ async function startStudySession() {
   const response: Response = await doFetch(request);
   if (!response.ok)
     return Promise.reject(new Error("Could not start study session!"));
+}
+
+async function recordFocusSession(record: import("~/routes/pomodoro/focusClock").FocusRecord) {
+  const response = await doFetch({
+    path: "study-tracker/users/me/focus-sessions",
+    method: "POST",
+    body: toJsonBody(record),
+  });
+  if (!response.ok) throw new Error("Could not save focus session");
+  return response.json();
 }
 async function saveMood(data: {
   value: number;
@@ -1212,6 +1224,7 @@ async function completePomodoroCycle() {
 }
 
 export const service = {
+  recordFocusSession,
   resetTutorial,
   login,
   testTokenValidity,

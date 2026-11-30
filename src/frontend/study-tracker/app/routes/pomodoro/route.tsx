@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "@remix-run/react";
 import { SelectTime } from "./TimeSelection";
 import { Timer } from "./Timer";
+import { usePomodoroController } from "./PomodoroProvider";
 import { Event, service, Task, Tag } from "~/service/service";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
 import { RequireAuthn } from "~/components/auth/RequireAuthn";
@@ -62,257 +63,6 @@ function formatEventTime(date: Date): string {
 export let handle = {
   i18n: ["task", "study"],
 };
-
-function useTimerSetup(
-  onSessionEnd: (mins: number) => void,
-  activeBlock: Event | undefined,
-  onDismissBlock: () => void,
-) {
-  const { t } = useTranslation(["study"]);
-  const setError = useSetGlobalError();
-  
-  const [timerStopDate, setTimerStopDate] = useState<Date | undefined>(() => {
-    if (typeof window !== "undefined") {
-      const activeEnd = window.localStorage.getItem("active_pomodoro_end");
-      if (activeEnd) return new Date(parseInt(activeEnd, 10));
-    }
-    return undefined;
-  });
-
-  const [sessionStartTime, setSessionStartTime] = useState<Date | null>(() => {
-    if (typeof window !== "undefined") {
-      const startStr = window.localStorage.getItem("active_pomodoro_start");
-      if (startStr) return new Date(parseInt(startStr, 10));
-    }
-    return null;
-  });
-
-  const [motivationalMessageIndex, setMotivationalMessageIndex] = useState<number | null>(null);
-  const lastFinishedTimerKey = useRef<number | null>(null);
-
-  const [studyDuration, setStudyDuration] = useState<number>(25);
-  const [pauseDuration, setPauseDuration] = useState<number>(5);
-  const [totalCycles, setTotalCycles] = useState<number>(1);
-  const [currentCycle, setCurrentCycle] = useState<number>(1);
-  const [isStudyPhase, setIsStudyPhase] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return window.localStorage.getItem("pomodoro_state") !== "pause";
-    }
-    return true;
-  });
-
-  useEffect(() => {
-    if (activeBlock && !sessionStartTime) {
-      const now = new Date();
-      setSessionStartTime(now);
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("active_pomodoro_start", now.getTime().toString());
-      }
-    }
-  }, [activeBlock]);
-
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    const cacheBuster = new Date().getTime();
-    audioRef.current = new Audio(`/tracker/sounds/bell.mp3?v=${cacheBuster}`);
-    audioRef.current.load();
-  }, []);
-
-  useEffect(() => {
-    if (motivationalMessageIndex !== null) {
-      const timer = setTimeout(() => {
-        setMotivationalMessageIndex(null);
-      }, 30000);
-      return () => clearTimeout(timer);
-    }
-  }, [motivationalMessageIndex]);
-
-  function onTimeSelected(studyMins: number, pauseMins: number, cycles: number) {
-    const now = new Date();
-    setStudyDuration(studyMins);
-    setPauseDuration(pauseMins);
-    setTotalCycles(cycles);
-    setCurrentCycle(1);
-    setIsStudyPhase(true);
-
-    const newStop = new Date(now.getTime() + studyMins * 60000);
-
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("active_pomodoro_end", newStop.getTime().toString());
-      window.localStorage.setItem("pomodoro_state", "study");
-      window.localStorage.setItem("active_pomodoro_start", now.getTime().toString());
-      window.localStorage.removeItem("streak_deadline");
-      window.dispatchEvent(new window.Event("storage")); 
-    }
-
-
-    setTimerStopDate(newStop);
-    setSessionStartTime(now); 
-    setMotivationalMessageIndex(null);
-    lastFinishedTimerKey.current = null;
-
-    if (audioRef.current) {
-      audioRef.current.volume = 0;
-      audioRef.current.play().then(() => {
-        audioRef.current?.pause();
-        audioRef.current!.volume = 1.0;
-      }).catch((e) => console.log("Aviso de som:", e));
-    }
-
-  }
-
-  function getElapsedMinutes() {
-    if (!sessionStartTime) return 0;
-    const diffMs = new Date().getTime() - sessionStartTime.getTime();
-    const mins = Math.round(diffMs / 60000);
-    return Math.max(1, mins);
-  }
-
-  function clearStorage() {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("active_pomodoro_end");
-      localStorage.removeItem("active_pomodoro_start");
-      localStorage.removeItem("pomodoro_state");
-      localStorage.removeItem("pomodoro_final_cycle");
-      window.dispatchEvent(new window.Event("storage"));
-    }
-  }
-
-  function onStopClick() {
-    const timerKey = timerStopDate?.getTime() ?? activeBlock?.endDate.getTime() ?? null;
-    if (timerKey !== null) lastFinishedTimerKey.current = timerKey;
-    const elapsed = getElapsedMinutes();
-    service.finishStudySession().catch((error) => setError(error));
-
-    onSessionEnd(elapsed);
-    if (timerStopDate) {
-      localStorage.setItem("streak_deadline", (Date.now() + 5 * 60000).toString());
-    }
-
-    setTimerStopDate(undefined);
-    setSessionStartTime(null);
-    setMotivationalMessageIndex(null);
-    setCurrentCycle(1);
-    setIsStudyPhase(true);
-
-    clearStorage();
-
-    if (activeBlock) {
-      onDismissBlock();
-    }
-
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
-  }
-
-  function onTimerFinish() {
-    const timerKey = timerStopDate?.getTime() ?? activeBlock?.endDate.getTime() ?? null;
-    if (timerKey === null) return;
-    if (timerKey !== null && lastFinishedTimerKey.current === timerKey) return;
-    if (timerKey !== null) lastFinishedTimerKey.current = timerKey;
-
-    if (audioRef.current) {
-      audioRef.current.currentTime = 1.0;
-      audioRef.current.play().catch((e) => console.error("Erro ao tocar:", e));
-    }
-
-    if (isStudyPhase) {
-      const elapsed = getElapsedMinutes();
-      onSessionEnd(elapsed);
-      service.completePomodoroCycle().catch((error) => setError(error));
-
-      setIsStudyPhase(false);
-      const now = new Date();
-      const nextStop = new Date(now.getTime() + pauseDuration * 60000);
-      
-      setTimerStopDate(nextStop);
-      setSessionStartTime(null);
-
-      const messages = t("study:motivational_messages", { returnObjects: true }) as string[];
-      setMotivationalMessageIndex(Math.floor(Math.random() * messages.length));
-      
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("active_pomodoro_end", nextStop.getTime().toString());
-        window.localStorage.setItem("pomodoro_state", "pause");
-        window.localStorage.setItem(
-          "pomodoro_final_cycle",
-          (currentCycle >= totalCycles).toString(),
-        );
-        window.dispatchEvent(new window.Event("storage")); 
-      }
-      
-    } else {
-      if (currentCycle < totalCycles) {
-        setCurrentCycle(c => c + 1);
-        setIsStudyPhase(true);
-        
-        const now = new Date();
-        const nextStop = new Date(now.getTime() + studyDuration * 60000);
-        
-        setTimerStopDate(nextStop);
-        setSessionStartTime(now);
-        setMotivationalMessageIndex(null);
-        
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("active_pomodoro_end", nextStop.getTime().toString());
-          window.localStorage.setItem("pomodoro_state", "study");
-          window.localStorage.setItem("active_pomodoro_start", now.getTime().toString());
-          window.localStorage.removeItem("pomodoro_final_cycle");
-          window.dispatchEvent(new window.Event("storage")); 
-        }
-        
-        markTimerStart();
-      } else {
-        setTimerStopDate(undefined);
-        setSessionStartTime(null);
-        setMotivationalMessageIndex(null);
-        setCurrentCycle(1);
-        setIsStudyPhase(true);
-        
-        if (activeBlock) onDismissBlock();
-        
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("streak_deadline", (Date.now() + 5 * 60000).toString());
-          clearStorage();
-        }
-      }
-    }
-  }
-
-  function markTimerStart() {
-    const now = new Date();
-    if (!sessionStartTime) {
-      setSessionStartTime(now);
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("active_pomodoro_start", now.getTime().toString());
-      }
-    }
-    service.startStudySession().catch((error) => setError(error));
-  }
-
-  const motivationalMessages = t("study:motivational_messages", {
-    returnObjects: true,
-  }) as string[];
-  const motivationalMessage =
-    motivationalMessageIndex === null
-      ? null
-      : motivationalMessages[motivationalMessageIndex];
-
-  return {
-    timerStopDate,
-    onTimeSelected,
-    onStopClick,
-    onTimerFinish,
-    markTimerStart,
-    motivationalMessage,
-    currentCycle,
-    totalCycles,
-    isStudyPhase,
-  };
-}
 
 function useAssociatedTasks(showMicroTasks: boolean) {
   const { t } = useTranslation("study");
@@ -825,20 +575,24 @@ function TimerView({
   isStudyPhase,
   onStopClick,
   onTimerFinish,
-  markTimerStart,
   motivationalMessage,
   currentCycle,
   totalCycles,
+  paused,
+  remainingSeconds,
+  onPauseChange,
 }: {
   happeningStudyBlock: Event | undefined;
   timerStopDate: Date | undefined;
   isStudyPhase: boolean;
   onStopClick: () => void;
   onTimerFinish: () => void;
-  markTimerStart: () => void;
   motivationalMessage: string | null;
   currentCycle?: number;
   totalCycles?: number;
+  paused: boolean;
+  remainingSeconds: number;
+  onPauseChange: (paused: boolean) => void;
 }) {
   const { t } = useTranslation("study");
 
@@ -848,8 +602,7 @@ function TimerView({
   let stopDate = timerStopDate;
 
   if (happeningStudyBlock) {
-    stopDate = happeningStudyBlock.endDate;
-    title = happeningStudyBlock.title + (isPause ? " (Tempo de Pausa)" : " (Tempo de Estudo)");
+    title = `${happeningStudyBlock.title} (${isPause ? t("pause_time") : t("study_time")})`;
   }
 
   return (
@@ -873,11 +626,13 @@ function TimerView({
       <Timer
         title={title}
         stopDate={stopDate!}
-        onStart={markTimerStart}
         onStopClick={onStopClick}
         onFinish={onTimerFinish}
         currentCycle={currentCycle}
         totalCycles={totalCycles}
+        paused={paused}
+        remainingSeconds={remainingSeconds}
+        onPauseChange={onPauseChange}
       />
     </div>
   );
@@ -940,32 +695,10 @@ function PomodoroPage() {
 
   const openConfirmationModal = (minutesCompleted: number) => {
     if (selectedTaskIds.length > 0 && minutesCompleted > 0) {
-      const trackedTaskIds = getTrackedTaskIds(
-        allAvailableTasks,
-        selectedTaskIds,
-      );
-      const trackedTaskIdSet = new Set(trackedTaskIds);
-
-      service
-        .addTrackedTime(trackedTaskIds, minutesCompleted)
-        .then(() => console.log("✅ Serviço respondeu com sucesso!"))
-        .catch((e) => console.error("❌ Erro no serviço:", e));
-
       const selected = getSelectedTaskEntries(
         allAvailableTasks,
         selectedTaskIds,
-      ).map((entry) => ({
-        ...entry,
-        task: {
-          ...entry.task,
-          data: {
-            ...entry.task.data,
-            tracked_minutes: trackedTaskIdSet.has(entry.task.id)
-              ? (entry.task.data.tracked_minutes || 0) + minutesCompleted
-              : entry.task.data.tracked_minutes || 0,
-          },
-        },
-      }));
+      );
 
       setTasksToConfirm(selected);
       setConfirmationSessionKey((key) => key + 1);
@@ -1007,15 +740,18 @@ function PomodoroPage() {
     onTimeSelected,
     onStopClick,
     onTimerFinish,
-    markTimerStart,
     motivationalMessage,
     currentCycle,
     totalCycles,
     isStudyPhase,
-  } = useTimerSetup(
+    paused,
+    remainingSeconds,
+    onPauseChange,
+  } = usePomodoroController(
     openConfirmationModal,
     activeBlock,
     () => happeningStudyBlock && setDismissedBlockId(happeningStudyBlock.id),
+    getTrackedTaskIds(allAvailableTasks, selectedTaskIds),
   );
 
   useEffect(() => {
@@ -1042,7 +778,7 @@ function PomodoroPage() {
           />
         </div>
 
-        {timerStopDate || activeBlock ? (
+        {timerStopDate ? (
           <div style={{ position: "relative" }}>
             <TimerView
               happeningStudyBlock={activeBlock}
@@ -1050,10 +786,12 @@ function PomodoroPage() {
               isStudyPhase={isStudyPhase}
               onStopClick={onStopClick}
               onTimerFinish={onTimerFinish}
-              markTimerStart={markTimerStart}
               motivationalMessage={motivationalMessage}
               currentCycle={currentCycle}
               totalCycles={totalCycles}
+              paused={paused}
+              remainingSeconds={remainingSeconds}
+              onPauseChange={onPauseChange}
             />
           </div>
         ) : (

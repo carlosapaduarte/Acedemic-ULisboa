@@ -61,6 +61,43 @@ and personal growth.
 
 ## Technical Notes
 
+### Statistics and Pomodoro accounting
+
+- Weeks run from local Monday 00:00 to the next Monday (exclusive), using
+  the browser's IANA timezone and ISO week-year.
+- Focus totals count only active Pomodoro intervals, including interrupted
+  sessions. A 50-minute timer stopped after 25 active minutes records 25 minutes.
+  Pauses and rest phases do not count; late expiry is capped at the chosen duration.
+- Average session duration includes interrupted sessions. Session counts and
+  completed cycles belong to the week of session end; focus itself is split
+  across week boundaries. Zero-duration starts do not count as sessions.
+- The shared controller continues across in-app navigation. Reloading restores
+  the active intervals and paused state. Closing the browser cannot establish
+  whether a person actually studied: an unpaused timer counts until its deadline.
+- Finished records remain in a per-account browser queue until acknowledged by
+  the backend. Retries use the same session UUID. Failed requests show an error;
+  do not clear browser storage while records are pending. Task time uses the
+  existing whole-minute field; focus statistics preserve seconds.
+- Calendar charts show **planned** time, clipped to the current week. Inactive
+  events are excluded. Each unique tag receives the full event duration, so tag
+  totals may overlap. They are not added to measured focus.
+- Task counts include recursive subtasks once per identifier, using their current
+  completed state and completion date. Reopening a task removes it from the count.
+- Energy uses exactly 30 local calendar days, ending today, with the latest
+  non-future record per day. Weekly mood counts include all raw records.
+  Repeated energy associations are descriptive, not proof of causation or habit.
+- Old wall-clock focus totals are preserved separately, never relabelled as
+  corrected focus because their pauses cannot be reconstructed.
+
+Regression checks (Node 22.13+ with TypeScript stripping):
+
+```powershell
+node --experimental-strip-types --test .\tests\statistics.test.mjs .\tests\pomodoro-controller.test.mjs
+```
+
+After updating the backend, apply its new Alembic migration before testing
+Pomodoro persistence against an existing database.
+
 **Repeat Tutorial** in Settings resets only Study Tracker tutorial completion
 and returns to the dashboard to replay onboarding. Page tutorials are shown
 again when visiting each page. Challenge tutorial progress and study data are

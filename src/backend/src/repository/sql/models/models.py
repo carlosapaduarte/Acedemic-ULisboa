@@ -382,6 +382,16 @@ class WeekStudyTimeModel(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", primary_key=True)
     user: UserModel = Relationship(back_populates="week_study_time")
 
+class FocusSessionModel(SQLModel, table=True):
+    __tablename__ = "focus_session"
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    id: str = Field(primary_key=True)
+    ended_at: float
+    planned_seconds: int
+    completed: bool
+    intervals: list = Field(sa_column=SAColumn(JSON, nullable=False))
+    task_ids: list = Field(sa_column=SAColumn(JSON, nullable=False))
+
 class UserBadge(SQLModel, table=True):
     __tablename__ = "user_badges"
     user_id: int = Field(foreign_key="user.id", primary_key=True)
@@ -507,4 +517,3 @@ class STMoodLogModel(SQLModel, table=True):
     date_log: datetime
     
     user: UserModel = Relationship(back_populates="mood_logs")
-

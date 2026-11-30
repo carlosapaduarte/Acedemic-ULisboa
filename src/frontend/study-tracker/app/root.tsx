@@ -38,6 +38,7 @@ import { AppTutorial } from "./components/Tutorial/AppTutorial";
 import { TutorialProvider } from "./components/Tutorial/TutorialContext";
 import { service, UserInfo } from "./service/service";
 import { useLocation } from "@remix-run/react";
+import { PomodoroProvider } from "./routes/pomodoro/PomodoroProvider";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   let locale = await i18next.getLocale(request);
@@ -52,7 +53,7 @@ export let handle = {
   // will need to load. This key can be a single string or an array of strings.
   // TIP: In most cases, you should set this to your defaultNS from your i18n config
   // or if you did not set one, set it to the i18next default namespace "translation"
-  i18n: ["common", "error"],
+  i18n: ["common", "error", "study"],
 };
 
 // @ts-ignore
@@ -161,6 +162,7 @@ export function App() {
   return (
     <AppBarProvider>
       <TutorialProvider>
+        <PomodoroProvider key={currentUser?.id ?? "anonymous"} enabled={!!currentUser}>
         <div className="app">
           <AppTutorial user={currentUser} refreshUser={fetchUser} />
 
@@ -176,6 +178,7 @@ export function App() {
           <LoadingOverlay loading={loading} />
           <AppFeedbackHost />
         </div>
+        </PomodoroProvider>
       </TutorialProvider>
     </AppBarProvider>
   );

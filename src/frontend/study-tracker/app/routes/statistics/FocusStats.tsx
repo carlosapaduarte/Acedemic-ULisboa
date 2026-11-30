@@ -1,25 +1,24 @@
 import React, { useMemo } from "react";
 import styles from "./statistics.module.css";
 import { WeekTimeStudy } from "~/service/service";
-import { utils } from "~/utils";
+import { weekRange } from "./calculations";
 import { useTranslation } from "react-i18next";
 
 export function FocusStats({ weeklyStudyTime }: { weeklyStudyTime: WeekTimeStudy[] }) {
   const { t } = useTranslation(["statistics"]);
   const stats = useMemo(() => {
     const today = new Date();
-    const weekdayOffset = (today.getDay() + 6) % 7;
-    const thursday = new Date(today);
-    thursday.setDate(today.getDate() - weekdayOffset + 3);
-    const week = utils.getWeekNumber(today);
+    const { year, week } = weekRange(today);
     return weeklyStudyTime.find(
-      (record) => record.week === week && record.year === thursday.getFullYear(),
+      (record) => record.week === week && record.year === year,
     );
   }, [weeklyStudyTime]);
 
   return (
     <div className={styles.statCardContainer}>
       <div className={styles.statTitle}>{t("statistics:pomodoro_performance")}</div>
+      <p>{t("statistics:focus_source_note")}</p>
+      {(stats?.legacyMinutes ?? 0) > 0 && <p>{t("statistics:legacy_focus_note", { minutes: stats?.legacyMinutes })}</p>}
 
       <div className={styles.focusMetricsLayout}>
         <div className={styles.chartWrapper} style={{ alignItems: "stretch" }}>
@@ -44,7 +43,7 @@ export function FocusStats({ weeklyStudyTime }: { weeklyStudyTime: WeekTimeStudy
                   className={styles.summaryLabel}
                   style={{ fontSize: "0.7rem" }}
                 >
-                  {t("statistics:average_per_session")}
+                  {t("statistics:average_active_session")}
                 </div>
               </div>
 
@@ -59,13 +58,14 @@ export function FocusStats({ weeklyStudyTime }: { weeklyStudyTime: WeekTimeStudy
                     color: "var(--color-1)",
                   }}
                 >
-                  {stats.nOfSessions}
+                  {stats.completedCycles ?? 0}
                 </div>
+                <p>{t("statistics:recorded_focus_sessions", { count: stats.nOfSessions })}</p>
                 <div
                   className={styles.summaryLabel}
                   style={{ fontSize: "0.7rem" }}
                 >
-                  {t("statistics:sessions_completed_week")}
+                  {t("statistics:completed_pomodoro_cycles")}
                 </div>
               </div>
             </div>
