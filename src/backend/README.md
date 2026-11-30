@@ -83,6 +83,8 @@ shared `ensure_predefined_user_tags` helper during account creation and when
 listing user tags. Existing accounts missing links are repaired automatically,
 including local development accounts. Existing SSO default tags and custom/UC
 tags are preserved; private tags belonging to other users are never adopted.
+Predefined (non-custom, non-UC) user tags cannot be deleted or renamed through
+the API (HTTP 403). Their colors remain editable.
 
 ### Study Tracker focus sessions
 

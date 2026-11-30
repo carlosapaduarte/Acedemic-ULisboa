@@ -255,7 +255,14 @@ def delete_user_tag(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Tag não encontrada para este utilizador."
             )
-        
+
+        tag = db.get(TagModel, tag_id)
+        if tag is not None and not user_tag_link.is_custom and not tag.is_uc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Predefined tags cannot be deleted.",
+            )
+
         db.delete(user_tag_link)
         db.commit()
 
@@ -370,6 +377,17 @@ def update_user_tag(
     if not tag_to_update:
         #para confirmar
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tag não encontrada.")
+
+    if not user_tag_link.is_custom and not tag_to_update.is_uc:
+        if (
+            tag_input.name_pt is not None and tag_input.name_pt != tag_to_update.name_pt
+        ) or (
+            tag_input.name_en is not None and tag_input.name_en != tag_to_update.name_en
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Predefined tag names cannot be changed.",
+            )
 
     try:
         if tag_to_update.is_uc:

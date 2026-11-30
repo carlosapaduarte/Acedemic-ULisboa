@@ -20,7 +20,7 @@ const PREDEFINED_TAG_NAMES = [
   "study",
   "aula",
   "class",
-  "auto-cuidado",
+  "autocuidado",
   "self-care",
   "lazer",
   "leisure",
@@ -147,6 +147,7 @@ export function EditTagModal({
 
   const isProtectedTag = (tag: Tag | null) => {
     if (!tag) return false;
+    if (tag.is_custom === false && !tag.is_uc) return true;
     const namePt = tag.name_pt?.toLowerCase() || "";
     const nameEn = tag.name_en?.toLowerCase() || "";
 
@@ -233,7 +234,8 @@ export function EditTagModal({
                     <Input
                       value={namePt}
                       onChange={(e) => setNamePt(e.target.value)}
-                      disabled={PREDEFINED_TAG_NAMES.includes(tagToEdit?.name_pt?.toLowerCase() || "")}                    />
+                      disabled={(tagToEdit.is_custom === false && !tagToEdit.is_uc) || PREDEFINED_TAG_NAMES.includes(tagToEdit.name_pt?.toLowerCase() || "")}
+                    />
                   </TextField>
 
                   <TextField className={styles.textField}>
@@ -241,7 +243,7 @@ export function EditTagModal({
                     <Input
                       value={nameEn}
                       onChange={(e) => setNameEn(e.target.value)}
-                      disabled={PREDEFINED_TAG_NAMES.includes(tagToEdit?.name_en?.toLowerCase() || "")}
+                      disabled={(tagToEdit.is_custom === false && !tagToEdit.is_uc) || PREDEFINED_TAG_NAMES.includes(tagToEdit.name_en?.toLowerCase() || "")}
                     />
                   </TextField>
 

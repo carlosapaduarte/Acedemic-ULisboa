@@ -13,6 +13,7 @@ export interface Tag {
   name_pt: string;
   name_en?: string;
   user_id: number;
+  is_custom?: boolean;
   color?: string;
   is_uc: boolean;
 }
