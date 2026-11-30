@@ -124,12 +124,12 @@ const DescriptionSection = memo(function DescriptionSection({
 const PrioritySection = memo(function PrioritySection({
   priority,
 }: {
-  priority: string;
+  priority: string | null;
 }) {
   const { t } = useTranslation(["task"]);
   return (
     <h3>
-      {t(`task:priority_label`)}: {t(`task:priority_option_${priority}`)}
+      {t(`task:priority_label`)}: {t(priority === null ? "task:priority_none" : `task:priority_option_${priority}`)}
     </h3>
   );
 });

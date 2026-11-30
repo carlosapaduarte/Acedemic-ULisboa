@@ -163,10 +163,7 @@ def update_task_status(user_id: int, task_id: int, new_status: str):
 
 def delete_task(user_id: int, task_id: int):
     """Apaga uma tarefa pelo ID."""
-    try:
-        study_tracker_repo.delete_task(user_id, task_id)
-    except Exception as e:
-        raise NotFoundException(f"Task {task_id} to delete not found")
+    study_tracker_repo.delete_task(user_id, task_id)
 
 def create_archive(user_id: int, name: str, parent_archive_id: int | None = None):
     # Alterámos para receber também o parent_archive_id

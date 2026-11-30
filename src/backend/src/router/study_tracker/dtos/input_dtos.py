@@ -58,7 +58,7 @@ class CreateTaskInputDto(BaseModel):
     title: str
     description: str | None = None
     deadline: float | None = None
-    priority: str
+    priority: str | None = None
     tags: list[str]
     status: str
     subTasks: list['CreateTaskInputDto']

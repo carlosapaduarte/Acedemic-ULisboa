@@ -51,9 +51,10 @@ class MetricsMigrationSqlTests(unittest.TestCase):
         for name in migration.METRIC_FIELDS:
             self.assertIn(f't."{name}" IS DISTINCT FROM s."{name}"', sql)
 
-    def test_new_revision_is_the_single_head(self):
+    def test_revision_is_on_the_single_head_branch(self):
         script = ScriptDirectory(str(BACKEND / "migrations"))
-        self.assertEqual(script.get_heads(), [migration.revision])
+        self.assertEqual(script.get_heads(), ["b2c3d4e5f6a7"])
+        self.assertEqual(script.get_revision("b2c3d4e5f6a7").down_revision, migration.revision)
         self.assertEqual(migration.down_revision, "e6a7b8c9d0e1")
 
 

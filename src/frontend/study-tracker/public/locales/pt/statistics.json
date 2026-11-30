@@ -170,6 +170,7 @@
   "priority_high": "Alta",
   "priority_medium": "Média",
   "priority_low": "Baixa",
+  "priority_none": "Sem prioridade",
   "no_completed_tasks": "Sem tarefas concluídas.",
   "task_performance": "Desempenho das Tarefas",
   "no_data_recent_title": "Sem dados recentes",

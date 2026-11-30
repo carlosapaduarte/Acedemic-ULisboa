@@ -476,7 +476,7 @@ export type TaskData = {
   title: string;
   description: string | undefined;
   deadline: Date | undefined;
-  priority: string;
+  priority: string | null;
   tags: string[];
   status: string;
   is_micro_task: boolean;
@@ -575,7 +575,7 @@ export type TaskDto = {
   title: string;
   description: string;
   deadline: number | undefined;
-  priority: string;
+  priority: string | null;
   tags: string[];
   status: string;
   is_micro_task: boolean;

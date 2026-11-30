@@ -170,6 +170,7 @@
   "priority_high": "High",
   "priority_medium": "Medium",
   "priority_low": "Low",
+  "priority_none": "No priority",
   "no_completed_tasks": "No completed tasks.",
   "task_performance": "Task Performance",
   "no_data_recent_title": "No recent data",

@@ -13,6 +13,7 @@ import {
 import styles from "./statistics.module.css";
 import { Task } from "~/service/service";
 import { weekRange, completedTasks } from "./calculations";
+import { priorityCategory } from "~/routes/tasks/priority";
 import { useTranslation } from "react-i18next";
 import { FaBed, FaBolt, FaChartLine, FaBullseye, FaCircleCheck } from "react-icons/fa6";
 
@@ -22,17 +23,18 @@ const COLORS = {
   prioHigh: "#F44336", // Vermelho
   prioMedium: "#FF9800", // Laranja
   prioLow: "#4CAF50", // Verde
+  prioNone: "#888888",
 };
 
 function calculateDetailedInsights(
   totalCompleted: number,
   activeDaysCount: number,
-  priorityBreakdown: { high: number; med: number; low: number },
+  priorityBreakdown: { high: number; med: number; low: number; none: number },
 ) {
   if (totalCompleted === 0) return { type: "neutral", titleKey: "task_week_empty_title", icon: FaBed, textKey: "task_week_empty_text" };
   if (activeDaysCount <= 2 && totalCompleted > 3) return { type: "neutral", titleKey: "task_week_concentration_title", icon: FaBolt, textKey: "task_week_concentration_text", values: { total: totalCompleted, days: activeDaysCount } };
   if (activeDaysCount >= 4) return { type: "neutral", titleKey: "task_week_days_title", icon: FaChartLine, textKey: "task_week_days_text", values: { days: activeDaysCount } };
-  if (priorityBreakdown.high > priorityBreakdown.low + priorityBreakdown.med) return { type: "neutral", titleKey: "task_week_priority_title", icon: FaBullseye, textKey: "task_week_priority_text", values: { count: priorityBreakdown.high } };
+  if (priorityBreakdown.high > priorityBreakdown.low + priorityBreakdown.med + priorityBreakdown.none) return { type: "neutral", titleKey: "task_week_priority_title", icon: FaBullseye, textKey: "task_week_priority_text", values: { count: priorityBreakdown.high } };
   return { type: "neutral", titleKey: "task_week_total_title", icon: FaCircleCheck, textKey: "task_week_total_text", values: { total: totalCompleted } };
 }
 
@@ -63,13 +65,13 @@ export function TasksStats({ tasks }: { tasks: Task[] }) {
 
       let completedCount = 0;
       let activeDaysCount = 0; // Dias em que houve pelo menos 1 tarefa feita
-      const prioCount = { high: 0, med: 0, low: 0 };
+      const prioCount = { high: 0, med: 0, low: 0, none: 0 };
 
       // 2. Iterar tarefas
       completedTasks(tasks, startInclusive, endExclusive).forEach((task) => {
         const status = task.data.status;
         const completedAt = task.data.completed_at;
-        const prio = task.data.priority.toLowerCase();
+        const prio = priorityCategory(task.data.priority);
 
         if (status === "completed" && completedAt) {
           const date = new Date(completedAt);
@@ -82,9 +84,7 @@ export function TasksStats({ tasks }: { tasks: Task[] }) {
               completedCount++;
 
               // Contagem de prioridades
-              if (prio === "high") prioCount.high++;
-              else if (prio === "medium") prioCount.med++;
-              else prioCount.low++;
+              prioCount[prio]++;
             }
           }
         }
@@ -105,6 +105,7 @@ export function TasksStats({ tasks }: { tasks: Task[] }) {
         { name: t("priority_high"), value: prioCount.high, color: COLORS.prioHigh },
         { name: t("priority_medium"), value: prioCount.med, color: COLORS.prioMedium },
         { name: t("priority_low"), value: prioCount.low, color: COLORS.prioLow },
+        { name: t("priority_none"), value: prioCount.none, color: COLORS.prioNone },
       ].filter((d) => d.value > 0); // Só mostra o que tem dados
 
       return {

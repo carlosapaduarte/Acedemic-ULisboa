@@ -5,12 +5,15 @@ from repository.sql.models.models import STArchiveModel, STCurricularUnitModel, 
 from router.study_tracker.dtos.input_dtos import CreateTaskInputDto, SlotToWorkInputDto
 
 class Priority(Enum):
+    NONE = 0
     LOW = 1
     MEDIUM = 2
     HIGH = 3
 
     @staticmethod
-    def from_str(priority: str) -> 'Priority':
+    def from_str(priority: str | None) -> 'Priority':
+        if priority is None:
+            return Priority.NONE
         if priority == "low":
             return Priority.LOW
         if priority == "medium":
@@ -45,7 +48,7 @@ class Task():
             title: str,
             description: str,
             deadline: datetime | None,
-            priority: str,
+            priority: str | None,
             tags: list[str],
             sub_tasks: list['Task'],
             is_micro_task: bool = False,

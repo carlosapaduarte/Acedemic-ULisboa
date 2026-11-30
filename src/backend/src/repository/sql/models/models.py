@@ -196,7 +196,7 @@ class STTaskModel(SQLModel, table=True):
     title: str
     description: str
     deadline: datetime | None
-    priority: str
+    priority: str | None = Field(default=None, nullable=True)
     status: str
     is_micro_task: bool = Field(default=False, nullable=False)
     completed_at: datetime | None = Field(default=None, nullable=True)

@@ -26,7 +26,7 @@ class UserTaskOutputDto(BaseModel):
     title: str
     description: str
     deadline: float | None
-    priority: str
+    priority: str | None
     tags: list[str]
     status: str
     is_micro_task: bool

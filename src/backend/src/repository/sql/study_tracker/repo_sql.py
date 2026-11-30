@@ -9,6 +9,7 @@ from repository.sql.models import database
 from repository.sql.models.models import STMoodLogModel, DailyTagModel, STArchiveModel, STCurricularUnitModel, STFileModel, STGradeModel, STScheduleBlockNotAvailableModel, STEventModel, STEventTagModel, STTaskModel, STTaskTagModel, STWeekDayPlanningModel, TagModel, UserModel, UserTagLink, WeekStudyTimeModel
 from datetime import datetime, date, timedelta, timezone
 from repository.sql.study_tracker.repo import StudyTrackerRepo
+from sqlalchemy import delete
 from sqlalchemy.orm import selectinload
 from utils import get_datetime_utc
 
@@ -1260,16 +1261,35 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
             if not task_to_delete:
                 raise NotFoundException(f"Task with id {task_id} not found for user {user_id}")
 
+            now = datetime.now()
             linked_events = session.exec(
                 select(STEventModel)
                 .where(STEventModel.user_id == user_id)
                 .where(STEventModel.task_user_id == user_id)
                 .where(STEventModel.task_id == task_id)
             ).all()
+            future_event_ids = []
             for event in linked_events:
-                event.task_id = None
-                event.task_user_id = None
-                session.add(event)
+                if event.start_date > now:
+                    future_event_ids.append(event.id)
+                else:
+                    event.task_id = None
+                    event.task_user_id = None
+                    session.add(event)
+
+            if future_event_ids:
+                session.exec(
+                    delete(STEventTagModel).where(
+                        STEventTagModel.user_id == user_id,
+                        STEventTagModel.event_id.in_(future_event_ids),
+                    )
+                )
+                session.exec(
+                    delete(STEventModel).where(
+                        STEventModel.user_id == user_id,
+                        STEventModel.id.in_(future_event_ids),
+                    )
+                )
 
             child_tasks = session.exec(
                 select(STTaskModel)

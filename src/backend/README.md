@@ -65,6 +65,14 @@ When subtle changes to the internals of the DB are required, this tool can be us
 
 In short, it's a very simple tool that scans the current state of the database, plus the current state of the [models.py](src/repository/sql/models/models.py) python script, plus, and produces a python script that, once executed, makes the necessary **SQL** changes to match the modified state of the [models.py](src/repository/sql/models/models.py).
 
+### Optional task priority
+
+Revision `b2c3d4e5f6a7` allows `st_task.priority` to be null without changing
+existing priorities. Apply `python -m alembic upgrade head` from `src\backend`
+before running the updated backend. Older backend versions require a non-null
+priority: the downgrade fails if any tasks have no priority, rather than
+silently assigning one. Resolve those tasks explicitly before rolling back.
+
 ### Shared user metrics
 
 Revision `a8c9d0e1f2b3` moves all eleven metric columns from `user_metrics`
@@ -95,7 +103,7 @@ if ($LASTEXITCODE -ne 0) { throw "Database migration failed; do not restart the 
 .\.venv\Scripts\python.exe -m alembic current
 ```
 
-The configured database must be at `a8c9d0e1f2b3` before restarting the matching
+The configured database must include `a8c9d0e1f2b3` before restarting the matching
 backend. Confirm `"user"` contains the migrated values and `user_metrics`
 does not exist. Do not substitute `SQLModel.metadata.create_all()` or
 `alembic stamp` for the migration.
