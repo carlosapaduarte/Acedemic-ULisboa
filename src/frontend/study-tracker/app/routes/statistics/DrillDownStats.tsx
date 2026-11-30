@@ -359,7 +359,8 @@ export function DrillDownStats() {
           <div className={styles.chartWrapper}>
             <div className={styles.chartTitleSmall}>{t("general")}</div>
             {otherData.length > 0 ? (
-                <div style={{ width: "100%", height: 250, fontSize: "0.7rem" }}>
+              <>
+                <div className={styles.tagsChartContainer}>
                 <ResponsiveContainer>
                   <BarChart
                     layout="vertical"
@@ -403,6 +404,7 @@ export function DrillDownStats() {
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+                </div>
                 <div
                   style={{
                     textAlign: "center",
@@ -414,7 +416,7 @@ export function DrillDownStats() {
                 >
                   {t("click_bar_details")}
                 </div>
-                </div>
+              </>
             ) : (
               <div className={styles.noDataAvailableMessage}>
                 {t("no_general_records")}
@@ -425,7 +427,8 @@ export function DrillDownStats() {
           <div className={styles.chartWrapper}>
             <div className={styles.chartTitleSmall}>{t("academic_units")}</div>
             {ucData.length > 0 ? (
-                <div style={{ width: "100%", height: 250, fontSize: "0.7rem" }}>
+              <>
+                <div className={styles.tagsChartContainer}>
                 <ResponsiveContainer>
                   <BarChart
                     layout="vertical"
@@ -469,6 +472,7 @@ export function DrillDownStats() {
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
+                </div>
                 <div
                   style={{
                     textAlign: "center",
@@ -480,7 +484,7 @@ export function DrillDownStats() {
                 >
                   {t("click_bar_details")}
                 </div>
-                </div>
+              </>
             ) : (
               <div className={styles.noDataAvailableMessage}>
                 {t("no_unit_data")}
