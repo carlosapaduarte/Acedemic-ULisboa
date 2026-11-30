@@ -21,6 +21,8 @@
     "level_intermediate": "Intermédio",
     "level_advanced": "Avançado",
     "avatar_title": "Avatar",
+    "select_avatar": "Selecionar avatar {{number}}",
+    "system_title": "Sistema",
     "dark_mode_title": "Modo Noturno",
     "coming_soon_short": "Brevemente",
     "dark_mode_description": "Ativar interface escura para poupar a vista.",

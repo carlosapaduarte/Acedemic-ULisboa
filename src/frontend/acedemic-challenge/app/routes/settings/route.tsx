@@ -154,8 +154,9 @@ export default function SettingsPage() {
           <h2 className={styles.cardTitle}>{t("settings:profile_title")}</h2>
 
           <div className={styles.fieldGroup}>
-            <label className={styles.label}>{t("settings:name_label")}</label>
+            <label className={styles.label} htmlFor="display-name">{t("settings:name_label")}</label>
             <input
+              id="display-name"
               type="text"
               className={styles.nameInput}
               value={displayName}
@@ -194,11 +195,11 @@ export default function SettingsPage() {
             })}
           </div>
           {changingLevel && (
-            <div className={styles.fieldGroup}>
-              <p className={styles.description} id="level-change-warning">
+            <div className={styles.levelConfirmation}>
+              <p className={styles.warning} id="level-change-warning">
                 {t("settings:level_change_warning")}
               </p>
-              <label className={styles.label} htmlFor="level-confirmation">
+              <label className={styles.confirmationLabel} htmlFor="level-confirmation">
                 <input
                   id="level-confirmation"
                   type="checkbox"
@@ -214,7 +215,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleStartProgram}
                 disabled={saving || repeatingTutorial || !levelConfirmed}
-                className={styles.saveButton}
+                className={styles.programButton}
               >
                 {saving ? t("common:saving") : t("settings:start_new_program")}
               </button>
@@ -227,38 +228,30 @@ export default function SettingsPage() {
           <h2 className={styles.cardTitle}>{t("settings:avatar_title")}</h2>
           <div className={styles.avatarGrid}>
             {avatars.map((avatar, index) => (
-              <div
+              <button
                 key={index}
+                type="button"
                 className={classNames(styles.avatarItem, selectedAvatarIndex === index && styles.avatarSelected)}
                 onClick={() => setSelectedAvatarIndex(index)}
+                aria-label={t("settings:select_avatar", { number: index + 1 })}
+                aria-pressed={selectedAvatarIndex === index}
+                disabled={saving || repeatingTutorial || !user}
               >
-                <img src={avatar} alt={`avatar-${index}`} className={styles.avatarImg} />
-              </div>
+                <img src={avatar} alt="" className={styles.avatarImg} />
+              </button>
             ))}
           </div>
         </section>
 
         <section className={styles.sectionCard}>
-          <h2 className={styles.cardTitle}>{t("settings:tutorial_title")}</h2>
-          <button type="button" onClick={handleRepeatTutorial} disabled={saving || repeatingTutorial || !user} className={styles.saveButton}>
-            <RiRestartLine /> {t(repeatingTutorial ? "settings:repeating_tutorial" : "settings:repeat_tutorial")}
+          <h2 className={styles.cardTitle}>{t("settings:system_title")}</h2>
+          <div className={styles.systemFeature}>
+            <RiMoonClearFill aria-hidden="true" />
+            <span>{t("settings:dark_mode_title")} <span className={styles.comingSoonBadge}>({t("settings:coming_soon_short")})</span></span>
+          </div>
+          <button type="button" onClick={handleRepeatTutorial} disabled={saving || repeatingTutorial || !user} className={styles.tutorialButton}>
+            <RiRestartLine aria-hidden="true" /> {t(repeatingTutorial ? "settings:repeating_tutorial" : "settings:repeat_tutorial")}
           </button>
-        </section>
-
-        {/* SECÇÃO: MODO NOTURNO (VISUAL) */}
-        <section className={styles.sectionCard}>
-          <div className={styles.cardHeaderWithBadge}>
-            <h2 className={styles.cardTitle}>
-              <RiMoonClearFill /> {t("settings:dark_mode_title")}
-            </h2>
-            <span className={styles.comingSoonBadge}>{t("settings:coming_soon_short")}</span>
-          </div>
-          <div className={styles.systemRow}>
-            <p className={styles.description}>{t("settings:dark_mode_description")}</p>
-            <label className={styles.switchDisabled}>
-              <span className={styles.slider}></span>
-            </label>
-          </div>
         </section>
 
       </div>
@@ -266,6 +259,7 @@ export default function SettingsPage() {
       {/* RODAPÉ DE AÇÕES */}
       <div className={styles.actionFooter}>
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving || repeatingTutorial || !user}
           className={styles.saveButton}
@@ -274,7 +268,7 @@ export default function SettingsPage() {
             t("common:saving")
           ) : (
             <>
-              <RiSave3Fill /> {t("settings:save_profile")}
+              <RiSave3Fill aria-hidden="true" /> {t("settings:save_profile")}
             </>
           )}
         </button>

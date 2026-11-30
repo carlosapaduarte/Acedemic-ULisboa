@@ -21,6 +21,8 @@
     "level_intermediate": "Intermediate",
     "level_advanced": "Advanced",
     "avatar_title": "Avatar",
+    "select_avatar": "Select avatar {{number}}",
+    "system_title": "System",
     "dark_mode_title": "Dark Mode",
     "coming_soon_short": "Soon",
     "dark_mode_description": "Enable dark interface to reduce eye strain.",
