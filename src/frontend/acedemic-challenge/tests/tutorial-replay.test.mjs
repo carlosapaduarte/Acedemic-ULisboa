@@ -203,6 +203,16 @@ test("all tutorial translations have matching keys", () => {
   assert.ok(pt.challenges_details_basic && pt.challenges_details_advanced);
 });
 
+test("tutorial buttons use the Challenge accent and readable text", () => {
+  const { styles } = setup().render().props;
+  assert.equal(styles.options.primaryColor, "#491351");
+  assert.equal(styles.buttonNext.backgroundColor, "var(--color-3)");
+  assert.equal(styles.buttonNext.color, "var(--text-color-2)");
+  for (const button of ["buttonBack", "buttonSkip", "buttonClose"]) {
+    assert.equal(styles[button].color, "var(--color-3)");
+  }
+});
+
 test("selection tutorial transitions to the home tutorial without navigation", async () => {
   const app = setup({ path: "/challenge/" });
   app.add(app.marker("level-selection"), ".tutorial-target-level-options", ".tutorial-target-level-confirm");

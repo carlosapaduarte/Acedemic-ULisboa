@@ -182,10 +182,12 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
             disableScrollParentFix
             floaterProps={{ disableAnimation: true }}
             styles={{
-                options: { primaryColor: "#7e22ce", zIndex: 100000 },
+                options: { primaryColor: "#491351", zIndex: 100000 },
                 tooltipContainer: { textAlign: "left" },
-                buttonNext: { backgroundColor: "#7e22ce" },
-                buttonBack: { color: "#7e22ce" },
+                buttonNext: { backgroundColor: "var(--color-3)", color: "var(--text-color-2)" },
+                buttonBack: { color: "var(--color-3)" },
+                buttonSkip: { color: "var(--color-3)" },
+                buttonClose: { color: "var(--color-3)" },
             }}
             locale={{
                 back: t("tutorial:back"),

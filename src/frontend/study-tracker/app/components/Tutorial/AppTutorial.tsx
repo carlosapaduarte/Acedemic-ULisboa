@@ -517,13 +517,17 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       floaterProps={{ disableAnimation: true }}
       styles={{
         options: {
-          primaryColor: "#0066cc",
+          primaryColor: "#990553",
           zIndex: 100000,
           width: "min(70vw, 650px)",
         },
         spotlight: {
           borderRadius: 16,
         },
+        buttonNext: { backgroundColor: "var(--color-3)", color: "var(--text-color-2)" },
+        buttonBack: { color: "var(--color-3)" },
+        buttonSkip: { color: "var(--color-3)" },
+        buttonClose: { color: "var(--color-3)" },
       }}
       locale={{
         back: t("tutorial:back", "Anterior"),
