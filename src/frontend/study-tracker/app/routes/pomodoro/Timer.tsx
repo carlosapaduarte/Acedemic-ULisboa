@@ -1,8 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useTimer } from "react-timer-hook";
+
 import styles from "./pomodoroPage.module.css";
 import { FaPause } from "react-icons/fa6";
+
+import timerHook from "react-timer-hook";
+const { useTimer } = timerHook;
 
 export function Timer({
   title,
@@ -26,6 +29,11 @@ export function Timer({
   onPauseChange?: (paused: boolean) => void;
 }) {
   const { t } = useTranslation(["study"]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const onFinishRef = useRef(onFinish);
   useEffect(() => {
@@ -58,7 +66,7 @@ export function Timer({
         </div>
       )}
 
-      {!isRunning && (
+      {mounted && !isRunning && (
         <span
           className={styles.pausedIndicator}
           role="img"
@@ -70,15 +78,15 @@ export function Timer({
 
       <div className={styles.timerDisplay}>
         <span className={`${styles.timerText} ${styles.timerDigit}`}>
-          {hours.toString().padStart(2, "0")}
+          {(mounted ? hours : 0).toString().padStart(2, "0")}
         </span>
         <span className={`${styles.timerText} ${styles.timerSeparator}`}>:</span>
         <span className={`${styles.timerText} ${styles.timerDigit}`}>
-          {minutes.toString().padStart(2, "0")}
+          {(mounted ? minutes : 0).toString().padStart(2, "0")}
         </span>
         <span className={`${styles.timerText} ${styles.timerSeparator}`}>:</span>
         <span className={`${styles.timerText} ${styles.timerDigit}`}>
-          {seconds.toString().padStart(2, "0")}
+          {(mounted ? seconds : 0).toString().padStart(2, "0")}
         </span>
       </div>
       
@@ -88,7 +96,7 @@ export function Timer({
           className={styles.controlButton}
           onClick={() => onPauseChange?.(!paused)}
         >
-          {isRunning ? t("study:timer_pause") : t("study:timer_resume")}
+          {mounted && isRunning ? t("study:timer_pause") : t("study:timer_resume")}
         </button>
         <div className="tutorial-target-pomodoro-start">
           <button

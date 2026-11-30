@@ -17,6 +17,7 @@ interface AppTutorialProps {
 }
 
 export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
+  const [mounted, setMounted] = useState(false);
   const [run, setRun] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [tutorialKey, setTutorialKey] = useState("");
@@ -27,6 +28,10 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
 
   const { t, i18n } = useTranslation(["tutorial", "settings"]);
   const { notify } = useAppFeedback();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Movido para dentro para aceder ao t() de forma limpa!
   const TUTORIAL_STEPS = {
@@ -503,6 +508,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       }
     }
   };
+
+  if (!mounted) return null;
 
   return (
     <Joyride

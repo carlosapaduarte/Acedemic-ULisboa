@@ -116,7 +116,7 @@
   background-repeat: no-repeat;
   background-position: left center;
   background-size: contain;
-  background-image: url("/tracker-checkmark.png");
+  background-image: url("/tracker/tracker-checkmark.png");
   
   /* Se a tua imagem original for preta e quiseres forçar 
      que o visto fique com o verde lima (--color-2), descomenta a linha abaixo: */
