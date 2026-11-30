@@ -32,7 +32,7 @@
   "slot_starting_time": "Starting time",
   "slot_to_work": "Slot {{number}}",
   "slots_to_work_label": "Slots to work",
-  "slots_to_work_info": "Set dedicated time blocks for this task to organize your day.",
+  "slots_to_work_info": "Set planned sessions for this task at past or future dates and times. These sessions appear on the calendar and do not count as actual focus time.",
   "slots_to_work_info_label": "Information about work sessions",
   "slot_end_before_start": "End time must be after start time.",
   "saving": "Saving...",
