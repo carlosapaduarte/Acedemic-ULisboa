@@ -7,7 +7,7 @@ class BadgeCriteriaEvaluator(ABC):
     def evaluate(self, user_metrics: Dict[str, Any], context: Dict[str, Any] = None) -> bool:
         """
         Avalia se o critério é cumprido com base nas métricas do utilizador.
-        user_metrics é um dicionário que representa os dados de UserMetric.
+        user_metrics é um dicionário que contém apenas as métricas do utilizador.
         context pode conter dados adicionais necessários para a avaliação (ex: 'challenge_id' do evento atual).
         """
         pass

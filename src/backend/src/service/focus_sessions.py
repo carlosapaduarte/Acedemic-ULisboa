@@ -18,7 +18,10 @@ def _evaluate_completed_cycle(db: Session, user_id: int):
 
 def record_focus(db: Session, user_id: int, dto: RecordFocusInputDto):
     # Serialize writes per user so simultaneous retries cannot double count.
-    user = db.exec(select(UserModel).where(UserModel.id == user_id).with_for_update()).first()
+    user = db.exec(
+        select(UserModel).where(UserModel.id == user_id)
+        .with_for_update().execution_options(populate_existing=True)
+    ).first()
     if user is None:
         raise HTTPException(404, "User not found")
     existing = db.get(FocusSessionModel, (user_id, str(dto.id)))
@@ -47,9 +50,8 @@ def record_focus(db: Session, user_id: int, dto: RecordFocusInputDto):
         task.tracked_minutes += int(seconds / 60)
         db.add(task)
     if dto.completed:
-        metrics = core._get_or_create_user_metrics(db, user_id, commit=False)
-        metrics.total_pomodoro_cycles += 1
-        db.add(metrics)
+        user.total_pomodoro_cycles += 1
+        db.add(user)
     db.commit()
     if dto.completed:
         _evaluate_completed_cycle(db, user_id)

@@ -14,6 +14,8 @@ def create_batch(user_id: int, level: int, challenge_ids: list[int] | list[list[
     return academic_challenge_repo.create_new_batch(user_id, level, challenge_ids)
 
 def change_challenge_level(db: Session, user_id: int, level: int) -> int:
+    # Lock the shared user before inserting rows that reference it.
+    gamification_service.get_user_metrics(db, user_id, for_update=True)
     latest_batch = db.exec(
         select(BatchModel).where(BatchModel.user_id == user_id)
         .order_by(BatchModel.start_date.desc())

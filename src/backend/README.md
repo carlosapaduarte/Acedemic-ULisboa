@@ -26,7 +26,9 @@ Responsible for all the interaction with the external or internal database.
 Duo to time constraints, at the moment of writing, the internal repository implementation is quite incomplete.
 
 On the other expectrum, the SQL implementation uses the [SQL Model](https://sqlmodel.tiangolo.com/) library, to interact with the external DB implementation. For separtion of concerns, this component abstracts all the logic and data structures required for the interaction with the database. In particular, the [models.py](src/repository/sql/models/models.py) contain all the model classes that represent tables in the external [Postgres SQL](https://www.postgresql.org/) database.\
-When the backend runs, one of the first things it does, is to create the tables, if not created already, given by the [models.py](src/repository/sql/models/models.py) component.
+When the backend runs, it creates missing tables from the models. This does not
+update existing columns: apply Alembic migrations before starting a new backend
+version against an existing database.
 
 Inside each of these three components, three more components exist:
 
@@ -57,11 +59,79 @@ The classes inside [Models](src/repository/sql/models/models.py) resemble a typi
 
 ## Migrations
 
-See [migrations](src/migrations).
+See [migrations](migrations).
 
 When subtle changes to the internals of the DB are required, this tool can be used. The tool is called **Alembic**. See more: ["Welcome to Alembic’s documentation!"](https://alembic.sqlalchemy.org/en/latest/).
 
 In short, it's a very simple tool that scans the current state of the database, plus the current state of the [models.py](src/repository/sql/models/models.py) python script, plus, and produces a python script that, once executed, makes the necessary **SQL** changes to match the modified state of the [models.py](src/repository/sql/models/models.py).
+
+### Shared user metrics
+
+Revision `a8c9d0e1f2b3` moves all eleven metric columns from `user_metrics`
+into `"user"` for both applications. It copies and checks every value before
+dropping the old table, in a PostgreSQL transaction. Users without a metrics
+row receive zero counters, an empty completed-challenges array and null dates/
+level. Identity, profile, tutorial progress, notes, challenge history, badges
+and leagues are not removed or reset. The existing metrics/profile API
+contracts remain unchanged, including `user_id` in `/gamification/metrics/me`.
+The domain `User.metrics` is now a metric-only view, not an ORM relationship;
+the existing ER diagrams predate this schema change.
+
+**Stop both apps and all backend workers/jobs before upgrading.** Back up the
+database and verify the backup can be restored to a separate database first.
+Old backend code cannot run after the table is removed. From the repository
+root, with Python 3.12 and PostgreSQL client tools installed:
+
+```powershell
+Set-Location .\src\backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\src\requirements.txt
+# Replace the user/database names; use the same host/port as the backend .env.
+pg_dump --host "localhost" --port 5432 --username "<database-user>" --dbname "<database-name>" --password --format custom --file ".\before-user-metrics-merge.dump"
+if ($LASTEXITCODE -ne 0) { throw "Database backup failed" }
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic upgrade head
+if ($LASTEXITCODE -ne 0) { throw "Database migration failed; do not restart the backend" }
+.\.venv\Scripts\python.exe -m alembic current
+```
+
+The configured database must be at `a8c9d0e1f2b3` before restarting the matching
+backend. Confirm `"user"` contains the migrated values and `user_metrics`
+does not exist. Do not substitute `SQLModel.metadata.create_all()` or
+`alembic stamp` for the migration.
+
+On a completely empty database, the existing migration
+`2e72575386ec` attempts to create `_user_badge_uc` twice and fails before
+reaching this revision. This predates the metrics merge; the command above is
+for an existing database whose earlier Alembic migrations were already applied.
+Do not bypass or stamp the failure on a real database.
+
+For rollback, stop writes again and run
+`.\.venv\Scripts\python.exe -m alembic downgrade e6a7b8c9d0e1` before restoring
+the matching older backend code. Downgrade copies the current values back to
+`user_metrics`, including counters updated after the upgrade. It creates a row
+for every user; historical absence of a row is not retained. If recovery from
+backup is necessary, restore the verified dump into a separate empty database
+with `pg_restore --exit-on-error`, check it, and point the matching backend at
+that database. Restoring a backup loses writes made after that backup.
+
+Run the focused tests from `src\backend`:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+$env:SQLALCHEMY_DATABASE_URL = "sqlite://"
+.\.venv\Scripts\python.exe -m unittest discover -s .\tests -p "test_user_metrics*.py"
+```
+
+The PostgreSQL tests are skipped unless `MERGE_TEST_DATABASE_URL` points at a
+**dedicated test database**, never production. Configure it locally (for
+example, a password-free `postgresql://localhost/metrics_merge_test` with
+credentials in the PostgreSQL password file), then rerun the command. The tests
+create and clean up uniquely named schemas; the test role needs schema-creation
+permissions. They exercise upgrade/downgrade, all field values, missing metrics,
+preservation of notes/badges/profile, rollback on verification failure, and
+concurrent Pomodoro/profile writes. Unit tests or generated SQL alone do not
+verify a real PostgreSQL migration.
 
 ## Time Management
 

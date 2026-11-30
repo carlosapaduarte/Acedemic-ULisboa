@@ -5,10 +5,11 @@ from sqlalchemy.engine import ScalarResult
 from sqlalchemy.orm import selectinload 
 
 from domain.commons.user import User, Batch, Challenge, BatchDay 
+from domain.commons.user_metrics import UserMetrics
 from exception import NotFoundException
 from repository.sql.commons.repo import CommonsRepo 
 from repository.sql.models import database 
-from repository.sql.models.models import BatchModel, UserModel, UserMetric, BatchDayModel, ChallengeModel 
+from repository.sql.models.models import BatchModel, UserModel, BatchDayModel, ChallengeModel
 
 
 class CommonsSqlRepo(CommonsRepo):
@@ -63,7 +64,7 @@ class CommonsSqlRepo(CommonsRepo):
             #receive_st_app_notifications=user_model.receive_st_app_notifications,
             #study_session_time=user_model.study_session_time,
             batches=batches,
-            metrics=user_model.metrics
+            metrics=UserMetrics.from_user(user_model)
         )
 
     @staticmethod
@@ -102,7 +103,6 @@ class CommonsSqlRepo(CommonsRepo):
     def get_user_by_id(db: Session, id: int) -> User | None: 
         db.expire_all()
         statement = select(UserModel).where(UserModel.id == id).options(
-            selectinload(UserModel.metrics),
             selectinload(UserModel.user_batches).selectinload(BatchModel.batch_days).selectinload(BatchDayModel.challenges)
         )
         result = db.exec(statement) 
@@ -112,7 +112,6 @@ class CommonsSqlRepo(CommonsRepo):
     def get_user_by_username(db: Session, username: str) -> User | None: 
         db.expire_all()
         statement = select(UserModel).where(UserModel.username == username).options(
-            selectinload(UserModel.metrics),
             selectinload(UserModel.user_batches).selectinload(BatchModel.batch_days).selectinload(BatchDayModel.challenges)
         )
         result = db.exec(statement) 
@@ -144,7 +143,6 @@ class CommonsSqlRepo(CommonsRepo):
         db.expire_all()
         # Usamos selectinload para carregar os batches logo, tal como no login normal
         statement = select(UserModel).where(UserModel.fenix_id == fenix_id).options(
-            selectinload(UserModel.metrics),
             selectinload(UserModel.user_batches).selectinload(BatchModel.batch_days).selectinload(BatchDayModel.challenges)
         )
         result = db.exec(statement)

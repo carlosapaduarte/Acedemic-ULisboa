@@ -7,7 +7,6 @@ from repository.sql.commons.repo_sql import CommonsSqlRepo
 from router.commons.dtos.input_dtos import CreateUserInputDto
 from exception import UsernameAlreadyExistsException
 from domain.commons.user import User 
-from service.gamification import core as gamification_service
 
 def authenticate_user(db: Session, username: str, password: str) -> Optional[User]: 
     user = CommonsSqlRepo.get_user_by_username(db, username) 
@@ -25,9 +24,6 @@ def create_user(db: Session, user_data: CreateUserInputDto) -> User:
     hashed_password = get_password_hash(user_data.password)
     
     new_user_model = CommonsSqlRepo.create_user(db, user_data.username, hashed_password)
-    db.flush()
-    gamification_service._get_or_create_user_metrics(db, new_user_model.id)
-
     ensure_predefined_user_tags(db, new_user_model.id)
     db.commit() 
 

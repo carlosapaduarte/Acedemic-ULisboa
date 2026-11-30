@@ -55,17 +55,15 @@ class FocusSessionsTests(unittest.TestCase):
     def test_completed_cycle_increments_metric_once_in_session_transaction(self):
         db = MagicMock()
         db.get.return_value = None
-        metrics = SimpleNamespace(total_pomodoro_cycles=4)
+        user = SimpleNamespace(total_pomodoro_cycles=4)
+        db.exec.return_value.first.return_value = user
         dto = self.payload(
             ended_at=4000, completed=True, intervals=[(1000, 4000)], task_ids=[]
         )
-        with patch.object(focus_sessions.core, "_get_or_create_user_metrics",
-                          return_value=metrics) as get_metrics, \
-             patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
+        with patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
             result = focus_sessions.record_focus(db, 7, dto)
-            get_metrics.assert_called_once_with(db, 7, commit=False)
-            self.assertEqual(metrics.total_pomodoro_cycles, 5)
-            db.add.assert_any_call(metrics)
+            self.assertEqual(user.total_pomodoro_cycles, 5)
+            db.add.assert_any_call(user)
             db.commit.assert_called_once()
             evaluate.assert_called_once_with(db, 7)
             self.assertEqual(result["seconds"], 3000)
@@ -73,10 +71,11 @@ class FocusSessionsTests(unittest.TestCase):
     def test_interrupted_session_does_not_increment_cycle_metric(self):
         db = MagicMock()
         db.get.return_value = None
-        with patch.object(focus_sessions.core, "_get_or_create_user_metrics") as get_metrics, \
-             patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
+        user = SimpleNamespace(total_pomodoro_cycles=4)
+        db.exec.return_value.first.return_value = user
+        with patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
             focus_sessions.record_focus(db, 7, self.payload(task_ids=[]))
-            get_metrics.assert_not_called()
+            self.assertEqual(user.total_pomodoro_cycles, 4)
             evaluate.assert_not_called()
             db.commit.assert_called_once()
 
@@ -89,10 +88,11 @@ class FocusSessionsTests(unittest.TestCase):
         dto = self.payload(
             ended_at=4000, completed=True, intervals=[(1000, 4000)], task_ids=[]
         )
-        with patch.object(focus_sessions.core, "_get_or_create_user_metrics") as get_metrics, \
-             patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
+        user = SimpleNamespace(total_pomodoro_cycles=4)
+        db.exec.return_value.first.return_value = user
+        with patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
             self.assertEqual(focus_sessions.record_focus(db, 7, dto)["seconds"], 3000)
-            get_metrics.assert_not_called()
+            self.assertEqual(user.total_pomodoro_cycles, 4)
             db.add.assert_not_called()
             db.commit.assert_not_called()
             evaluate.assert_called_once_with(db, 7)
@@ -113,9 +113,8 @@ class FocusSessionsTests(unittest.TestCase):
         db.get.return_value = None
         db.exec.return_value.all.return_value = []
         db.commit.side_effect = RuntimeError("Database unavailable")
-        with patch.object(focus_sessions.core, "_get_or_create_user_metrics",
-                          return_value=SimpleNamespace(total_pomodoro_cycles=0)), \
-             patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
+        db.exec.return_value.first.return_value = SimpleNamespace(total_pomodoro_cycles=0)
+        with patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
             with self.assertRaises(RuntimeError):
                 focus_sessions.record_focus(db, 7, self.payload(
                     ended_at=4000, completed=True, intervals=[(1000, 4000)], task_ids=[]))

@@ -39,6 +39,20 @@ class UserModel(SQLModel, table=True):
     st_curricular_units: list["STCurricularUnitModel"] = Relationship(back_populates="user")
 
     custom_colors: List[str] = Field(default=[], sa_column=SAColumn(JSONB))
+    login_streak: int = Field(default=0, nullable=False)
+    last_login_at: Optional[datetime] = Field(default=None)
+    completed_challenges: List[str] = Field(
+        default_factory=list, sa_column=SAColumn(pg_ARRAY(String), nullable=False)
+    )
+    completed_challenges_count: int = Field(default=0, nullable=False)
+    current_challenge_level: Optional[int] = Field(default=None)
+    challenge_completion_streak: int = Field(default=0, nullable=False)
+    last_challenge_completion_date: Optional[date] = Field(default=None)
+    challenges_completed_in_current_level: int = Field(default=0, nullable=False)
+    study_sessions_completed: int = Field(default=0, nullable=False)
+    total_points: int = Field(default=0, nullable=False)
+    total_pomodoro_cycles: int = Field(default=0, nullable=False)
+
     mood_logs: list["STMoodLogModel"] = Relationship(back_populates="user")
     daily_tag: list["DailyTagModel"] = Relationship(back_populates="user")
 
@@ -50,7 +64,6 @@ class UserModel(SQLModel, table=True):
     )
     
     earned_badges: List["UserBadge"] = Relationship(back_populates="user", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
-    metrics: Optional["UserMetric"] = Relationship(back_populates="user", sa_relationship_kwargs={"uselist": False})
     league_memberships: List["UserLeague"] = Relationship(back_populates="user", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
     
 class UserTagLink(SQLModel, table=True):
@@ -453,33 +466,6 @@ class Badge(SQLModel, table=True):
     league_id: Optional[int] = Field(default=None, foreign_key="leagues.id")
     league: Optional[League] = Relationship(back_populates="badges")
 
-class UserMetric(SQLModel, table=True):
-    __tablename__ = "user_metrics"
-    user_id: int = Field(foreign_key="user.id", primary_key=True)
-    
-    login_streak: int = Field(default=0, nullable=False)
-    last_login_at: Optional[datetime] = Field(default=None) 
-    
-    # Para o Study Tracker
-    completed_challenges: List[str] = Field(
-        default_factory=list, # Default é uma lista vazia
-        sa_column=SAColumn(pg_ARRAY(String), nullable=False)
-    )
-    
-    completed_challenges_count: int = Field(default=0, nullable=False)
-    current_challenge_level: Optional[int] = Field(default=None, nullable=True)
-
-    challenge_completion_streak: int = Field(default=0, nullable=False)
-    last_challenge_completion_date: Optional[date] = Field(default=None)
-    
-    challenges_completed_in_current_level: int = Field(default=0, nullable=False)
-
-    study_sessions_completed: int = Field(default=0, nullable=False)
-    total_points: int = Field(default=0, nullable=False)
-    total_pomodoro_cycles: int = Field(default=0, nullable=False)
-
-    user: UserModel = Relationship(back_populates="metrics")
-    
 class UserLeague(SQLModel, table=True):
     __tablename__ = "user_leagues"
 

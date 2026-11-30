@@ -5,7 +5,6 @@ from sqlmodel import Session
 import logging
 
 from repository.sql.models.database import get_session as get_db_session
-from repository.sql.models import models
 from router.commons.common import get_current_user_id
 from router.commons.dtos.gamification_dtos import (
     BadgeResponse,
@@ -18,6 +17,7 @@ from router.commons.dtos.gamification_dtos import (
 )
 from repository.sql.commons.repo_badge import BadgeRepo
 from service.gamification import core as gamification_service
+from domain.commons.user_metrics import UserMetrics
 
 router = APIRouter(prefix="/gamification", tags=["Gamification"])
 
@@ -29,9 +29,9 @@ def complete_pomodoro_cycle(
     db: Session = Depends(get_db_session),
 ):
     newly_awarded = gamification_service.update_pomodoro_cycle_metrics(db, user_id)
-    metrics = db.get(models.UserMetric, user_id)
+    metrics = gamification_service.get_user_metrics(db, user_id)
     return {
-        "total_pomodoro_cycles": metrics.total_pomodoro_cycles if metrics else 0,
+        "total_pomodoro_cycles": metrics.total_pomodoro_cycles,
         "newly_awarded_badges": newly_awarded,
     }
 
@@ -142,8 +142,8 @@ def get_my_metrics(
     user_id: int = Depends(get_current_user_id),
     db: Session = Depends(get_db_session)
 ):
-    user_metrics =  gamification_service._get_or_create_user_metrics(db, user_id)
-    return UserMetricsResponse.model_validate(user_metrics)
+    user_metrics = gamification_service.get_user_metrics(db, user_id)
+    return UserMetricsResponse.model_validate(UserMetrics.from_user(user_metrics))
 
 @router.post(
     "/evaluate/badges",
@@ -187,7 +187,7 @@ def get_gamification_profile(
         # 1. Obter os dados base
         all_badges_with_leagues = gamification_service.get_all_badges_for_app_scope(db, app_scope)
         user_badge_associations = gamification_service.get_user_earned_badges(db, user_id)
-        user_metrics = gamification_service._get_or_create_user_metrics(db, user_id)
+        user_metrics = gamification_service.get_user_metrics(db, user_id)
         
         completed_ranks_set = gamification_service.get_completed_level_ranks(db, user_id, app_scope=app_scope)
         completed_ranks = sorted(list(completed_ranks_set))
@@ -214,4 +214,3 @@ def get_gamification_profile(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
             detail=f"Erro interno no servidor: {e}"
         )
-

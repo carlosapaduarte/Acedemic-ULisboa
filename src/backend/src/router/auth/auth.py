@@ -147,7 +147,6 @@ async def saml_callback(request: Request, db: Session = Depends(get_session)):
                 username = f"{username}_sso"
             
             new_user_model = CommonsSqlRepo.create_user_from_saml(db, username, fenix_id, email)
-            gamification_service._get_or_create_user_metrics(db, new_user_model.id)
             user = CommonsSqlRepo.get_user_by_id(db, new_user_model.id)
             
             if real_name:

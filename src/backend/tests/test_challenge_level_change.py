@@ -35,6 +35,9 @@ class ChallengeLevelChangeTests(unittest.TestCase):
                     level=2 if level == 1 else 1
                 )
                 with patch.object(
+                    academic_challenge.gamification_service,
+                    "get_user_metrics",
+                ) as lock_user, patch.object(
                     academic_challenge.academic_challenge_repo,
                     "create_new_batch",
                     return_value=123,
@@ -54,6 +57,7 @@ class ChallengeLevelChangeTests(unittest.TestCase):
                     else:
                         self.assertEqual(days, list(range(21)))
                     reset.assert_called_once_with(db, 7, level, commit=False)
+                    lock_user.assert_called_once_with(db, 7, for_update=True)
                     db.commit.assert_called_once()
                     db.delete.assert_not_called()
 
@@ -61,6 +65,8 @@ class ChallengeLevelChangeTests(unittest.TestCase):
         db = MagicMock()
         db.exec.return_value.first.return_value = SimpleNamespace(level=2)
         with patch.object(
+            academic_challenge.gamification_service, "get_user_metrics"
+        ), patch.object(
             academic_challenge.academic_challenge_repo, "create_new_batch"
         ) as create_batch:
             with self.assertRaises(HTTPException) as error:
@@ -73,6 +79,8 @@ class ChallengeLevelChangeTests(unittest.TestCase):
         db = MagicMock()
         db.exec.return_value.first.return_value = SimpleNamespace(level=1)
         with patch.object(
+            academic_challenge.gamification_service, "get_user_metrics"
+        ), patch.object(
             academic_challenge.academic_challenge_repo,
             "create_new_batch",
             return_value=123,
@@ -95,8 +103,9 @@ class ChallengeLevelChangeTests(unittest.TestCase):
             login_streak=9,
         )
         db = MagicMock()
-        with patch.object(core, "_get_or_create_user_metrics", return_value=metrics):
+        with patch.object(core, "get_user_metrics", return_value=metrics) as get_metrics:
             core.set_user_challenge_level(db, 7, 2, commit=False)
+            get_metrics.assert_called_once_with(db, 7, for_update=True)
         self.assertEqual(metrics.current_challenge_level, 2)
         self.assertEqual(metrics.challenges_completed_in_current_level, 0)
         self.assertEqual(metrics.challenge_completion_streak, 0)

@@ -5,7 +5,9 @@ from datetime import datetime, timezone, timedelta, date
 from typing import List, Dict, Any, Optional, Set, Tuple
 import logging
 from sqlalchemy.orm import selectinload, joinedload 
-from repository.sql.models.models import Badge, UserBadge, UserMetric, League, UserLeague
+from repository.sql.models.models import Badge, UserBadge, UserModel, League, UserLeague
+from domain.commons.user_metrics import UserMetrics
+from exception import NotFoundException
 from service.gamification.badge_evaluators import create_badge_criteria_evaluator
 
 logger = logging.getLogger(__name__)
@@ -35,7 +37,7 @@ def get_completed_level_ranks(db: Session, user_id: int, app_scope: str) -> set[
 
 def update_login_streak(db: Session, user_id: int) -> List[Badge]: # Adicionado o tipo de retorno
     """Atualiza a login streak, avalia medalhas e ligas e devolve as medalhas ganhas"""
-    user_metrics = _get_or_create_user_metrics(db, user_id)
+    user_metrics = get_user_metrics(db, user_id, for_update=True)
     today = datetime.now(timezone.utc).date()
     last_login_date = user_metrics.last_login_at.date() if user_metrics.last_login_at else None
     
@@ -61,7 +63,7 @@ def update_login_streak(db: Session, user_id: int) -> List[Badge]: # Adicionado 
 
 def update_pomodoro_cycle_metrics(db: Session, user_id: int) -> List[Badge]:
     """Count one successfully completed Pomodoro work cycle and evaluate badges."""
-    user_metrics = _get_or_create_user_metrics(db, user_id)
+    user_metrics = get_user_metrics(db, user_id, for_update=True)
     user_metrics.total_pomodoro_cycles += 1
     db.add(user_metrics)
     db.commit()
@@ -76,7 +78,7 @@ def update_pomodoro_cycle_metrics(db: Session, user_id: int) -> List[Badge]:
 
 def update_challenge_completion_metrics(db: Session, user_id: int) -> List[Badge]:
     """Incrementa métricas de desafio, avalia tudo, e DEVOLVE as medalhas ganhas."""
-    user_metrics = _get_or_create_user_metrics(db, user_id)
+    user_metrics = get_user_metrics(db, user_id, for_update=True)
     today = date.today()
     user_metrics.completed_challenges_count += 1
     
@@ -101,8 +103,8 @@ def evaluate_and_award_badges(db: Session, user_id: int, context: Dict[str, Any]
     """Avalia e atribui medalhas. Devolve as medalhas novas e o conjunto completo de códigos de medalhas ganhas"""
     if context is None: context = {}
     
-    user_metrics = _get_or_create_user_metrics(db, user_id)
-    user_metrics_dict = user_metrics.model_dump()
+    user_metrics = get_user_metrics(db, user_id)
+    user_metrics_dict = UserMetrics.from_user(user_metrics).model_dump()
 
     user_earned_badges_associations = get_user_earned_badges(db, user_id)
     earned_badge_ids = {ub.badge_id for ub in user_earned_badges_associations}
@@ -201,21 +203,19 @@ def get_user_current_league_membership(db: Session, user_id: int) -> Optional[Us
     statement = (select(UserLeague).join(League).where(UserLeague.user_id == user_id).order_by(League.rank.desc()).options(selectinload(UserLeague.league)))
     return db.exec(statement).first()
 
-def _get_or_create_user_metrics(db: Session, user_id: int, commit: bool = True) -> UserMetric:
-    user_metrics = db.exec(select(UserMetric).where(UserMetric.user_id == user_id)).first()
-    if not user_metrics:
-        user_metrics = UserMetric(user_id=user_id)
-        db.add(user_metrics)
-        if commit:
-            db.commit()
-            db.refresh(user_metrics)
-        else:
-            db.flush()
-    return user_metrics
+def get_user_metrics(db: Session, user_id: int, *, for_update: bool = False) -> UserModel:
+    statement = select(UserModel).where(UserModel.id == user_id)
+    if for_update:
+        # Refresh cached values after acquiring the lock to avoid lost increments.
+        statement = statement.with_for_update().execution_options(populate_existing=True)
+    user = db.exec(statement).first()
+    if user is None:
+        raise NotFoundException(user_id)
+    return user
 
 def set_user_challenge_level(db: Session, user_id: int, level: int, commit: bool = True):
     """Define o nível de desafio ativo para um utilizador"""
-    user_metrics = _get_or_create_user_metrics(db, user_id, commit=commit)
+    user_metrics = get_user_metrics(db, user_id, for_update=True)
 
     user_metrics.current_challenge_level = level
     
