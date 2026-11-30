@@ -76,7 +76,7 @@ export function ChallengeView({
 
     if (userInfo && currentBatchDay && currentBatch) {
         return (
-            <div className={styles.challengesContainerWrapper}>
+            <div className={`${styles.challengesContainerWrapper} tutorial-target-home-challenge`} data-tutorial-page="home">
                 <Challenges
                     currentBatchDay={currentBatchDay}
                     onMarkComplete={(

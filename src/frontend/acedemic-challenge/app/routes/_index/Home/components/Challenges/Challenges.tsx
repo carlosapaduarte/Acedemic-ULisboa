@@ -99,7 +99,7 @@ export default function Challenges({
                     </div>
                     <div className={styles.buttonsContainer}>
                         <button
-                            className={styles.viewEditNotesButton}
+                            className={`${styles.viewEditNotesButton} tutorial-target-home-notes`}
                             onClick={() => onViewNotesButtonClick()}
                         >
                             {t("dashboard:view_edit_notes")}
@@ -245,7 +245,7 @@ export default function Challenges({
 
                             <div className={styles.buttonsContainer}>
                                 <button
-                                    className={styles.viewEditNotesButton}
+                                    className={`${styles.viewEditNotesButton} tutorial-target-home-notes`}
                                     onClick={() => onViewNotesButtonClick()}
                                 >
                                     {t("dashboard:view_edit_notes")}

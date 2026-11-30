@@ -13,14 +13,16 @@ const source = ts.transpileModule(readFileSync(fileURLToPath(
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
 }).outputText;
 
-function setup() {
+function setup({ path = "/challenge/calendar", failSave = false, level = "1" } = {}) {
   const slots = [];
-  const timers = new Map();
-  let nextTimer = 0;
+  const selectors = new Set(["body"]);
+  const saved = [];
+  const notifications = [];
+  let observer;
   let cursor = 0;
   let dirty = false;
   let pendingEffects = [];
-  const location = { pathname: "/challenge/calendar" };
+  const location = { pathname: path };
   const t = (key) => key;
   const same = (a, b) => a && a.length === b.length && a.every((value, i) => value === b[i]);
   const hooks = {
@@ -34,11 +36,14 @@ function setup() {
         }
       }];
     },
+    useRef(initial) {
+      const index = cursor++;
+      if (!slots[index]) slots[index] = { current: initial };
+      return slots[index];
+    },
     useMemo(factory, deps) {
       const index = cursor++;
-      if (!slots[index] || !same(slots[index].deps, deps)) {
-        slots[index] = { value: factory(), deps };
-      }
+      if (!slots[index] || !same(slots[index].deps, deps)) slots[index] = { value: factory(), deps };
       return slots[index].value;
     },
     useEffect(effect, deps) {
@@ -55,27 +60,41 @@ function setup() {
   const modules = {
     react: hooks,
     "react/jsx-runtime": { jsx, jsxs: jsx },
-    "react-joyride": { default: "Joyride", __esModule: true, STATUS: { FINISHED: "finished", SKIPPED: "skipped" } },
+    "react-joyride": {
+      default: "Joyride", __esModule: true,
+      STATUS: { FINISHED: "finished", SKIPPED: "skipped" },
+      ACTIONS: { PREV: "prev" },
+      EVENTS: { STEP_BEFORE: "step:before", TOOLTIP: "tooltip", STEP_AFTER: "step:after", TARGET_NOT_FOUND: "target:not-found" },
+    },
     "@remix-run/react": { useLocation: () => location },
-    "~/service/service": { service: { markTutorialAsSeen: async () => {} } },
+    "~/service/service": { service: { markTutorialAsSeen: async (key) => {
+      if (failSave) throw new Error("failed");
+      saved.push(key);
+    } } },
     "react-i18next": { useTranslation: () => ({ t }) },
-    "~/components/error/GlobalErrorContainer": { useAppFeedback: () => ({ notify: () => {} }) },
+    "~/components/error/GlobalErrorContainer": { useAppFeedback: () => ({ notify: (item) => notifications.push(item) }) },
+    "./tutorialKeys": { CHALLENGE_TUTORIAL_KEYS: [] },
+  };
+  const document = {
+    body: {},
+    querySelector(selector) {
+      return selectors.has(selector) ? { getAttribute: () => level } : null;
+    },
   };
   const exports = {};
   runInNewContext(source, {
-    exports,
+    exports, document,
+    MutationObserver: class {
+      constructor(callback) { observer = callback; }
+      observe() {}
+      disconnect() { observer = undefined; }
+    },
     require: (name) => {
       if (!(name in modules)) throw new Error(`Unexpected import: ${name}`);
       return modules[name];
     },
-    setTimeout: (callback) => {
-      const id = ++nextTimer;
-      timers.set(id, callback);
-      return id;
-    },
-    clearTimeout: (id) => timers.delete(id),
   });
-  const render = (user) => {
+  const render = (user = { tutorial_progress: [] }, ready = true, resetVersion = 0) => {
     let result;
     let count = 0;
     do {
@@ -83,50 +102,142 @@ function setup() {
       dirty = false;
       cursor = 0;
       pendingEffects = [];
-      result = exports.ChallengeTutorial({ user, refreshUser: () => {} });
+      result = exports.ChallengeTutorial({ user, ready, resetVersion, refreshUser: () => {} });
       pendingEffects.forEach((effect) => effect());
     } while (dirty);
     return result;
   };
+  const add = (...items) => items.forEach((item) => selectors.add(item));
+  const marker = (name) => `[data-tutorial-page="${name}"]`;
   return {
-    render,
-    location,
-    runTimers() {
-      const callbacks = [...timers.values()];
-      timers.clear();
-      callbacks.forEach((callback) => callback());
-    },
-    timerCount: () => timers.size,
+    render, location, saved, notifications, add, marker,
+    remove: (item) => selectors.delete(item),
+    mutate: () => observer?.(),
   };
 }
 
-test("replay opens the same tutorial after returning to its page", async () => {
+const calendarTargets = [
+  ".tutorial-target-calendar-navigation",
+  ".tutorial-target-calendar-grid",
+  ".tutorial-target-day-info",
+];
+const settingsTargets = [
+  ".tutorial-target-profile", ".tutorial-target-avatar", ".tutorial-target-settings-level",
+  ".tutorial-target-settings-save", ".tutorial-target-settings-system",
+];
+
+test("waits for all page targets and cancels when navigating away", () => {
   const app = setup();
-  const unseen = { tutorial_progress: [] };
-  app.render(unseen);
-  app.runTimers();
-  assert.equal(app.render(unseen).props.run, true);
-  await app.render(unseen).props.callback({ status: "finished" });
+  app.add(app.marker("calendar"), calendarTargets[0]);
+  assert.equal(app.render().props.run, false);
+  app.add(...calendarTargets.slice(1));
+  app.mutate();
+  assert.equal(app.render().props.run, true);
+  app.location.pathname = "/challenge/settings";
+  assert.equal(app.render().props.run, false);
+});
+
+test("replay resets only after leaving settings and returning to a page", async () => {
+  const app = setup();
+  app.add(app.marker("calendar"), ...calendarTargets);
+  let view = app.render();
+  assert.equal(view.props.run, true);
+  view.props.callback({ type: "tooltip", index: 0 });
+  view.props.callback({ status: "finished", index: 2 });
+  await new Promise(setImmediate);
+  assert.deepEqual(app.saved, ["challenge_calendar"]);
   const seen = { tutorial_progress: ["challenge_calendar"] };
   assert.equal(app.render(seen).props.run, false);
   app.location.pathname = "/challenge/settings";
+  app.add(app.marker("settings"), ...settingsTargets);
   app.render(seen);
-  app.render(unseen);
-  assert.equal(app.timerCount(), 0);
+  assert.equal(app.render({ tutorial_progress: [] }, true, 1).props.run, false);
   app.location.pathname = "/challenge/calendar";
-  app.render(unseen);
-  app.runTimers();
-  assert.equal(app.render(unseen).props.run, true);
+  assert.equal(app.render({ tutorial_progress: [] }, true, 1).props.run, true);
 });
 
-test("leaving a tutorial page cancels its pending start", () => {
+test("skipping one page records only that page; failed saves remain unseen", async () => {
+  const app = setup({ failSave: true });
+  app.add(app.marker("calendar"), ...calendarTargets);
+  const view = app.render();
+  view.props.callback({ type: "tooltip", index: 0 });
+  view.props.callback({ status: "skipped", index: 0 });
+  await new Promise(setImmediate);
+  assert.deepEqual(app.saved, []);
+  assert.equal(app.notifications[0].message, "settings:tutorial_save_error");
+  assert.equal(app.render().props.run, false);
+});
+
+test("missing targets cannot mark an unpresented tutorial complete", async () => {
   const app = setup();
-  const user = { tutorial_progress: [] };
-  app.render(user);
-  assert.equal(app.timerCount(), 1);
-  app.location.pathname = "/challenge/settings";
-  app.render(user);
-  assert.equal(app.timerCount(), 0);
-  app.runTimers();
-  assert.equal(app.render(user).props.run, false);
+  app.add(app.marker("calendar"), ...calendarTargets);
+  let view = app.render();
+  for (let index = 0; index < 3; index++) {
+    view.props.callback({ type: "target:not-found", index, action: "next" });
+    view = app.render();
+  }
+  await new Promise(setImmediate);
+  assert.deepEqual(app.saved, []);
+});
+
+test("existing calendar progress is preserved and empty badges work", () => {
+  const app = setup();
+  app.add(app.marker("calendar"), ...calendarTargets);
+  assert.equal(app.render({ tutorial_progress: ["challenge_calendar"] }).props.run, false);
+  app.location.pathname = "/challenge/badges";
+  app.add(app.marker("badges"), ".tutorial-target-badges-header");
+  const view = app.render({ tutorial_progress: ["challenge_calendar"] });
+  assert.equal(view.props.run, true);
+  assert.equal(view.props.steps.length, 1);
+});
+
+test("all tutorial translations have matching keys", () => {
+  const pt = JSON.parse(readFileSync(new URL("../public/locales/pt/tutorial.json", import.meta.url)));
+  const en = JSON.parse(readFileSync(new URL("../public/locales/en/tutorial.json", import.meta.url)));
+  assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
+  for (const value of [...Object.values(pt), ...Object.values(en)]) assert.ok(value.trim());
+  for (const match of source.matchAll(/text:\s*["']([^"']+)["']/g)) {
+    const key = match[1];
+    if (key !== "challenges_details") assert.ok(pt[key], `Missing translation: ${key}`);
+  }
+  assert.ok(pt.challenges_details_basic && pt.challenges_details_advanced);
+});
+
+test("selection tutorial transitions to the home tutorial without navigation", async () => {
+  const app = setup({ path: "/challenge/" });
+  app.add(app.marker("level-selection"), ".tutorial-target-level-options", ".tutorial-target-level-confirm");
+  let view = app.render();
+  assert.equal(view.props.steps[0].content, "tutorial:level_options");
+  view.props.callback({ type: "tooltip", index: 0 });
+  view.props.callback({ status: "skipped", index: 0 });
+  await new Promise(setImmediate);
+  assert.deepEqual(app.saved, ["challenge_level_selection"]);
+  app.remove(app.marker("level-selection"));
+  app.add(app.marker("home"), ".tutorial-target-progress", ".tutorial-target-home-challenge", ".tutorial-target-home-notes",
+    ".tutorial-target-navigation", ".tutorial-target-preferences");
+  app.mutate();
+  view = app.render();
+  assert.equal(view.props.run, true);
+  assert.equal(view.props.steps[0].content, "tutorial:home_welcome");
+});
+
+test("selection disappears safely while its tutorial is running", () => {
+  const app = setup({ path: "/challenge/" });
+  app.add(app.marker("level-selection"), ".tutorial-target-level-options", ".tutorial-target-level-confirm");
+  assert.equal(app.render().props.run, true);
+  app.remove(app.marker("level-selection"));
+  app.add(app.marker("home"), ".tutorial-target-progress", ".tutorial-target-home-challenge", ".tutorial-target-home-notes",
+    ".tutorial-target-navigation", ".tutorial-target-preferences");
+  app.mutate();
+  assert.equal(app.render().props.steps[0].content, "tutorial:home_welcome");
+  assert.deepEqual(app.saved, []);
+});
+
+test("challenge tutorial reflects both basic and advanced layouts", () => {
+  for (const [level, expected] of [["1", "tutorial:challenges_details_basic"], ["2", "tutorial:challenges_details_basic"], ["3", "tutorial:challenges_details_advanced"]]) {
+    const app = setup({ path: "/challenge/challenges", level });
+    app.add(app.marker("challenges"), ".tutorial-target-challenges-list");
+    const view = app.render();
+    assert.equal(view.props.steps[1].content, expected);
+  }
 });

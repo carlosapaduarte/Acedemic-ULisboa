@@ -139,7 +139,7 @@ export default function BadgesPage() {
     if (error) return <p className="p-4 text-red-400">{t("badges:error_prefix", "Erro:")} {error}</p>;
 
     return (
-        <div className="p-4 min-h-screen bg-purple-900 text-gray-100 relative tutorial-target-badges-header">
+        <div className="p-4 min-h-screen bg-purple-900 text-gray-100 relative tutorial-target-badges-header" data-tutorial-page="badges">
             {animatingLevel !== null && confettiSource && (
                 <Confetti width={width} height={height} recycle={false} numberOfPieces={500} gravity={0.15} initialVelocityX={{ min: -10, max: 10 }} initialVelocityY={{ min: -15, max: 5 }} confettiSource={confettiSource} />
             )}

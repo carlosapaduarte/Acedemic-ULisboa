@@ -136,13 +136,13 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className={styles.settingsPage}>
+    <div className={styles.settingsPage} data-tutorial-page={user ? "settings" : undefined}>
       <h1 className={styles.settingTitle}>{t("settings:title")}</h1>
 
       <div className={styles.sectionsWrapper}>
 
         {/* SECÇÃO: PERFIL DO ALUNO */}
-        <section className={styles.sectionCard}>
+        <section className={`${styles.sectionCard} tutorial-target-profile`}>
           <h2 className={styles.cardTitle}>{t("settings:profile_title")}</h2>
 
           <div className={styles.fieldGroup}>
@@ -164,7 +164,7 @@ export default function SettingsPage() {
         </section>
 
         {/* SECÇÃO: SELEÇÃO DE AVATAR */}
-        <section className={styles.sectionCard}>
+        <section className={`${styles.sectionCard} tutorial-target-avatar`}>
           <h2 className={styles.cardTitle}>{t("settings:avatar_title")}</h2>
           <div className={styles.avatarGrid}>
             {avatars.map((avatar, index) => (
@@ -183,7 +183,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className={styles.sectionCard}>
+        <section className={`${styles.sectionCard} tutorial-target-settings-level`}>
           <h2 className={styles.cardTitle}>{t("settings:challenge_level_title")}</h2>
           <p className={styles.description}>{t("settings:challenge_level_description")}</p>
 
@@ -228,7 +228,7 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section className={styles.sectionCard}>
+        <section className={`${styles.sectionCard} tutorial-target-settings-system`}>
           <h2 className={styles.cardTitle}>{t("settings:system_title")}</h2>
           <div className={styles.systemFeature}>
             <RiMoonClearFill aria-hidden="true" />
@@ -242,7 +242,7 @@ export default function SettingsPage() {
       </div>
 
       {/* RODAPÉ DE AÇÕES */}
-      <div className={styles.actionFooter}>
+      <div className={`${styles.actionFooter} tutorial-target-settings-save`}>
         <button
           type="button"
           onClick={handleSave}

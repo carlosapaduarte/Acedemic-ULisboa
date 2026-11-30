@@ -134,7 +134,7 @@ export function App() {
     return (
         <AppBarProvider>
             {user && (
-                <ChallengeTutorial user={user} refreshUser={refreshUser} />
+                <ChallengeTutorial user={user} refreshUser={refreshUser} ready={!loading} resetVersion={authData?.tutorialResetVersion ?? 0} />
             )}
 
             <div className="app">

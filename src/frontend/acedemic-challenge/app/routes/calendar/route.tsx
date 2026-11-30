@@ -59,6 +59,7 @@ function MainContent() {
                 <>
                     <div
                         className={`${styles.calendarColumn} tutorial-target-calendar-grid`}
+                        data-tutorial-page="calendar"
                         style={{
                             width: "100%",
                             display: "flex",

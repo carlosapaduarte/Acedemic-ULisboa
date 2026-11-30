@@ -53,14 +53,14 @@ export default function SelectLevelPage(
                 </div>
             )}
 
-            <div className={styles.selectLevelPageContainer}>
+            <div className={styles.selectLevelPageContainer} data-tutorial-page={showNovatoBadge ? undefined : "level-selection"}>
                 <div className={styles.selectLevelPageInnerContainer}>
                     <Title />
                     <Levels
                         selectedLevel={selectedLevel}
                         onLevelClick={setSelectedLevel}
                     />
-                    <div className={styles.confirmButtonContainer}>
+                    <div className={`${styles.confirmButtonContainer} tutorial-target-level-confirm`}>
                         <button 
                             className={`${styles.confirmLevelButton}`}
                             // 💡 MAGIA MOBILE: onTouchEnd forçado
@@ -126,7 +126,7 @@ function Levels(
         selectedLevel: LevelType | null;
     }) {
     return (
-        <div className={styles.levelListContainer}>
+        <div className={`${styles.levelListContainer} tutorial-target-level-options`}>
             {getLevelTypes().map((levelType: LevelType) => (
                 <Level
                     key={levelType.valueOf()}

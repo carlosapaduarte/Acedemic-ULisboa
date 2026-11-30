@@ -39,7 +39,7 @@ function AppSwitcher() {
 
   return (
     <div 
-      className={styles.switcherContainer} 
+      className={`${styles.switcherContainer} tutorial-target-app-switcher`}
       onClick={toggleApp}
       role="switch"
       aria-checked={visualState}
@@ -127,7 +127,7 @@ export function AppBar({ "aria-hidden": ariaHidden }: { "aria-hidden"?: boolean 
                 </div>
             )}
             <div key="settingsButtons"
-              className={appBarVariant === "home" ? homeAppBarStyles.settingsButtons : styles.settingsButtons}>              
+              className={`${appBarVariant === "home" ? homeAppBarStyles.settingsButtons : styles.settingsButtons} tutorial-target-preferences`}>
               <AppSwitcher />
 
               <LanguageButton language={t("appbar:portugueseLanguage")} languageCode={"pt-PT"} />

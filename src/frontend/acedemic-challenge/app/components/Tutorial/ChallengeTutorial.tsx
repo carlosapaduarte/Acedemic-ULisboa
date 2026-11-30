@@ -1,130 +1,172 @@
-import { useEffect, useState, useMemo } from "react";
-import Joyride, {
-    CallBackProps,
-    STATUS,
-    Step,
-} from "react-joyride";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Joyride, { ACTIONS, CallBackProps, EVENTS, STATUS, Step } from "react-joyride";
 import { useLocation } from "@remix-run/react";
-import { service, UserInfo } from "~/service/service";
 import { useTranslation } from "react-i18next";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
+import { CHALLENGE_TUTORIAL_KEYS } from "./tutorialKeys";
+import { service, UserInfo } from "~/service/service";
+
+type TutorialKey = typeof CHALLENGE_TUTORIAL_KEYS[number];
+type TutorialStep = { target: string; text: string; optional?: boolean };
+
+const TUTORIALS: Record<TutorialKey, TutorialStep[]> = {
+    challenge_level_selection: [
+        { target: ".tutorial-target-level-options", text: "level_options" },
+        { target: ".tutorial-target-level-confirm", text: "level_confirm" },
+    ],
+    challenge_home: [
+        { target: "body", text: "home_welcome" },
+        { target: ".tutorial-target-progress", text: "home_progress" },
+        { target: ".tutorial-target-home-challenge", text: "home_challenge" },
+        { target: ".tutorial-target-home-challenge", text: "home_completion" },
+        { target: ".tutorial-target-home-notes", text: "home_notes" },
+        { target: ".tutorial-target-navigation", text: "home_navigation" },
+        { target: ".tutorial-target-preferences", text: "home_preferences" },
+    ],
+    challenge_challenges: [
+        { target: ".tutorial-target-challenges-list", text: "challenges_overview" },
+        { target: ".tutorial-target-challenges-list", text: "challenges_details" },
+    ],
+    challenge_calendar: [
+        { target: ".tutorial-target-calendar-navigation", text: "calendar_navigation" },
+        { target: ".tutorial-target-calendar-grid", text: "calendar_days" },
+        { target: ".tutorial-target-day-info", text: "calendar_details" },
+    ],
+    challenge_badges: [
+        { target: ".tutorial-target-badges-header", text: "badges_overview" },
+        { target: ".tutorial-target-level-container", text: "badges_leagues", optional: true },
+    ],
+    challenge_settings: [
+        { target: ".tutorial-target-profile", text: "settings_profile" },
+        { target: ".tutorial-target-avatar", text: "settings_avatar" },
+        { target: ".tutorial-target-settings-level", text: "settings_level" },
+        { target: ".tutorial-target-settings-system", text: "settings_system" },
+        { target: ".tutorial-target-settings-save", text: "settings_save" },
+    ],
+};
 
 interface ChallengeTutorialProps {
     user: UserInfo | null;
     refreshUser: () => void;
+    ready: boolean;
+    resetVersion: number;
 }
 
-export function ChallengeTutorial({
-    user,
-    refreshUser,
-}: ChallengeTutorialProps) {
+function routePage(pathname: string): string | null {
+    const path = pathname.replace(/^\/challenge(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+    return ({ "/": "home", "/challenges": "challenges", "/calendar": "calendar", "/badges": "badges", "/settings": "settings" } as Record<string, string>)[path] ?? null;
+}
+
+export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: ChallengeTutorialProps) {
     const { t } = useTranslation(["tutorial", "settings"]);
     const { notify } = useAppFeedback();
-    const [run, setRun] = useState(false);
-    const [steps, setSteps] = useState<Step[]>([]);
-    const [tutorialKey, setTutorialKey] = useState("");
     const location = useLocation();
-
-    const TUTORIAL_STEPS = useMemo(() => ({
-        calendar_page: [
-            {
-                target: "body",
-                placement: "center" as const,
-                content: (
-                    <div style={{ textAlign: "center" }}>
-                        <h3>{t("tutorial:calendar_step1_title", "Bem-vindo ao Desafio Académico! 🚀")}</h3>
-                        <p>
-                            {t("tutorial:calendar_step1_desc", "Aqui é onde a consistência encontra a recompensa. Completa os teus objetivos diários para ganhares medalhas.")}
-                        </p>
-                    </div>
-                ),
-                disableBeacon: true,
-            },
-            {
-                target: ".tutorial-target-calendar-grid",
-                content: t("tutorial:calendar_step2", "Este é o teu mapa de batalha. Os dias a verde são vitórias, os dias a vermelho são oportunidades de melhoria."),
-                placement: "bottom" as const,
-            },
-            {
-                target: ".tutorial-target-day-info",
-                content: t("tutorial:calendar_step3", "Clica num dia para veres os detalhes. Aqui verás o que precisas de fazer (ou o que já conquistaste) nesse dia."),
-                placement: "left" as const,
-            },
-        ],
-        badges_page: [
-            {
-                target: ".tutorial-target-badges-header",
-                content: (
-                    <div>
-                        <h3>{t("tutorial:badges_step1_title", "Hall da Fama 🏆")}</h3>
-                        <p>
-                            {t("tutorial:badges_step1_desc", "Aqui visualizas a tua evolução nas Ligas e as Medalhas que já ganhaste.")}
-                        </p>
-                    </div>
-                ),
-                disableBeacon: true,
-                placement: "bottom" as const,
-            },
-            {
-                target: ".tutorial-target-level-container",
-                content: t("tutorial:badges_step2", "O sistema divide-se em Níveis (ou Ligas). Precisas de completar desafios para desbloquear o próximo nível."),
-                placement: "top" as const,
-            },
-            {
-                target: ".tutorial-target-badge-item",
-                content: t("tutorial:badges_step3", "Cada ícone é uma medalha. As coloridas já são tuas! As cinzentas... bem, ainda tens de as ganhar!"),
-            },
-        ],
-    }), [t]);
+    const [active, setActive] = useState<{ key: TutorialKey; steps: TutorialStep[] } | null>(null);
+    const [stepIndex, setStepIndex] = useState(0);
+    const [run, setRun] = useState(false);
+    const activeRef = useRef<TutorialKey | null>(null);
+    const dismissedRef = useRef<TutorialKey | null>(null);
+    const lastPath = useRef(location.pathname);
+    const lastReset = useRef(resetVersion);
+    const blockedPath = useRef<string | null>(null);
+    const presented = useRef(false);
 
     useEffect(() => {
-        if (!user) return;
-
-        // Lista de tutoriais já vistos pelo user
-        const seen = user.tutorial_progress || [];
-        let stepsToRun: Step[] = [];
-        let key = "";
-
-        if (location.pathname.includes("/calendar") && !seen.includes("challenge_calendar")) {
-            stepsToRun = TUTORIAL_STEPS.calendar_page;
-            key = "challenge_calendar";
-        } else if (location.pathname.includes("/badges") && !seen.includes("challenge_badges")) {
-            stepsToRun = TUTORIAL_STEPS.badges_page;
-            key = "challenge_badges";
-        }
-
-        if (!key && tutorialKey) {
+        if (lastPath.current !== location.pathname) {
+            lastPath.current = location.pathname;
+            dismissedRef.current = null;
+            blockedPath.current = null;
+            activeRef.current = null;
             setRun(false);
-            setSteps([]);
-            setTutorialKey("");
-            return;
+            setActive(null);
+            setStepIndex(0);
         }
-
-        if (key && key !== tutorialKey) {
+        if (lastReset.current !== resetVersion) {
+            lastReset.current = resetVersion;
+            blockedPath.current = location.pathname;
+            dismissedRef.current = null;
+            activeRef.current = null;
             setRun(false);
-            setSteps(stepsToRun);
-            setTutorialKey(key);
-            return;
+            setActive(null);
+            setStepIndex(0);
         }
-        if (key) {
-            const timeout = setTimeout(() => setRun(true), 1000);
-            return () => clearTimeout(timeout);
-        }
-    }, [user, location.pathname, tutorialKey, TUTORIAL_STEPS]);
+        if (!user || !ready || blockedPath.current === location.pathname) return;
+        const page = routePage(location.pathname);
+        if (!page) return;
 
-    const handleJoyrideCallback = async (data: CallBackProps) => {
-        const { status } = data;
-
-        if (status === STATUS.FINISHED || status === STATUS.SKIPPED) {
-            setRun(false);
-            if (tutorialKey) {
-                try {
-                    await service.markTutorialAsSeen(tutorialKey);
-                    refreshUser();
-                } catch {
-                    notify({ type: "error", message: t("settings:tutorial_save_error") });
-                }
+        const checkPage = () => {
+            const selection = (page === "home" || page === "challenges")
+                && document.querySelector('[data-tutorial-page="level-selection"]');
+            const pageName = selection ? "level-selection" : page;
+            const marker = document.querySelector(`[data-tutorial-page="${pageName}"]`);
+            const key = `challenge_${pageName.replace("-", "_")}` as TutorialKey;
+            if (activeRef.current && (activeRef.current !== key || !marker)) {
+                activeRef.current = null;
+                setRun(false);
+                setActive(null);
+                setStepIndex(0);
             }
+            if (!marker) return;
+            if (user.tutorial_progress?.includes(key) || dismissedRef.current === key || activeRef.current) return;
+            const definitions = TUTORIALS[key];
+            const required = definitions.filter((step) => !step.optional);
+            if (!required.every((step) => document.querySelector(step.target))) return;
+            const steps = definitions.filter((step) => !step.optional || document.querySelector(step.target));
+            activeRef.current = key;
+            presented.current = false;
+            setActive({ key, steps });
+            setStepIndex(0);
+            setRun(true);
+        };
+        checkPage();
+        const observer = new MutationObserver(checkPage);
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-tutorial-page"] });
+        return () => observer.disconnect();
+    }, [user, ready, location.pathname, resetVersion]);
+
+    const steps: Step[] = useMemo(() => (active?.steps ?? []).map((step) => {
+        let text = step.text;
+        if (text === "challenges_details") {
+            const level = document.querySelector('[data-tutorial-page="challenges"]')?.getAttribute("data-tutorial-level");
+            text = level === "3" ? "challenges_details_advanced" : "challenges_details_basic";
+        }
+        return {
+            target: step.target,
+            content: t(`tutorial:${text}`),
+            placement: step.target === "body" ? "center" : "auto",
+            disableBeacon: true,
+        };
+    }), [active, t]);
+
+    const finish = async () => {
+        if (!active || activeRef.current !== active.key) return;
+        const key = active.key;
+        dismissedRef.current = key;
+        activeRef.current = null;
+        setRun(false);
+        setActive(null);
+        if (!presented.current) {
+            dismissedRef.current = null;
+            return;
+        }
+        try {
+            await service.markTutorialAsSeen(key);
+            refreshUser();
+        } catch {
+            notify({ type: "error", message: t("settings:tutorial_save_error") });
+        }
+    };
+
+    const handleCallback = (data: CallBackProps) => {
+        if (data.type === EVENTS.STEP_BEFORE || data.type === EVENTS.TOOLTIP) {
+            presented.current = true;
+        }
+        if (data.status === STATUS.FINISHED || data.status === STATUS.SKIPPED) {
+            void finish();
+        } else if (data.type === EVENTS.STEP_AFTER || data.type === EVENTS.TARGET_NOT_FOUND) {
+            const next = data.index + (data.action === ACTIONS.PREV ? -1 : 1);
+            if (next >= steps.length) void finish();
+            else setStepIndex(Math.max(0, next));
         }
     };
 
@@ -132,27 +174,25 @@ export function ChallengeTutorial({
         <Joyride
             steps={steps}
             run={run}
+            stepIndex={stepIndex}
             continuous
             showSkipButton
             showProgress
-            callback={handleJoyrideCallback}
-            disableScrollParentFix={true}
+            callback={handleCallback}
+            disableScrollParentFix
             floaterProps={{ disableAnimation: true }}
             styles={{
-                options: {
-                    primaryColor: "#7e22ce",
-                    zIndex: 100000,
-                },
+                options: { primaryColor: "#7e22ce", zIndex: 100000 },
                 tooltipContainer: { textAlign: "left" },
                 buttonNext: { backgroundColor: "#7e22ce" },
                 buttonBack: { color: "#7e22ce" },
             }}
             locale={{
-                back: t("tutorial:back", "Anterior"),
-                close: t("tutorial:close", "Fechar"),
-                last: t("tutorial:last", "Vamos lá!"),
-                next: t("tutorial:next", "Próximo"),
-                skip: t("tutorial:skip", "Saltar"),
+                back: t("tutorial:back"),
+                close: t("tutorial:close"),
+                last: t("tutorial:last"),
+                next: t("tutorial:next"),
+                skip: t("tutorial:skip"),
             }}
         />
     );

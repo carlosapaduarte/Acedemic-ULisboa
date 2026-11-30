@@ -118,7 +118,7 @@ export function NavBar() {
     const { t } = useTranslation(["appbar"]);
 
     return (
-        <div className={`${styles.navBar}`}>
+        <div className={`${styles.navBar} tutorial-target-navigation`}>
             <NavBarButton
                 text={t("appbar:nav_bar_challenges")}
                 url={"/challenges"}

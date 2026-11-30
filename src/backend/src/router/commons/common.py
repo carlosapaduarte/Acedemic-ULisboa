@@ -58,7 +58,10 @@ TUTORIAL_KEYS = {
         "onboarding_general", "page_calendar", "page_statistics",
         "page_pomodoro", "page_tasks", "page_notes", "page_curricular_units",
     },
-    "challenge": {"challenge_calendar", "challenge_badges"},
+    "challenge": {
+        "challenge_home", "challenge_level_selection", "challenge_challenges",
+        "challenge_calendar", "challenge_badges", "challenge_settings",
+    },
 }
 
 @router.put("/users/me/tutorial", status_code=204)

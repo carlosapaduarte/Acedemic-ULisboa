@@ -100,7 +100,9 @@ export function ChallengesPage() {
                             />
                         </>
                         :
-                        <div className={`${styles.challengesListContainer}`}>
+                        <div className={`${styles.challengesListContainer} tutorial-target-challenges-list`}
+                             data-tutorial-page={selectedBatch && listedBatchDays && batchDays ? "challenges" : undefined}
+                             data-tutorial-level={selectedBatch?.level}>
                             <ChallengesList batch={selectedBatch}
                                             batchDays={selectedBatch != undefined ? batchDays?.get(selectedBatch.id) : undefined}
                                             listedBatchDays={listedBatchDays}
