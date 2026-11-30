@@ -61,6 +61,16 @@ and personal growth.
 
 ## Technical Notes
 
+Grade inputs recalculate the UC progress, scenarios and ECTS-weighted dashboard
+average immediately. Grade changes are saved automatically after 800 ms without
+typing. Writes for each grade are serialized; failed saves display an error and
+leave the values as unconfirmed simulations. Creating/deleting assessments
+reloads the data automatically, without a browser refresh.
+
+```powershell
+node --experimental-strip-types --test .\tests\grade-editor.test.mjs
+```
+
 ### Statistics and Pomodoro accounting
 
 - Weeks run from local Monday 00:00 to the next Monday (exclusive), using

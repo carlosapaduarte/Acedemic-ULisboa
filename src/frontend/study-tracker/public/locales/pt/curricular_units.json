@@ -1,4 +1,5 @@
 {
+  "grade_save_error": "Não foi possível guardar a nota. Os valores apresentados são uma simulação e ainda não estão confirmados pelo servidor.",
   "page_title": "As Minhas Unidades Curriculares",
   "btn_new_uc": "Nova UC",
   "modal_new_uc": "Nova UC",

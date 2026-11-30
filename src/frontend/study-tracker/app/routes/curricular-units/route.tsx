@@ -1,11 +1,13 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
-import { CurricularUnit, service } from "~/service/service";
+import { CurricularUnit, Grade, service } from "~/service/service";
 import { RequireAuthn } from "~/components/auth/RequireAuthn";
 import styles from "./curricularUnitsPage.module.css";
 import { CreateGrade } from "./CreateGrade";
+import { useGradeEditor } from "./useGradeEditor";
+import { gradePoints } from "./gradeCalculations";
 import {
   FaPlus,
   FaLock,
@@ -160,7 +162,7 @@ function GradeRow({
   onUpdate,
   onSimulate,
 }: {
-  g: any;
+  g: Grade;
   cuName: string;
   index: number;
   isLocked: boolean;
@@ -173,41 +175,14 @@ function GradeRow({
   const compName =
     g.name || `${t("curricular_units:default_evaluation_name")} ${index + 1}`;
 
-  const [localValue, setLocalValue] = useState<string>(
-    g.value === 0 ? "" : g.value.toString(),
+  const setError = useSetGlobalError();
+  const { localValue, changeValue } = useGradeEditor(
+    g.value,
+    value => service.updateGradeValue(cuName, g.id, value),
+    onSimulate,
+    onUpdate,
+    () => setError(new Error(t("curricular_units:grade_save_error"))),
   );
-
-  useEffect(() => {
-    const originalValue = g.value === 0 ? "" : g.value.toString();
-
-    if (localValue !== originalValue) {
-      const timeoutId = setTimeout(async () => {
-        const valToSave = parseFloat(localValue) || 0;
-        try {
-          await service.updateGradeValue(cuName, g.id, valToSave);
-          console.log(`Nota ${compName} gravada na BD: ${valToSave}`);
-          // CHAMA O REFRESH DA LISTA ASSIM QUE A BD GRAVA
-          onUpdate();
-        } catch (e) {
-          console.error(e);
-        }
-      }, 800);
-
-      return () => clearTimeout(timeoutId);
-    }
-  }, [localValue, g.value, cuName, g.id, compName, onUpdate]);
-
-  const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let strVal = e.target.value;
-    if (strVal !== "") {
-      let num = parseFloat(strVal);
-      if (num > 20) strVal = "20";
-      if (num < 0) strVal = "0";
-    }
-    setLocalValue(strVal);
-    // ATUALIZA A BARRA DE PROGRESSO INSTANTANEAMENTE NA UI
-    onSimulate(parseFloat(strVal) || 0);
-  };
 
   return (
     <div className={`${styles.gradeItem} ${isLocked ? styles.gradeItemLocked : styles.gradeItemUnlocked}`}>
@@ -225,7 +200,7 @@ function GradeRow({
             min="0"
             max="20"
             step="0.1"
-            onChange={handleValueChange}
+            onChange={event => changeValue(event.target.value)}
             className={styles.gradeInput}
           />
           <span className={styles.gradeValLabel}>
@@ -259,16 +234,17 @@ function GradeRow({
 function CurricularUnitCard({
   cu,
   onRefresh,
+  simulatedValues,
+  onSimulate,
 }: {
   cu: CurricularUnit;
   onRefresh: () => void;
+  simulatedValues: Record<number, number>;
+  onSimulate: (id: number, value: number) => void;
 }) {
   const { t } = useTranslation(["curricular_units", "common"]);
   const { confirmAction } = useAppFeedback();
   const [lockedGrades, setLockedGrades] = useState<number[]>([]);
-  const [simulatedValues, setSimulatedValues] = useState<
-    Record<number, number>
-  >({});
   const [isScenariosOpen, setIsScenariosOpen] = useState(true);
 
   const [isEditingUC, setIsEditingUC] = useState(false);
@@ -365,27 +341,14 @@ function CurricularUnitCard({
   const remainingWeight = 100 - totalWeight;
   const isTotalWeight100 = totalWeight >= 99.9;
 
-  const handleSimulate = (id: number, newValue: number) =>
-    setSimulatedValues((prev) => ({ ...prev, [id]: newValue }));
-
   const componentsAtZero = cu.grades.filter(
     (g) => (simulatedValues[g.id] ?? g.value) === 0,
   );
   const canShowScenarios = isTotalWeight100 && componentsAtZero.length === 1;
   const targetComponent = canShowScenarios ? componentsAtZero[0] : null;
 
-  const lockedPoints = cu.grades
-    .filter((g) => lockedGrades.includes(g.id))
-    .reduce(
-      (acc, g) => acc + (simulatedValues[g.id] ?? g.value) * (g.weight / 100),
-      0,
-    );
-  const unlockedPoints = cu.grades
-    .filter((g) => !lockedGrades.includes(g.id))
-    .reduce(
-      (acc, g) => acc + (simulatedValues[g.id] ?? g.value) * (g.weight / 100),
-      0,
-    );
+  const lockedPoints = gradePoints(cu.grades.filter(g => lockedGrades.includes(g.id)), simulatedValues);
+  const unlockedPoints = gradePoints(cu.grades.filter(g => !lockedGrades.includes(g.id)), simulatedValues);
   const currentPoints = lockedPoints + unlockedPoints;
   const effectiveTarget = hasTarget ? targetGrade : minGrade;
 
@@ -650,7 +613,7 @@ function CurricularUnitCard({
                 onToggleLock={toggleLock}
                 onDelete={handleDeleteGrade}
                 onUpdate={onRefresh} // Adicionado: Refresh na BD
-                onSimulate={(val) => handleSimulate(g.id, val)} // Adicionado: Instant update
+                onSimulate={(val) => onSimulate(g.id, val)}
               />
             ))}
           </div>
@@ -679,16 +642,33 @@ export default function CurricularUnitsPage() {
   const { t } = useTranslation(["curricular_units"]);
   const setGlobalError = useSetGlobalError();
   const [cuList, setCuList] = useState<CurricularUnit[]>([]);
+  const [simulatedValues, setSimulatedValues] = useState<Record<number, Record<number, number>>>({});
+  const refreshVersion = useRef(0);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
 
-  function refresh() {
+  const refresh = useCallback(() => {
+    const version = ++refreshVersion.current;
     service
       .getCurricularUnits()
-      .then((list) =>
-        setCuList([...list.sort((a, b) => (b.id || 0) - (a.id || 0))]),
-      )
+      .then((list) => {
+        if (version !== refreshVersion.current) return;
+        setCuList([...list.sort((a, b) => (b.id || 0) - (a.id || 0))]);
+        setSimulatedValues(previous => {
+          const remaining: Record<number, Record<number, number>> = {};
+          for (const cu of list) {
+            for (const grade of cu.grades) {
+              const preview = previous[cu.id]?.[grade.id];
+              if (preview !== undefined && preview !== grade.value) {
+                remaining[cu.id] ??= {};
+                remaining[cu.id][grade.id] = preview;
+              }
+            }
+          }
+          return remaining;
+        });
+      })
       .catch(setGlobalError);
-  }
+  }, [setGlobalError]);
 
   useEffect(() => {
     refresh();
@@ -702,10 +682,7 @@ export default function CurricularUnitsPage() {
     cuList.forEach((cu) => {
       const ects = cu.ects ?? 6;
       totalEcts += ects;
-      const currentPoints = cu.grades.reduce(
-        (acc, g) => acc + g.value * (g.weight / 100),
-        0,
-      );
+      const currentPoints = gradePoints(cu.grades, simulatedValues[cu.id]);
       const totalWeight = cu.grades.reduce((acc, g) => acc + g.weight, 0);
 
       if (totalWeight > 0) {
@@ -723,7 +700,7 @@ export default function CurricularUnitsPage() {
       totalEcts,
       count: cuList.length,
     };
-  }, [cuList]);
+  }, [cuList, simulatedValues]);
 
   return (
     <RequireAuthn>
@@ -797,7 +774,15 @@ export default function CurricularUnitsPage() {
                   idx === 0 ? "tutorial-target-uc-simulator-first" : ""
                 }
               >
-                <CurricularUnitCard cu={cu} onRefresh={refresh} />
+                <CurricularUnitCard
+                  cu={cu}
+                  onRefresh={refresh}
+                  simulatedValues={simulatedValues[cu.id] ?? {}}
+                  onSimulate={(id, value) => setSimulatedValues(previous => ({
+                    ...previous,
+                    [cu.id]: { ...previous[cu.id], [id]: value },
+                  }))}
+                />
               </div>
             ))}
           </div>
