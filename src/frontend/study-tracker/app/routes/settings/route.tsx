@@ -116,7 +116,6 @@ export default function SettingsPage() {
           left: 0, 
           right: 0, 
           padding: "20px", 
-          background: "linear-gradient(transparent, var(--color-1) 30%)",
           zIndex: 100 
       }}>
         <button
