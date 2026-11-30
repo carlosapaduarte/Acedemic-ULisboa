@@ -61,6 +61,11 @@ and personal growth.
 
 ## Technical Notes
 
+The new-event form loads the predefined Study, Class, Self-care, Leisure and
+Project tags alongside personal and UC tags. The backend restores missing
+default associations for existing accounts. A failed tag request displays a
+localized warning and retry button instead of silently showing an empty list.
+
 Grade inputs recalculate the UC progress, scenarios and ECTS-weighted dashboard
 average immediately. Grade changes are saved automatically after 800 ms without
 typing. Writes for each grade are serialized; failed saves display an error and

@@ -3,13 +3,13 @@ from fastapi.responses import RedirectResponse, Response
 from sqlmodel import Session, select
 from datetime import timedelta
 import os
-from repository.sql.models.database import predefined_global_tag_names
+from repository.sql.models.database import ensure_predefined_user_tags
 from repository.sql.models.database import get_session
 from service.auth.saml_service import init_saml_auth, prepare_request
 from repository.sql.commons.repo_sql import CommonsSqlRepo
 from service.common.security import create_access_token, ACCESS_TOKEN_EXPIRE_MINUTES
 from service.gamification import core as gamification_service
-from repository.sql.models.models import TagModel, UserTagLink, UserModel
+from repository.sql.models.models import UserModel
 from router.commons.dtos.input_dtos import CreateUserInputDto
 from service.common import common as common_service
 from urllib.parse import urlencode
@@ -157,18 +157,8 @@ async def saml_callback(request: Request, db: Session = Depends(get_session)):
                     db.add(user_db)
                     db.commit()
 
-            # Tags Predefinidas
-            try:
-                for tag_data in predefined_global_tag_names:
-                    new_tag = TagModel(name_pt=tag_data.get("name_pt"), name_en=tag_data.get("name_en"), color=tag_data.get("color"), is_uc=False, is_global=False)
-                    db.add(new_tag)
-                    db.flush() 
-                    link = UserTagLink(user_id=user.id, tag_id=new_tag.id, is_custom=False)
-                    db.add(link)
-                db.commit()
-            except Exception as e:
-                db.rollback()
-                print(f"Erro tags: {e}")
+            ensure_predefined_user_tags(db, user.id)
+            db.commit()
                 
         else:
             # Atualização para user existente

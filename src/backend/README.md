@@ -65,6 +65,12 @@ In short, it's a very simple tool that scans the current state of the database, 
 
 ## Time Management
 
+Predefined tags (Study, Class, Self-care, Leisure and Project) are ensured by the
+shared `ensure_predefined_user_tags` helper during account creation and when
+listing user tags. Existing accounts missing links are repaired automatically,
+including local development accounts. Existing SSO default tags and custom/UC
+tags are preserved; private tags belonging to other users are never adopted.
+
 ### Study Tracker focus sessions
 
 `POST /study-tracker/users/me/focus-sessions` accepts a session UUID, UTC epoch

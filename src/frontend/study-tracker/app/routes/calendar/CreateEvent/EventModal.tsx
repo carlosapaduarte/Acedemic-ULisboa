@@ -398,6 +398,7 @@ export function EventModal({
 
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
+  const [tagsError, setTagsError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -415,18 +416,16 @@ export function EventModal({
     }
     try {
       const fresh = await service.fetchUserTags();
-      setAvailableTags(Array.isArray(fresh) ? fresh : []);
+      setAvailableTags(fresh);
+      setTagsError(false);
     } catch (e) {
-      console.error(e);
+      setTagsError(true);
     }
   };
 
   useEffect(() => {
     if (!isModalOpen) return;
-    service
-      .fetchUserTags()
-      .then((t) => setAvailableTags(Array.isArray(t) ? t : []))
-      .catch(console.error);
+    void refreshTags();
 
     if (eventToEdit) {
       setTitle(eventToEdit.title);
@@ -584,6 +583,10 @@ export function EventModal({
               )}
 
               <div className={styles.newEventFormContainer}>
+                {tagsError && <div role="alert">
+                  <p>{t("tags_load_error")}</p>
+                  <button type="button" onClick={() => void refreshTags()}>{t("retry_tags")}</button>
+                </div>}
                 <EventForm
                   readOnly={eventToEdit?.readOnlyPastCompleted} 
                   title={title}

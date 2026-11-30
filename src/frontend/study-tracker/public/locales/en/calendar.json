@@ -1,4 +1,6 @@
 {
+  "tags_load_error": "Tags could not be loaded. Try again to see the predefined tags and your own tags.",
+  "retry_tags": "Reload tags",
   "rbc_month_header_format": "MMMM YYYY",
   "rbc_week_header_format": "MMM D – D",
   "rbc_day_header_format": "dddd, MMM D",

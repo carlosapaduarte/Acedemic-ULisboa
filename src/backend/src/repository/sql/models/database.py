@@ -2,8 +2,9 @@ import os
 from typing import Generator
 from dotenv import load_dotenv
 from sqlmodel import Session, create_engine, SQLModel, select
+from sqlalchemy import or_
 import logging
-from repository.sql.models.models import TagModel, Badge, League
+from repository.sql.models.models import TagModel, Badge, League, UserModel, UserTagLink
 
 load_dotenv()
 
@@ -48,7 +49,11 @@ def seed_global_tags(session: Session):
     for tag_data in predefined_global_tag_names:
         # Verifica se a tag já existe com o nome em pt
         existing_tag = session.exec(
-            select(TagModel).where(TagModel.name_pt == tag_data["name_pt"])
+            select(TagModel).where(
+                TagModel.is_global == True,
+                TagModel.is_uc == False,
+                TagModel.name_pt == tag_data["name_pt"],
+            )
         ).first()
         
         #Se não existir, cria uma nova com os dois nomes
@@ -62,6 +67,49 @@ def seed_global_tags(session: Session):
             session.add(new_tag)
 
     session.commit()
+
+
+def ensure_predefined_user_tags(session: Session, user_id: int):
+    """Restore missing defaults without adopting another user's private tags."""
+    user = session.exec(
+        select(UserModel).where(UserModel.id == user_id).with_for_update()
+    ).first()
+    if user is None:
+        raise ValueError("User not found")
+    linked = session.exec(
+        select(UserTagLink, TagModel)
+        .join(TagModel, UserTagLink.tag_id == TagModel.id)
+        .where(UserTagLink.user_id == user_id)
+    ).all()
+    for definition in predefined_global_tag_names:
+        if any(
+            not link.is_custom and not tag.is_uc and (
+                tag.name_pt == definition["name_pt"] or tag.name_en == definition["name_en"]
+            )
+            for link, tag in linked
+        ):
+            continue
+        tag = session.exec(
+            select(TagModel).where(
+                TagModel.is_global == True,
+                TagModel.is_uc == False,
+                or_(
+                    TagModel.name_pt == definition["name_pt"],
+                    TagModel.name_en == definition["name_en"],
+                ),
+            ).order_by(TagModel.id)
+        ).first()
+        if tag is None:
+            tag = TagModel(**definition, is_global=True, is_uc=False)
+            session.add(tag)
+            session.flush()
+        link = session.get(UserTagLink, (user_id, tag.id))
+        if link is None:
+            session.add(UserTagLink(user_id=user_id, tag_id=tag.id, is_custom=False))
+        elif link.is_custom:
+            link.is_custom = False
+            session.add(link)
+    session.flush()
     
 def seed_gamification_data(session: Session):
     """Seed dos Níveis e Troféus para o ACEdemic Challenge."""
