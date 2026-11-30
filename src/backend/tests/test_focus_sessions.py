@@ -52,6 +52,51 @@ class FocusSessionsTests(unittest.TestCase):
         db.add.assert_not_called()
         db.commit.assert_not_called()
 
+    def test_completed_cycle_increments_metric_once_in_session_transaction(self):
+        db = MagicMock()
+        db.get.return_value = None
+        metrics = SimpleNamespace(total_pomodoro_cycles=4)
+        dto = self.payload(
+            ended_at=4000, completed=True, intervals=[(1000, 4000)], task_ids=[]
+        )
+        with patch.object(focus_sessions.core, "_get_or_create_user_metrics",
+                          return_value=metrics) as get_metrics, \
+             patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
+            result = focus_sessions.record_focus(db, 7, dto)
+            get_metrics.assert_called_once_with(db, 7, commit=False)
+            self.assertEqual(metrics.total_pomodoro_cycles, 5)
+            db.add.assert_any_call(metrics)
+            db.commit.assert_called_once()
+            evaluate.assert_called_once_with(db, 7)
+            self.assertEqual(result["seconds"], 3000)
+
+    def test_interrupted_session_does_not_increment_cycle_metric(self):
+        db = MagicMock()
+        db.get.return_value = None
+        with patch.object(focus_sessions.core, "_get_or_create_user_metrics") as get_metrics, \
+             patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
+            focus_sessions.record_focus(db, 7, self.payload(task_ids=[]))
+            get_metrics.assert_not_called()
+            evaluate.assert_not_called()
+            db.commit.assert_called_once()
+
+    def test_completed_cycle_retry_only_reevaluates_awards(self):
+        db = MagicMock()
+        db.get.return_value = SimpleNamespace(
+            intervals=[[1000, 4000]], task_ids=[], completed=True,
+            planned_seconds=3000, ended_at=4000,
+        )
+        dto = self.payload(
+            ended_at=4000, completed=True, intervals=[(1000, 4000)], task_ids=[]
+        )
+        with patch.object(focus_sessions.core, "_get_or_create_user_metrics") as get_metrics, \
+             patch.object(focus_sessions, "_evaluate_completed_cycle") as evaluate:
+            self.assertEqual(focus_sessions.record_focus(db, 7, dto)["seconds"], 3000)
+            get_metrics.assert_not_called()
+            db.add.assert_not_called()
+            db.commit.assert_not_called()
+            evaluate.assert_called_once_with(db, 7)
+
     def test_conflicting_retry_returns_409(self):
         db = MagicMock()
         db.get.return_value = SimpleNamespace(
