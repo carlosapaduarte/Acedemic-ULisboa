@@ -182,6 +182,7 @@ export type UserInfo = {
     avatarFilename: string;
     batches: Batch[];
     displayName: string | null;
+    institutional_email: string | null;
     currentChallengeLevel: number | null; //1, 2, 3 or null if no level selected
     tutorial_progress?: string[];
 };
