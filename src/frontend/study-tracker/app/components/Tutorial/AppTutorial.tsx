@@ -40,6 +40,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const location = useLocation();
   const targetRetryRef = useRef<Record<number, number>>({});
+  const tutorialLanguageRef = useRef("");
   const { setPreventSidebarClose, setSidebarOpen } = useTutorialMenu();
 
   const { t, i18n } = useTranslation(["tutorial", "settings"]);
@@ -57,32 +58,33 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <h3>Bem-vindo ao Acedemic Tracker! <FaGraduationCap aria-hidden="true" /></h3>
+            <h3>{t("tutorial:welcome_title")} <FaGraduationCap aria-hidden="true" /></h3>
             <p>
-              Esta aplicação vai ajudar-te a organizar o teu estudo e a manter o
-              foco.
+              {t("tutorial:welcome_description")}
             </p>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="button" onClick={() => i18n.changeLanguage("pt-PT")}>Português</button>
+              <button type="button" onClick={() => i18n.changeLanguage("en-GB")}>English</button>
+            </div>
           </div>
         ),
         disableBeacon: true,
       },
       {
         target: ".tutorial-target-dashboard-container",
-        content:
-          "Este é o teu Dashboard. O teu ponto de partida para veres o resumo do dia.",
+        content: t("tutorial:dashboard"),
         placement: "bottom" as const,
       },
       {
         target: ".tutorial-target-mood-tracker",
-        content:
-          "Monitoriza a tua energia! Usa isto diariamente para perceberes padrões de foco.",
+        content: t("tutorial:mood"),
       },
       {
         target: ".tutorial-target-hamburger",
         content: (
           <div>
-            <strong>Menu de Navegação</strong>
-            <p>Clica aqui para abrir o menu e continuar.</p>
+            <strong>{t("tutorial:menu_title")}</strong>
+            <p>{t("tutorial:menu_description")}</p>
           </div>
         ),
         spotlightClicks: true,
@@ -92,35 +94,32 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       },
       {
         target: ".tutorial-target-nav-calendar",
-        content: "No Calendário visualizas e crias os teus eventos.",
+        content: t("tutorial:calendar"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-nav-tasks",
-        content:
-          "A tua lista de afazeres. Cria tarefas, define prioridades e nunca falhas um prazo.",
+        content: t("tutorial:tasks"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-nav-study",
-        content:
-          "Esta é a tua Zona de Estudo. Aqui ativas o cronómetro Pomodoro, geres os teus apontamentos e Unidades Curriculares.",
+        content: t("tutorial:study"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-nav-statistics",
-        content:
-          "Analisa a tua performance. Vê gráficos sobre o teu foco, energia e tarefas concluídas.",
+        content: t("tutorial:statistics"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: "body",
         placement: "center" as const,
-        content: "Tudo pronto! Explora a app ao teu ritmo.",
+        content: t("tutorial:done"),
       },
     ],
 
@@ -436,7 +435,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       key = "page_curricular_units";
     }
 
-    if (key && key !== tutorialKey) {
+    if (key && (key !== tutorialKey || tutorialLanguageRef.current !== i18n.language)) {
+      tutorialLanguageRef.current = i18n.language;
       setSteps(stepsToRun);
       setTutorialKey(key);
       setStepIndex(0);

@@ -5,7 +5,7 @@ import styles from "./pomodoroPage.module.css";
 import { FaPause } from "react-icons/fa6";
 
 import timerHook from "react-timer-hook";
-const { useTimer } = timerHook;
+const useTimer = timerHook as unknown as typeof import("react-timer-hook").useTimer;
 
 export function Timer({
   title,
