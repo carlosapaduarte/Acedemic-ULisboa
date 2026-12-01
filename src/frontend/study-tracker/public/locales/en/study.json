@@ -41,12 +41,12 @@
   "task_time_progress": "You did {{tracked}} of {{planned}} planned",
   "pomodoro_no_task_warning": "(If you haven't finished any task, do not select any and just click confirm.)",
   "motivational_messages": [
-    "Break time ☕",
-    "Another session completed ✨",
-    "Now it's time to rest a bit 🍃",
-    "Go at your own pace 🚀",
-    "Time to recharge your batteries! 🔋",
-    "A few minutes for yourself ✨",
-    "Balance between focus and rest ⚖️"
+    "Break time",
+    "Another session completed",
+    "Now it's time to rest a bit",
+    "Go at your own pace",
+    "Time to recharge your batteries!",
+    "A few minutes for yourself",
+    "Balance between focus and rest"
   ]
 }

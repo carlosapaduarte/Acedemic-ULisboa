@@ -11,7 +11,7 @@ import { GiHamburgerMenu } from "react-icons/gi";
 import { IconContext } from "react-icons";
 import { AppBarContext } from "./AppBarProvider";
 import { useTranslation } from "react-i18next";
-import { FaClock, FaMugHot, FaXmark } from "react-icons/fa6";
+import { FaClock, FaFire, FaMugHot, FaXmark } from "react-icons/fa6";
 import { useTutorialMenu } from "~/components/Tutorial/TutorialContext";
 
 function GlobalStatusWidgets() {
@@ -106,6 +106,7 @@ function GlobalStatusWidgets() {
             cursor: isPomodoroRoute ? "default" : "pointer"
           }}
         >
+          <FaFire aria-hidden="true" />
           <span>{t("appbar:streak_warning", { time: streakWarning })}</span>
           
           <button 

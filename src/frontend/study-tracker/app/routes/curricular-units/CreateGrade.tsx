@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FaTriangleExclamation } from "react-icons/fa6";
 import { service } from "~/service/service";
 import styles from "./curricularUnitsPage.module.css";
 
@@ -121,10 +122,16 @@ export function CreateGrade({
 
       {errorMessage && (
         <p className={styles.gradeError} role="alert">
+          <FaTriangleExclamation aria-hidden="true" />
           {errorMessage}
         </p>
       )}
-      {saveError && <p role="alert">{t("curricular_units:error_creating_eval")}</p>}
+      {saveError && (
+        <p className={styles.gradeError} role="alert">
+          <FaTriangleExclamation aria-hidden="true" />
+          {t("curricular_units:error_creating_eval")}
+        </p>
+      )}
 
       <button
         className={styles.addButton}

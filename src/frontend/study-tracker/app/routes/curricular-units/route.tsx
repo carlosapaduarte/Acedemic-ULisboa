@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
@@ -19,6 +20,9 @@ import {
   FaXmark,
   FaChevronDown,
   FaChevronUp,
+  FaLightbulb,
+  FaTriangleExclamation,
+  FaCircleCheck,
 } from "react-icons/fa6";
 
 // ==========================================
@@ -389,25 +393,29 @@ function CurricularUnitCard({
   }
 
   let neededMessage = "";
+  let neededIcon: ReactNode = null;
 
   if (!isTotalWeight100) {
     neededMessage = t("curricular_units:weight_incomplete", { weight: Math.max(0, 100 - totalWeight).toFixed(2) });
   } else if (hasTarget && targetGrade < minGrade) {
-    neededMessage = `💡 ${t(
+    neededIcon = <FaLightbulb aria-hidden="true" />;
+    neededMessage = t(
       "curricular_units:insight_target_below_min",
       "A tua meta ({{target}}) é inferior à nota mínima ({{min}}). Foca-te em atingir a mínima!",
       { target: targetGrade, min: minGrade },
-    )}`;
+    );
   } else if (gradeState.maxPoints + 1e-9 < effectiveTarget) {
-      neededMessage = `⚠️ ${t(
+      neededIcon = <FaTriangleExclamation aria-hidden="true" />;
+      neededMessage = t(
         "curricular_units:insight_impossible",
         "Com os pesos atuais, já não é possível atingir a tua meta.",
-      )}`;
+      );
   } else if (lockedPoints >= effectiveTarget) {
-      neededMessage = `🎉 ${t(
+      neededIcon = <FaCircleCheck aria-hidden="true" />;
+      neededMessage = t(
         "curricular_units:insight_guaranteed",
         "A tua meta já está garantida!",
-      )}`;
+      );
   } else if (gradeState.flexibleWeight > 0) {
     neededMessage = t("curricular_units:insight_needed_general", {
       needed: ((effectiveTarget - lockedPoints) / (gradeState.flexibleWeight / 100)).toFixed(2),
@@ -571,6 +579,7 @@ function CurricularUnitCard({
           </div>
 
           <p className={styles.simulationText}>
+            {neededIcon}
             {neededMessage}
           </p>
         </div>
