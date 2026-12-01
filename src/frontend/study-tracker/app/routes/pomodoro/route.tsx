@@ -15,6 +15,7 @@ import { TaskCheckbox } from "~/components/Checkbox/TaskCheckbox";
 import {
   FaClock,
   FaListCheck,
+  FaMugHot,
   FaTriangleExclamation,
   FaXmark,
 } from "react-icons/fa6";
@@ -612,6 +613,7 @@ function TimerView({
     >
       {motivationalMessage && (
         <div className={styles.motivationPopup}>
+          <FaMugHot aria-hidden="true" style={{ display: "inline-block", verticalAlign: "-0.125em", marginRight: "0.4em" }} />
           <span>{motivationalMessage}</span>
         </div>
       )}

@@ -3,7 +3,7 @@ from typing import Annotated, List
 
 from fastapi import APIRouter, Depends, Response
 from service.gamification import core as gamification_service
-from router.academic_challenge.dtos.input_dtos import CreateBatchInputDto, ChallengeCompletedDto, NewUserNoteDto, UpdateChallengeLevelDto
+from router.academic_challenge.dtos.input_dtos import CreateBatchInputDto, ChallengeCompletedDto, ChallengeReflectionDto, NewUserNoteDto, UpdateChallengeLevelDto
 from router.commons.common import get_current_user_id
 from router.commons.dtos.gamification_dtos import BadgeResponse, ChallengeCompletionResponse
 from service import academic_challenge as academic_challenge_service
@@ -69,6 +69,19 @@ def complete_challenge(
         user_answer=input_dto.user_answer
     )
     return newly_awarded_badges
+
+@router.put("/users/me/batches/{batch_id}/{batch_day_id}/challenges/{challenge_id}/reflection", status_code=204)
+def update_challenge_reflection(
+        user_id: Annotated[int, Depends(get_current_user_id)],
+        batch_id: int,
+        batch_day_id: int,
+        challenge_id: int,
+        input_dto: ChallengeReflectionDto,
+        db: Session = Depends(get_db_session),
+):
+    academic_challenge_service.update_reflection(
+        db, user_id, batch_id, batch_day_id, challenge_id, input_dto.user_answer
+    )
 
 @router.put("/users/me/level")
 def update_challenge_level(

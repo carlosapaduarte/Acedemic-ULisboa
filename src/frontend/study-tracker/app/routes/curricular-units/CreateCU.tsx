@@ -1,40 +1,34 @@
 import { useState } from "react";
-import { service } from "~/service/service";
+import { DefinedAcademicPeriod, service } from "~/service/service";
+import { useTranslation } from "react-i18next";
 import styles from "./curricularUnitsPage.module.css";
 
-function useCreateCurricularUnit(onCuCreated: () => void) {
+function useCreateCurricularUnit(onCuCreated: () => void, period: DefinedAcademicPeriod) {
   const [name, setName] = useState<string | undefined>(undefined);
+  const [error, setError] = useState(false);
 
   function createCurricularUnit(name: string) {
     service
-      .createCurricularUnit(name)
-      .then(() => {
-        return service.createTag({
-          name_pt: name,
-          name_en: name,
-          color: "#5DADE2",
-          is_uc: true,
-        } as any);
-      })
+      .createCurricularUnit(name, 6, 9.5, period)
       .then(() => {
         onCuCreated();
       })
-      .catch((err) => {
-        console.error("UC criada, mas erro na tag:", err);
-        onCuCreated();
-      });
+      .catch(() => setError(true));
   }
 
-  return { name, setName, createCurricularUnit };
+  return { name, setName, createCurricularUnit, error };
 }
 
 export function CreateCurricularUnit({
   onCuCreated,
+  period,
 }: {
   onCuCreated: () => void;
+  period: DefinedAcademicPeriod;
 }) {
-  const { name, setName, createCurricularUnit } =
-    useCreateCurricularUnit(onCuCreated);
+  const { t } = useTranslation("curricular_units");
+  const { name, setName, createCurricularUnit, error } =
+    useCreateCurricularUnit(onCuCreated, period);
   return (
     <div className={styles.cardContainer}>
       <h1 className={styles.cardTitle}>Criar Unidade Curricular</h1>
@@ -48,6 +42,7 @@ export function CreateCurricularUnit({
           onChange={(e) => setName(e.target.value)}
         />
       </div>
+      {error && <p className={styles.gradeError} role="alert">{t("uc_save_error")}</p>}
       {name ? (
         <button
           className={styles.button}

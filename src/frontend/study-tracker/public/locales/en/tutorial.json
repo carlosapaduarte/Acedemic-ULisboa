@@ -1,8 +1,9 @@
 {
-  "uc_sim_title": "Simulation Mechanics 🚀",
+  "uc_period": "Select the academic year and semester, then click Save and view. The list and statistics show only that period; new units are assigned to it.",
+  "uc_sim_title": "Simulation Mechanics",
   "uc_sim_step1": "Create your Course, set the ECTS and Minimum Grade.",
   "uc_sim_step2": "Add your evaluation components (e.g., Midterm 50%, Project 50%).",
-  "uc_sim_step3": "Set your Target, lock (🔒) guaranteed grades, and simulate the rest in the dropdowns to see what you need!",
+  "uc_sim_step3": "Set your Target, lock (<lockIcon/>) guaranteed grades, and simulate the rest in the dropdowns to see what you need!",
   "back": "Back",
   "close": "Close",
   "last": "Finish",

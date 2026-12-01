@@ -321,7 +321,6 @@ const PrioritySection = React.memo(function PrioritySection({
   return (
     <div className={styles.prioritySectionContainer}>
       <h1 className={styles.formSectionTitle}>{t("task:priority_optional")}</h1>
-      <p>{t("task:priority_clear_hint")}</p>
       <div className={styles.priorityValuesContainer}>
         {priorityValues.map((priorityValue, index) => (
           <button
@@ -421,7 +420,6 @@ export function CreateTaskForm({
           <PrioritySection priority={priority} setPriority={setPriority} />
           
           <TagSection
-            tasksLayout
             selectedTagIds={selectedTagIds}
             setSelectedTagIds={setSelectedTagIds}
             availableTags={availableTags}

@@ -20,7 +20,6 @@
   "task_week_total_text": "{{total}} tarefas e subtarefas concluídas esta semana, contadas uma vez por identificador.",
   "energy_descriptive_patterns": "Associações nos registos de energia",
   "energy_insufficient_data": "Ainda não há registos suficientes para uma associação repetida neste período de 30 dias.",
-  "energy_patterns_note": "{{count}} dias com registos nos últimos 30 dias de calendário. Último registo por dia; são necessários pelo menos 3 dias registados e 2 dias coincidentes sem empate no máximo. Associações não demonstram causas.",
   "energy_positive_association": "Contexto nos dias positivos",
   "energy_positive_context": "Este contexto é o mais referido nos dias positivos:",
   "energy_later_positive": "Registo positivo posterior",

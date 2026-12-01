@@ -96,6 +96,13 @@
 
 /* TÍTULOS DOS CARTÕES */
 .statsContainerTitle,
+.sourceNote {
+  margin: 0 0 1.25rem;
+  color: #6b6b6b;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
 .statTitle {
   display: inline-flex;
   align-items: center;

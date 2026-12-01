@@ -7,6 +7,7 @@ import { useNavigate } from "@remix-run/react";
 import Confetti from "react-confetti";
 import { service } from "~/service/service";
 import { useTranslation } from "react-i18next";
+import { RiTrophyFill } from "react-icons/ri";
 
 function useWindowSize() {
     const [size, setSize] = useState({
@@ -139,7 +140,7 @@ export default function BadgesPage() {
     if (error) return <p className="p-4 text-red-400">{t("badges:error_prefix", "Erro:")} {error}</p>;
 
     return (
-        <div className="p-4 min-h-screen bg-purple-900 text-gray-100 relative tutorial-target-badges-header">
+        <div className="p-4 min-h-screen bg-purple-900 text-gray-100 relative tutorial-target-badges-header" data-tutorial-page="badges">
             {animatingLevel !== null && confettiSource && (
                 <Confetti width={width} height={height} recycle={false} numberOfPieces={500} gravity={0.15} initialVelocityX={{ min: -10, max: 10 }} initialVelocityY={{ min: -15, max: 5 }} confettiSource={confettiSource} />
             )}
@@ -163,7 +164,7 @@ export default function BadgesPage() {
                                 {t(`badges:${league.code}_name`, { defaultValue: league.name })}
                             </h2>
                             <div className={styles.headerRight}>
-                                <span className={styles.badgeCounter}>🏆 {earnedCount} / {totalCount}</span>
+                                <span className={styles.badgeCounter}><RiTrophyFill aria-hidden="true" /> {earnedCount} / {totalCount}</span>
                                 <div className={classNames({ [styles.chipAnimate]: animatingLevel === league.rank, })}>
                                     <LevelStatusChip statusKey={statusKey} />
                                 </div>

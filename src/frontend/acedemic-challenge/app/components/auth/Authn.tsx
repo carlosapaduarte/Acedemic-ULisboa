@@ -9,6 +9,7 @@ import {
 import { Logger } from "tslog";
 import { service, UserInfo } from "~/service/service";
 import { markExplicitLogout } from "./returningVisit";
+import { CHALLENGE_TUTORIAL_KEYS } from "~/components/Tutorial/tutorialKeys";
 
 const logger = new Logger({ name: "Authn" });
 
@@ -16,6 +17,8 @@ type ContextType = {
     isLoggedIn: boolean | undefined;
     user: UserInfo | null;
     refreshUser: () => void;
+    resetChallengeTutorialProgress: () => void;
+    tutorialResetVersion: number;
     logIn: () => void;
     logOut: () => void;
 };
@@ -24,6 +27,8 @@ const LoggedInContext = createContext<ContextType>({
     isLoggedIn: false,
     user: null,
     refreshUser: () => {},
+    resetChallengeTutorialProgress: () => {},
+    tutorialResetVersion: 0,
     logIn: () => {},
     logOut: () => {},
 });
@@ -33,6 +38,7 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
         undefined,
     );
     const [user, setUser] = useState<UserInfo | null>(null);
+    const [tutorialResetVersion, setTutorialResetVersion] = useState(0);
 
     const fetchUserData = useCallback(async () => {
         try {
@@ -112,6 +118,16 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
                 isLoggedIn,
                 user,
                 refreshUser: fetchUserData,
+                resetChallengeTutorialProgress: () => {
+                    setUser((current) => current && ({
+                        ...current,
+                        tutorial_progress: (current.tutorial_progress || []).filter(
+                            (key) => !CHALLENGE_TUTORIAL_KEYS.some((tutorialKey) => tutorialKey === key),
+                        ),
+                    }));
+                    setTutorialResetVersion((version) => version + 1);
+                },
+                tutorialResetVersion,
                 logIn,
                 logOut,
             }}

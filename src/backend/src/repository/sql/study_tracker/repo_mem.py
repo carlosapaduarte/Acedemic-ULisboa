@@ -51,11 +51,11 @@ class StudyTrackerMemRepo(StudyTrackerRepo):
     def update_file_content(self, user_id: int, archive_name: str, filename: str, new_content: str):
         pass
     
-    def get_curricular_units(self, user_id: int) -> list[CurricularUnit]:
+    def get_curricular_units(self, user_id: int, semester: int | None = None, academic_year: str | None = None) -> list[CurricularUnit]:
         pass
     
-    def create_curricular_unit(self, user_id: int, name: str):
+    def create_curricular_unit(self, user_id: int, name: str, ects: float, min_grade: float, semester: int, academic_year: str):
         pass
     
-    def create_grade(self, user_id: int, curricular_unit: str, grade: Grade):
+    def create_grade(self, user_id: int, curricular_unit: int, grade: Grade):
         pass

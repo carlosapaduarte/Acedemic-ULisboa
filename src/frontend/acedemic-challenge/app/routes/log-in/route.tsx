@@ -10,6 +10,7 @@ import { useAppBar } from "~/components/AppBar/AppBarProvider";
 import { useIsLoggedIn } from "~/components/auth/Authn";
 import { Button } from "react-aria-components";
 import { useTranslation } from "react-i18next";
+import { FaTrophy } from "react-icons/fa6";
 import { markAuthenticationSucceeded, markVisitAuthenticated, returningVisitAction } from "~/components/auth/returningVisit";
 
 type Views =
@@ -72,7 +73,7 @@ function CurrentView() {
             return (
                 <div className={styles.authContainer}>
                     <div className={styles.authCard}>
-                        <div className={styles.trophyIcon}>🏆</div>
+                        <div className={styles.trophyIcon}><FaTrophy aria-hidden="true" /></div>
                         
                         <h2 className={styles.title}>{t("login:challenge_title", "ACEdemic Challenge")}</h2>
                         <p className={styles.subtitle}>

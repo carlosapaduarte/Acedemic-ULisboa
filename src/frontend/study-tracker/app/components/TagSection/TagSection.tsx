@@ -12,7 +12,6 @@ interface Props {
   onEditTags: () => void;
   onAddTag: () => void;
   refreshTags: (newTag?: Tag) => void;
-  tasksLayout?: boolean;
 }
 
 const TagSectionContent = ({
@@ -21,7 +20,6 @@ const TagSectionContent = ({
   availableTags,
   onEditTags,
   onAddTag,
-  tasksLayout,
 }: Props) => {
   const { t, i18n } = useTranslation(["tagsection", "task"]);
 
@@ -91,11 +89,7 @@ const TagSectionContent = ({
 
   return (
     <div className={getStyle("tagsSectionContainer")}>
-      <div
-        className={`${getStyle("tagsHeader")} ${
-          tasksLayout ? styles.tasksTagsHeader : ""
-        }`}
-      >
+      <div className={getStyle("tagsHeader")}>
         <h3 className={getStyle("formSectionTitle")}>{t("tags_title")}</h3>
         <button
           type="button"

@@ -21,7 +21,7 @@
 .challengeBox {
     width: 100%;
 
-    background-color: var(--color-2);
+    background-color: transparent;
 
     --edge-size: .5rem;
     clip-path: polygon(var(--edge-size) 0,
@@ -55,7 +55,6 @@
     }
 
     &.locked {
-        background-color: var(--color-3);
         color: white;
     }
 }

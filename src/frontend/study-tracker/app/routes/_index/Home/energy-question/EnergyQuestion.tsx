@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "react-aria-components";
 import { useTranslation } from "react-i18next";
+import { FaCheck } from "react-icons/fa6";
 import { service, TimeOfDay } from "~/service/service";
 import {
   getEnergyIconByEnergyLevel,
@@ -108,7 +109,7 @@ export function HowMuchEnergyQuestionPage({
 
       {showSavedLevelMessage && (
         <div className={styles.savedLevelMessage}>
-          ✔️{t("statistics:saved_level_successfully")}
+          <FaCheck aria-hidden="true" /> {t("statistics:saved_level_successfully")}
         </div>
       )}
       <div className={styles.buttonsContainer}>

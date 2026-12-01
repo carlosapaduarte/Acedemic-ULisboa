@@ -23,7 +23,6 @@
   "no_tags": "No tags...",
   "priority_label": "Priority",
   "priority_optional": "Priority (optional)",
-  "priority_clear_hint": "Select the priority again to clear it.",
   "priority_none": "No priority",
   "priority_option_high": "High",
   "priority_option_low": "Low",

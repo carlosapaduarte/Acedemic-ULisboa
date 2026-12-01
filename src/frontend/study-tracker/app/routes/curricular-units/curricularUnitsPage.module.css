@@ -78,6 +78,61 @@
   color: var(--color-3);
   opacity: 0.8;
 }
+
+.periodForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.periodForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.periodPanel {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 2px solid var(--color-3);
+  border-radius: 12px;
+  color: var(--color-3);
+}
+
+.periodFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.periodFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.periodHint {
+  width: 100%;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+  color: var(--color-3);
+}
+
+.assignmentForm {
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-3);
+}
+
+.confirmButton:disabled,
+.btnSaveUc:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 /* ------------------------------------- */
 
 .headerAction {
@@ -308,6 +363,12 @@
   margin-bottom: 1rem;
 }
 
+.simulationText svg {
+  display: inline-block;
+  vertical-align: -0.125em;
+  margin-right: 0.35em;
+}
+
 .gradeList {
   display: flex;
   flex-direction: column;
@@ -427,7 +488,24 @@
   background-color: rgba(255, 255, 255, 0.2);
   padding: 1.5rem;
   border-radius: 12px;
-  margin-top: 1rem;
+}
+
+.gradeError {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: #70140e;
+  background-color: #fff4f1;
+  border: 1px solid #70140e;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 1rem 0 0.625rem;
+}
+
+.gradeError svg {
+  flex: 0 0 auto;
 }
 
 .subTitle {

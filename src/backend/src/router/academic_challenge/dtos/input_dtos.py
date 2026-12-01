@@ -25,6 +25,9 @@ class ChallengeCompletedDto(BaseModel):
     challengeId: int
     user_answer: Optional[str] = None
 
+class ChallengeReflectionDto(BaseModel):
+    user_answer: Optional[str] = Field(max_length=300)
+
 # DOCUMENTAÇÃO: Classe para receber o novo nível vindo das definições
 class UpdateChallengeLevelDto(BaseModel):
     level: int = Field(ge=1, le=3)

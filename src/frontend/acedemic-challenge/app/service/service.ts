@@ -182,6 +182,7 @@ export type UserInfo = {
     avatarFilename: string;
     batches: Batch[];
     displayName: string | null;
+    institutional_email: string | null;
     currentChallengeLevel: number | null; //1, 2, 3 or null if no level selected
     tutorial_progress?: string[];
 };
@@ -288,6 +289,17 @@ async function markChallengeAsCompleted(
     return response.json();
 }
 
+async function updateChallengeReflection(
+    batchId: number, batchDayId: number, challengeId: number, userAnswer: string | null,
+) {
+    const response = await doFetch({
+        path: `academic-challenge/users/me/batches/${batchId}/${batchDayId}/challenges/${challengeId}/reflection`,
+        method: "PUT",
+        body: toJsonBody({ user_answer: userAnswer }),
+    });
+    if (!response.ok) throw new Error("Failed to update reflection");
+}
+
 async function fetchGamificationProfile() {
     const request = {
         path: `gamification/profile/me?app_scope=academic_challenge`,
@@ -337,6 +349,7 @@ export const service = {
     fetchUserInfo: fetchUserInfoFromApi,
     editDayNote,
     markChallengeAsCompleted,
+    updateChallengeReflection,
     fetchBadgeHistory,
     fetchGamificationProfile,
     markTutorialAsSeen,

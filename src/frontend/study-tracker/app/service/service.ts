@@ -1,5 +1,5 @@
 import { doFetch, toJsonBody } from "./fetch";
-import { NotAuthorizedError } from "~/service/error";
+import { BackendError, NotAuthorizedError } from "~/service/error";
 import { CreateTaskInputDto, SlotToWorkDto } from "~/service/output_dtos";
 import { utils } from "~/utils";
 
@@ -799,12 +799,15 @@ async function deleteFile(file_id: number): Promise<void> {
 export type Grade = {
   id: number;
   name: string;
-  value: number;
+  value: number | null;
   weight: number;
+  is_locked: boolean;
 };
 
 export type CurricularUnit = {
   id: number;
+  semester: number | null;
+  academic_year: string | null;
   name: string;
   ects?: number;
   min_grade?: number;
@@ -812,9 +815,10 @@ export type CurricularUnit = {
   grades: Grade[];
 };
 
-async function getCurricularUnits(): Promise<CurricularUnit[]> {
+async function getCurricularUnits(period?: DefinedAcademicPeriod): Promise<CurricularUnit[]> {
+  const query = period ? `?${new URLSearchParams({ semester: String(period.semester), academic_year: period.academic_year })}` : "";
   const request = {
-    path: `study-tracker/users/me/curricular-units`,
+    path: `study-tracker/users/me/curricular-units${query}`,
     method: "GET",
   };
   const response: Response = await doFetch(request);
@@ -825,10 +829,10 @@ async function getCurricularUnits(): Promise<CurricularUnit[]> {
     return Promise.reject(new Error("Curricular Units could not be obtained!"));
 }
 
-async function getCurricularUnit(name: string): Promise<CurricularUnit> {
+async function getCurricularUnit(id: number): Promise<CurricularUnit> {
   const curricularUnitList = await getCurricularUnits();
   const curricularUnit = curricularUnitList.find(
-    (cu: CurricularUnit) => cu.name == name,
+    (cu: CurricularUnit) => cu.id === id,
   );
 
   if (curricularUnit == undefined)
@@ -838,23 +842,23 @@ async function getCurricularUnit(name: string): Promise<CurricularUnit> {
 
 async function createCurricularUnit(
   name: string,
-  ects: number = 6,
-  min_grade: number = 9.5,
+  ects: number,
+  min_grade: number,
+  period: DefinedAcademicPeriod,
 ) {
   const request = {
     path: `study-tracker/users/me/curricular-units`,
     method: "POST",
-    body: toJsonBody({ name, ects, min_grade }),
+    body: toJsonBody({ name, ects, min_grade, ...period }),
   };
   const response: Response = await doFetch(request);
   if (!response.ok)
-    return Promise.reject(new Error("Curricular Unit could not be created!"));
+    throw new BackendError("Curricular Unit could not be created!", response.status);
 }
 
-async function deleteCurricularUnit(name: string) {
-  const safeName = encodeURIComponent(name || "undefined");
+async function deleteCurricularUnit(id: number) {
   const request = {
-    path: `study-tracker/users/me/curricular-units/${safeName}`,
+    path: `study-tracker/users/me/curricular-units/${id}`,
     method: "DELETE",
   };
   const response: Response = await doFetch(request);
@@ -863,41 +867,40 @@ async function deleteCurricularUnit(name: string) {
 }
 
 async function updateCurricularUnit(
-  oldName: string,
+  id: number,
   newName: string,
   ects: number,
   minGrade: number,
   targetGrade: number | null,
+  period: AcademicPeriod,
 ) {
-  const safeOldName = encodeURIComponent(oldName || "undefined");
-
   const request = {
-    path: `study-tracker/users/me/curricular-units/${safeOldName}`,
+    path: `study-tracker/users/me/curricular-units/${id}`,
     method: "PUT",
     body: toJsonBody({
       name: newName,
       ects: ects,
       min_grade: minGrade,
       target_grade: targetGrade,
+      semester: period.semester,
+      academic_year: period.academic_year,
     }),
   };
 
   const response: Response = await doFetch(request);
   if (!response.ok) {
-    return Promise.reject(new Error("Curricular Unit could not be updated!"));
+    throw new BackendError("Curricular Unit could not be updated!", response.status);
   }
 }
 
 async function createGrade(
-  curricularUnit: string,
+  curricularUnit: number,
   name: string,
-  value: number,
+  value: number | null,
   weight: number,
 ) {
   const request = {
-    path: `study-tracker/users/me/curricular-units/${encodeURIComponent(
-      curricularUnit,
-    )}/grades`,
+    path: `study-tracker/users/me/curricular-units/${curricularUnit}/grades`,
     method: "POST",
     body: toJsonBody({ name, value, weight }),
   };
@@ -907,14 +910,12 @@ async function createGrade(
 }
 
 async function updateGradeValue(
-  curricularUnitName: string,
+  curricularUnitId: number,
   gradeId: number,
-  newValue: number,
+  newValue: number | null,
 ) {
   const request = {
-    path: `study-tracker/users/me/curricular-units/${encodeURIComponent(
-      curricularUnitName,
-    )}/grades/${gradeId}`,
+    path: `study-tracker/users/me/curricular-units/${curricularUnitId}/grades/${gradeId}`,
     method: "PUT",
     body: toJsonBody({ value: newValue }),
   };
@@ -923,9 +924,32 @@ async function updateGradeValue(
     return Promise.reject(new Error("Grade value could not be updated!"));
 }
 
-async function deleteGrade(curricularUnitName: string, gradeId: number) {
+async function updateGradeLock(curricularUnitId: number, gradeId: number, isLocked: boolean) {
+  const response = await doFetch({
+    path: `study-tracker/users/me/curricular-units/${curricularUnitId}/grades/${gradeId}/lock`,
+    method: "PUT",
+    body: toJsonBody({ is_locked: isLocked }),
+  });
+  if (!response.ok) throw new Error("Grade lock could not be updated!");
+}
+
+export type AcademicPeriod = { semester: number | null; academic_year: string | null };
+export type DefinedAcademicPeriod = { semester: number; academic_year: string };
+
+async function getAcademicPeriod(): Promise<AcademicPeriod> {
+  const response = await doFetch({ path: "study-tracker/users/me/academic-period", method: "GET" });
+  if (!response.ok) throw new Error("Academic period could not be obtained!");
+  return response.json();
+}
+
+async function updateAcademicPeriod(period: AcademicPeriod): Promise<void> {
+  const response = await doFetch({ path: "study-tracker/users/me/academic-period", method: "PUT", body: toJsonBody(period) });
+  if (!response.ok) throw new Error("Academic period could not be saved!");
+}
+
+async function deleteGrade(curricularUnitId: number, gradeId: number) {
   const request = {
-    path: `study-tracker/users/me/curricular-units/${curricularUnitName}/grades/${gradeId}`,
+    path: `study-tracker/users/me/curricular-units/${curricularUnitId}/grades/${gradeId}`,
     method: "DELETE",
   };
   const response: Response = await doFetch(request);
@@ -1264,6 +1288,9 @@ export const service = {
   createGrade,
   deleteGrade,
   updateGradeValue,
+  updateGradeLock,
+  getAcademicPeriod,
+  updateAcademicPeriod,
   createDailyEnergyStat,
   submitDailyTags,
   getDailyTags,
