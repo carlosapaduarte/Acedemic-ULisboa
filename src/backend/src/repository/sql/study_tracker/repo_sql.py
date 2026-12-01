@@ -3,7 +3,7 @@ import json
 from typing import Optional
 from sqlmodel import Session, select, or_
 from domain.study_tracker import Archive, File, MoodLog, CurricularUnit, DailyEnergyStatus, Event, Grade, Priority, Task, UnavailableScheduleBlock, WeekAndYear, WeekTimeStudy, SlotToWork, DateInterval
-from exception import NotFoundException
+from exception import AlreadyExistsException, InvalidInputException, NotFoundException
 from repository.sql.commons.repo_sql import CommonsSqlRepo
 from repository.sql.models import database
 from repository.sql.models.models import STMoodLogModel, DailyTagModel, STArchiveModel, STCurricularUnitModel, STFileModel, STGradeModel, STScheduleBlockNotAvailableModel, STEventModel, STEventTagModel, STTaskModel, STTaskTagModel, STWeekDayPlanningModel, TagModel, UserModel, UserTagLink, WeekStudyTimeModel
@@ -836,7 +836,7 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                 STCurricularUnitModel.name == name
             )
             if session.exec(statement).first():
-                raise ValueError("UC already exists")
+                raise AlreadyExistsException()
                 
             user_model.st_curricular_units.append(STCurricularUnitModel(
                 user_id=user_id,
@@ -878,7 +878,7 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                             )
                         ).first()
                         if conflicting_uc:
-                            raise ValueError("UC already exists")
+                            raise AlreadyExistsException()
 
                         # The name is part of the UC primary key and the grade FK.
                         # Insert the new key first, move grades, then remove the old
@@ -943,6 +943,8 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                         session.add(uc)
 
                     session.commit()
+                else:
+                    raise NotFoundException(old_name)
             except Exception as e:
                 print("\n\n❌ ERRO GRAVE AO ATUALIZAR A UC:", str(e), "\n\n")
                 session.rollback()
@@ -952,9 +954,14 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
         with Session(engine) as session:
             statement = select(STCurricularUnitModel)\
                 .where(STCurricularUnitModel.user_id == user_id)\
-                .where(STCurricularUnitModel.name == curricular_unit_name)
+                .where(STCurricularUnitModel.name == curricular_unit_name)\
+                .with_for_update()
             result = session.exec(statement)
-            curricular_unit_model: STCurricularUnitModel = result.one()
+            curricular_unit_model = result.first()
+            if not curricular_unit_model:
+                raise NotFoundException(curricular_unit_name)
+            if sum(item.weight for item in curricular_unit_model.grades) + grade.weight > 100 + 1e-9:
+                raise InvalidInputException("Total grade weight exceeds 100%")
             
             curricular_unit_model.grades.append(STGradeModel(
                 id=random.randint(1, 999999999), 
@@ -967,32 +974,66 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
             session.add(curricular_unit_model)
             session.commit()
 
-    def update_grade_value(self, user_id: int, grade_id: int, new_value: float):
+    def update_grade_value(self, user_id: int, curricular_unit_name: str, grade_id: int, new_value: float | None):
         with Session(engine) as session:
             statement = select(STGradeModel).where(
                 STGradeModel.id == grade_id,
-                STGradeModel.user_id == user_id
-            )
+                STGradeModel.user_id == user_id,
+                STGradeModel.curricular_unit_name == curricular_unit_name
+            ).with_for_update()
             grade_model = session.exec(statement).first()
             if not grade_model:
                 raise NotFoundException(f"Grade with id {grade_id} not found")
             
+            if grade_model.is_locked:
+                raise InvalidInputException("Unlock the grade before editing it")
             grade_model.value = new_value
             session.add(grade_model)
+            session.commit()
+
+    def update_grade_lock(self, user_id: int, curricular_unit_name: str, grade_id: int, is_locked: bool):
+        with Session(engine) as session:
+            grade = session.exec(select(STGradeModel).where(
+                STGradeModel.id == grade_id,
+                STGradeModel.user_id == user_id,
+                STGradeModel.curricular_unit_name == curricular_unit_name,
+            ).with_for_update()).first()
+            if not grade:
+                raise NotFoundException(grade_id)
+            if is_locked and grade.value is None:
+                raise InvalidInputException("An empty grade cannot be locked")
+            grade.is_locked = is_locked
+            session.add(grade)
+            session.commit()
+
+    def get_academic_period(self, user_id: int):
+        with Session(engine) as session:
+            user = CommonsSqlRepo.get_user_or_raise(session, user_id)
+            return {"semester": user.academic_semester, "academic_year": user.academic_year}
+
+    def update_academic_period(self, user_id: int, semester: int | None, academic_year: str | None):
+        with Session(engine) as session:
+            user = CommonsSqlRepo.get_user_or_raise(session, user_id)
+            user.academic_semester = semester
+            user.academic_year = academic_year
+            session.add(user)
             session.commit()
 
     def delete_grade(self, user_id: int, curricular_unit_name: str, grade_id: int):
         with Session(engine) as session:
             statement = select(STGradeModel).where(
                 STGradeModel.id == grade_id,
-                STGradeModel.user_id == user_id
-            )
+                STGradeModel.user_id == user_id,
+                STGradeModel.curricular_unit_name == curricular_unit_name
+            ).with_for_update()
             
             result = session.exec(statement)
             grade_model_to_delete = result.first()
             
             if not grade_model_to_delete:
                 raise NotFoundException(f"Grade with id {grade_id} not found for user {user_id}")
+            if grade_model_to_delete.is_locked:
+                raise InvalidInputException("Unlock the grade before deleting it")
             
             session.delete(grade_model_to_delete)
             session.commit()

@@ -2,12 +2,12 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
-import { CurricularUnit, Grade, service } from "~/service/service";
+import { AcademicPeriod, CurricularUnit, Grade, service } from "~/service/service";
 import { RequireAuthn } from "~/components/auth/RequireAuthn";
 import styles from "./curricularUnitsPage.module.css";
 import { CreateGrade } from "./CreateGrade";
 import { useGradeEditor } from "./useGradeEditor";
-import { gradePoints } from "./gradeCalculations";
+import { calculateAverage, calculateGradeState, GradePreviews } from "./gradeCalculations";
 import {
   FaPlus,
   FaLock,
@@ -38,24 +38,27 @@ function CreateCurricularUnitForm({
   const [ects, setEcts] = useState("6");
   const [minGrade, setMinGrade] = useState("9.5");
   const [error, setError] = useState<string>();
+  const setGlobalError = useSetGlobalError();
 
   function handleSubmit() {
-    if (!name || !ects) return;
     const numEcts = parseFloat(ects);
     const numMinGrade = parseFloat(minGrade);
-    if (isNaN(numEcts) || numEcts <= 0 || isNaN(numMinGrade)) return;
+    if (!name.trim() || !Number.isFinite(numEcts) || numEcts <= 0 || !Number.isFinite(numMinGrade) || numMinGrade < 0 || numMinGrade > 20) {
+      setError(t("curricular_units:invalid_uc"));
+      return;
+    }
 
     service
-      .createCurricularUnit(name, numEcts, numMinGrade)
+      .createCurricularUnit(name.trim(), numEcts, numMinGrade)
       .then(() =>
         service
           .createTag({
-            name_pt: name,
-            name_en: name,
+            name_pt: name.trim(),
+            name_en: name.trim(),
             color: "#5DADE2",
             is_uc: true,
-          } as any)
-          .catch(() => {}),
+          })
+          .catch(() => setGlobalError(new Error(t("curricular_units:tag_create_error")))),
       )
       .then(() => {
         setError(undefined);
@@ -64,10 +67,7 @@ function CreateCurricularUnitForm({
       })
       .catch((err) => {
         setError(
-          t(
-            "curricular_units:error_duplicate_uc",
-            "Erro ao criar UC. Verifique se o nome já existe.",
-          ),
+          t("curricular_units:uc_save_error"),
         );
         console.error(err);
       });
@@ -156,8 +156,6 @@ function GradeRow({
   g,
   cuName,
   index,
-  isLocked,
-  onToggleLock,
   onDelete,
   onUpdate,
   onSimulate,
@@ -165,18 +163,17 @@ function GradeRow({
   g: Grade;
   cuName: string;
   index: number;
-  isLocked: boolean;
-  onToggleLock: (id: number) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: number) => Promise<void>;
   onUpdate: () => void;
-  onSimulate: (val: number) => void;
+  onSimulate: (val: number | null) => void;
 }) {
   const { t } = useTranslation(["curricular_units"]);
   const compName =
     g.name || `${t("curricular_units:default_evaluation_name")} ${index + 1}`;
 
   const setError = useSetGlobalError();
-  const { localValue, changeValue } = useGradeEditor(
+  const [locking, setLocking] = useState(false);
+  const { localValue, changeValue, flush } = useGradeEditor(
     g.value,
     value => service.updateGradeValue(cuName, g.id, value),
     onSimulate,
@@ -184,8 +181,33 @@ function GradeRow({
     () => setError(new Error(t("curricular_units:grade_save_error"))),
   );
 
+  async function toggleLock() {
+    setLocking(true);
+    try {
+      if (!g.is_locked) await flush();
+      await service.updateGradeLock(cuName, g.id, !g.is_locked);
+      onUpdate();
+    } catch (error) {
+      setError(new Error(t("curricular_units:grade_lock_error")));
+    } finally {
+      setLocking(false);
+    }
+  }
+
+  async function deleteGrade() {
+    setLocking(true);
+    try {
+      await flush();
+      await onDelete(g.id);
+    } catch (error) {
+      setError(error instanceof Error ? error : new Error(String(error)));
+    } finally {
+      setLocking(false);
+    }
+  }
+
   return (
-    <div className={`${styles.gradeItem} ${isLocked ? styles.gradeItemLocked : styles.gradeItemUnlocked}`}>
+    <div className={`${styles.gradeItem} ${g.is_locked ? styles.gradeItemLocked : styles.gradeItemUnlocked}`}>
       <div className={styles.gradeInfoWrapper}>
         <span className={styles.gradeName}>
           {compName} <span className={styles.gradeWeight}>({g.weight}%)</span>
@@ -194,31 +216,37 @@ function GradeRow({
         <div className={styles.gradeInputWrapper}>
           <input
             type="number"
-            disabled={isLocked}
+            disabled={g.is_locked || locking}
             value={localValue}
-            placeholder="0.0"
+            placeholder={t("curricular_units:grade_unset")}
             min="0"
             max="20"
             step="0.1"
             onChange={event => changeValue(event.target.value)}
+            onBlur={() => { void flush().catch(() => {}); }}
             className={styles.gradeInput}
           />
           <span className={styles.gradeValLabel}>
             val.
           </span>
+          <span>{t(g.is_locked ? "curricular_units:grade_final" : "curricular_units:grade_simulation")}</span>
         </div>
       </div>
 
       <div className={styles.gradeActionsWrapper}>
         <button
-          onClick={() => onToggleLock(g.id)}
-          className={`${styles.btnLock} ${!isLocked && styles.btnLockUnlocked}`}
+          onClick={toggleLock}
+          disabled={locking || (!g.is_locked && localValue === "")}
+          aria-label={t(g.is_locked ? "curricular_units:btn_unlock" : "curricular_units:btn_lock")}
+          title={t(g.is_locked ? "curricular_units:btn_unlock" : "curricular_units:btn_lock")}
+          className={`${styles.btnLock} ${!g.is_locked && styles.btnLockUnlocked}`}
         >
-          {isLocked ? <FaLock /> : <FaUnlock />}
+          {g.is_locked ? <FaLock /> : <FaUnlock />}
         </button>
         <button
-          onClick={() => onDelete(g.id)}
-          disabled={isLocked}
+          onClick={deleteGrade}
+          disabled={g.is_locked || locking}
+          aria-label={t("curricular_units:btn_delete")}
           className={styles.btnDelGrade}
         >
           <FaTrash />
@@ -239,12 +267,12 @@ function CurricularUnitCard({
 }: {
   cu: CurricularUnit;
   onRefresh: () => void;
-  simulatedValues: Record<number, number>;
-  onSimulate: (id: number, value: number) => void;
+  simulatedValues: GradePreviews;
+  onSimulate: (id: number, value: number | null) => void;
 }) {
   const { t } = useTranslation(["curricular_units", "common"]);
   const { confirmAction } = useAppFeedback();
-  const [lockedGrades, setLockedGrades] = useState<number[]>([]);
+  const setGlobalError = useSetGlobalError();
   const [isScenariosOpen, setIsScenariosOpen] = useState(true);
 
   const [isEditingUC, setIsEditingUC] = useState(false);
@@ -255,20 +283,22 @@ function CurricularUnitCard({
   );
 
   const [localTarget, setLocalTarget] = useState(
-    cu.target_grade ? cu.target_grade.toString() : "",
+    cu.target_grade != null ? cu.target_grade.toString() : "",
   );
+  const targetRevision = useRef(0);
+  const targetQueue = useRef(Promise.resolve());
 
   useEffect(() => {
-    const originalTarget = cu.target_grade ? cu.target_grade.toString() : "";
+    const originalTarget = cu.target_grade != null ? cu.target_grade.toString() : "";
 
-    if (localTarget !== originalTarget) {
+    if (!isEditingUC && localTarget !== originalTarget) {
       const timeoutId = setTimeout(() => {
         handleSaveTarget();
       }, 800);
 
       return () => clearTimeout(timeoutId);
     }
-  }, [localTarget]);
+  }, [localTarget, isEditingUC]);
 
   const minGrade = cu.min_grade ?? 9.5;
   const targetGrade = parseFloat(localTarget);
@@ -283,38 +313,44 @@ function CurricularUnitCard({
 
   const handleSaveTarget = async () => {
     const tGrade = localTarget === "" ? null : parseFloat(localTarget);
-    if (localTarget !== "" && isNaN(tGrade as number)) return;
-
-    try {
-      await service.updateCurricularUnit(
-        cu.name,
-        cu.name,
-        cu.ects ?? 6,
-        minGrade,
-        tGrade,
-      );
-      onRefresh();
-    } catch (e) {
-      console.error(e);
+    if (tGrade !== null && (!Number.isFinite(tGrade) || tGrade < 0 || tGrade > 20)) {
+      setGlobalError(new Error(t("curricular_units:invalid_uc")));
+      return;
     }
+    const revision = targetRevision.current;
+    targetQueue.current = targetQueue.current.then(async () => {
+      if (revision !== targetRevision.current) return;
+      try {
+        await service.updateCurricularUnit(cu.name, cu.name, cu.ects ?? 6, minGrade, tGrade);
+        if (revision === targetRevision.current) onRefresh();
+      } catch (e) {
+        setGlobalError(e instanceof Error ? e : new Error(String(e)));
+      }
+    });
+    await targetQueue.current;
   };
 
   const handleSaveEditUC = async () => {
-    if (!editName || !editEcts || !editMinGrade) return;
+    const ects = Number(editEcts);
+    const min = Number(editMinGrade);
+    if (!editName.trim() || !editEcts || !editMinGrade || !Number.isFinite(ects) || ects <= 0 || !Number.isFinite(min) || min < 0 || min > 20) {
+      setGlobalError(new Error(t("curricular_units:invalid_uc")));
+      return;
+    }
 
     try {
+      await targetQueue.current;
       await service.updateCurricularUnit(
         cu.name,
         editName,
-        parseFloat(editEcts),
-        parseFloat(editMinGrade),
-        cu.target_grade ?? null,
+        ects,
+        min,
+        localTarget === "" ? null : Number(localTarget),
       );
       setIsEditingUC(false);
       onRefresh();
     } catch (e) {
-      console.error(e);
-      setIsEditingUC(false);
+      setGlobalError(e instanceof Error ? e : new Error(String(e)));
     }
   };
 
@@ -331,86 +367,55 @@ function CurricularUnitCard({
         await service.deleteCurricularUnit(cu.name);
         onRefresh();
       } catch (e) {
-        console.error(e);
+        setGlobalError(e instanceof Error ? e : new Error(String(e)));
       }
     }
   };
 
   const displayEcts = cu.ects ?? 6;
-  const totalWeight = cu.grades.reduce((acc, g) => acc + g.weight, 0);
-  const remainingWeight = 100 - totalWeight;
-  const isTotalWeight100 = totalWeight >= 99.9;
-
-  const componentsAtZero = cu.grades.filter(
-    (g) => (simulatedValues[g.id] ?? g.value) === 0,
-  );
-  const canShowScenarios = isTotalWeight100 && componentsAtZero.length === 1;
-  const targetComponent = canShowScenarios ? componentsAtZero[0] : null;
-
-  const lockedPoints = gradePoints(cu.grades.filter(g => lockedGrades.includes(g.id)), simulatedValues);
-  const unlockedPoints = gradePoints(cu.grades.filter(g => !lockedGrades.includes(g.id)), simulatedValues);
-  const currentPoints = lockedPoints + unlockedPoints;
+  const gradeState = calculateGradeState(cu.grades, simulatedValues);
+  const totalWeight = gradeState.weight;
+  const isTotalWeight100 = gradeState.complete;
+  const canShowScenarios = isTotalWeight100 && gradeState.flexible.length === 1;
+  const targetComponent = canShowScenarios ? gradeState.flexible[0] : null;
+  const lockedPoints = gradeState.fixedPoints;
+  const currentPoints = gradeState.points;
+  const unlockedPoints = currentPoints - lockedPoints;
   const effectiveTarget = hasTarget ? targetGrade : minGrade;
 
-  const toggleLock = (id: number) =>
-    setLockedGrades((prev) =>
-      prev.includes(id) ? prev.filter((gId) => gId !== id) : [...prev, id],
-    );
-
-  function handleDeleteGrade(id: number) {
-    service.deleteGrade(cu.name, id).then(onRefresh).catch(console.error);
+  async function handleDeleteGrade(id: number) {
+    await service.deleteGrade(cu.name, id);
+    onRefresh();
   }
 
   let neededMessage = "";
 
-  if (hasTarget && targetGrade < minGrade) {
+  if (!isTotalWeight100) {
+    neededMessage = t("curricular_units:weight_incomplete", { weight: Math.max(0, 100 - totalWeight).toFixed(2) });
+  } else if (hasTarget && targetGrade < minGrade) {
     neededMessage = `💡 ${t(
       "curricular_units:insight_target_below_min",
       "A tua meta ({{target}}) é inferior à nota mínima ({{min}}). Foca-te em atingir a mínima!",
       { target: targetGrade, min: minGrade },
     )}`;
-  } else if (canShowScenarios && targetComponent && hasTarget) {
-    const neededRelative =
-      (targetGrade - currentPoints) / (targetComponent.weight / 100);
-    if (neededRelative > 20)
+  } else if (gradeState.maxPoints + 1e-9 < effectiveTarget) {
       neededMessage = `⚠️ ${t(
         "curricular_units:insight_impossible",
         "Com os pesos atuais, já não é possível atingir a tua meta.",
       )}`;
-    else if (neededRelative <= 0)
+  } else if (lockedPoints >= effectiveTarget) {
       neededMessage = `🎉 ${t(
         "curricular_units:insight_guaranteed",
         "A tua meta já está garantida!",
       )}`;
-    else
-      neededMessage = `🎯 ${t(
-        "curricular_units:insight_needed_single",
-        "Precisas de tirar {{needed}} para atingir a tua meta de {{target}}.",
-        { needed: neededRelative.toFixed(2), target: targetGrade },
-      )}`;
+  } else if (gradeState.flexibleWeight > 0) {
+    neededMessage = t("curricular_units:insight_needed_general", {
+      needed: ((effectiveTarget - lockedPoints) / (gradeState.flexibleWeight / 100)).toFixed(2),
+      weight: gradeState.flexibleWeight.toFixed(2),
+      target: effectiveTarget,
+    });
   } else {
-    if (currentPoints >= effectiveTarget) {
-      neededMessage = `🎉 ${t(
-        "curricular_units:insight_achieved",
-        "Atingiste a tua meta de {{target}}!",
-        { target: effectiveTarget },
-      )}`;
-    } else if (currentPoints + 20 * (remainingWeight / 100) < effectiveTarget) {
-      neededMessage = `⚠️ ${t(
-        "curricular_units:insight_impossible_generic",
-        "Atenção: Já não é possível atingir {{target}} com os pesos atuais.",
-        { target: effectiveTarget },
-      )}`;
-    } else {
-      neededMessage = t(
-        "curricular_units:insight_missing_absolute",
-        "Faltam {{missing}} valores absolutos para a meta de {{target}}.",
-        {
-          missing: (effectiveTarget - currentPoints).toFixed(2),
-          target: effectiveTarget,
-        },
-      );
-    }
+    neededMessage = t("curricular_units:insight_failed");
   }
 
   const possibleFinalGrades = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
@@ -419,7 +424,7 @@ function CurricularUnitCard({
       ? possibleFinalGrades
           .map((finalGrade) => {
             const needed =
-              (finalGrade - currentPoints) / (targetComponent.weight / 100);
+              (finalGrade - lockedPoints) / (targetComponent.weight / 100);
             return { finalGrade, needed };
           })
           .filter((s) => s.needed >= 0 && s.needed <= 20)
@@ -506,7 +511,7 @@ function CurricularUnitCard({
         <div className={styles.simulatorContainer}>
           <div className={styles.progressLabels}>
             <span>
-              {t("curricular_units:label_current")}{" "}
+              {t(!gradeState.filled ? "curricular_units:label_partial" : gradeState.provisional ? "curricular_units:label_projection" : "curricular_units:label_current")}{" "}
               <strong style={{ fontSize: "1.2rem" }}>
                 {currentPoints.toFixed(2)}
               </strong>{" "}
@@ -519,12 +524,13 @@ function CurricularUnitCard({
                 type="number"
                 placeholder="--"
                 value={localTarget}
+                disabled={isEditingUC}
                 onChange={(e) => {
                   let v = e.target.value;
                   if (v !== "" && parseFloat(v) > 20) v = "20";
+                  targetRevision.current += 1;
                   setLocalTarget(v);
                 }}
-                onBlur={handleSaveTarget}
                 min="0"
                 max="20"
                 step="0.1"
@@ -609,8 +615,6 @@ function CurricularUnitCard({
                 g={g}
                 cuName={cu.name}
                 index={index}
-                isLocked={lockedGrades.includes(g.id)}
-                onToggleLock={toggleLock}
                 onDelete={handleDeleteGrade}
                 onUpdate={onRefresh} // Adicionado: Refresh na BD
                 onSimulate={(val) => onSimulate(g.id, val)}
@@ -642,7 +646,11 @@ export default function CurricularUnitsPage() {
   const { t } = useTranslation(["curricular_units"]);
   const setGlobalError = useSetGlobalError();
   const [cuList, setCuList] = useState<CurricularUnit[]>([]);
-  const [simulatedValues, setSimulatedValues] = useState<Record<number, Record<number, number>>>({});
+  const [simulatedValues, setSimulatedValues] = useState<Record<string, GradePreviews>>({});
+  const [period, setPeriod] = useState<AcademicPeriod>({ semester: null, academic_year: null });
+  const [editingPeriod, setEditingPeriod] = useState(false);
+  const [semester, setSemester] = useState("1");
+  const [year, setYear] = useState("");
   const refreshVersion = useRef(0);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
 
@@ -652,15 +660,15 @@ export default function CurricularUnitsPage() {
       .getCurricularUnits()
       .then((list) => {
         if (version !== refreshVersion.current) return;
-        setCuList([...list.sort((a, b) => (b.id || 0) - (a.id || 0))]);
+        setCuList(list);
         setSimulatedValues(previous => {
-          const remaining: Record<number, Record<number, number>> = {};
+          const remaining: Record<string, GradePreviews> = {};
           for (const cu of list) {
             for (const grade of cu.grades) {
-              const preview = previous[cu.id]?.[grade.id];
+              const preview = previous[cu.name]?.[grade.id];
               if (preview !== undefined && preview !== grade.value) {
-                remaining[cu.id] ??= {};
-                remaining[cu.id][grade.id] = preview;
+                remaining[cu.name] ??= {};
+                remaining[cu.name][grade.id] = preview;
               }
             }
           }
@@ -672,33 +680,23 @@ export default function CurricularUnitsPage() {
 
   useEffect(() => {
     refresh();
+    service.getAcademicPeriod().then(setPeriod).catch(setGlobalError);
   }, []);
 
   const stats = useMemo(() => {
     let totalEcts = 0;
-    let weightedSum = 0;
-    let completedEcts = 0;
 
     cuList.forEach((cu) => {
       const ects = cu.ects ?? 6;
       totalEcts += ects;
-      const currentPoints = gradePoints(cu.grades, simulatedValues[cu.id]);
-      const totalWeight = cu.grades.reduce((acc, g) => acc + g.weight, 0);
-
-      if (totalWeight > 0) {
-        const predicted = (currentPoints / totalWeight) * 100;
-        if (!isNaN(predicted)) {
-          weightedSum += predicted * ects;
-          completedEcts += ects;
-        }
-      }
     });
+    const { average, provisional } = calculateAverage(cuList, simulatedValues);
 
     return {
-      globalAvg:
-        completedEcts > 0 ? (weightedSum / completedEcts).toFixed(1) : "--",
+      globalAvg: average === null ? "--" : average.toFixed(1),
       totalEcts,
       count: cuList.length,
+      provisional,
     };
   }, [cuList, simulatedValues]);
 
@@ -714,6 +712,7 @@ export default function CurricularUnitsPage() {
               <span className={styles.statValue}>{stats.globalAvg}</span>
               <span className={styles.statSub}>
                 {t("curricular_units:stat_avg_sub")}
+                {stats.provisional && ` · ${t("curricular_units:provisional")}`}
               </span>
             </div>
             <div className={styles.statCard}>
@@ -729,8 +728,38 @@ export default function CurricularUnitsPage() {
               <span className={styles.statLabel}>
                 {t("curricular_units:stat_semester_title")}
               </span>
-              <span className={styles.statValue}>2º</span>
-              <span className={styles.statSub}>2025/2026</span>
+              {editingPeriod ? (
+                <form className={styles.periodForm} onSubmit={async (event) => {
+                  event.preventDefault();
+                  try {
+                    const next = { semester: Number(semester), academic_year: year };
+                    await service.updateAcademicPeriod(next);
+                    setPeriod(next);
+                    setEditingPeriod(false);
+                  } catch (error) { setGlobalError(error instanceof Error ? error : new Error(String(error))); }
+                }}>
+                  <label>{t("curricular_units:semester")}
+                    <select className={styles.input} value={semester} onChange={event => setSemester(event.target.value)}>
+                      <option value="1">1</option><option value="2">2</option>
+                    </select>
+                  </label>
+                  <label>{t("curricular_units:academic_year")}
+                    <input className={styles.input} value={year} onChange={event => setYear(event.target.value)} placeholder="2025/2026" pattern="[0-9]{4}/[0-9]{4}" required />
+                  </label>
+                  <button className={styles.confirmButton} type="submit">{t("curricular_units:save_period")}</button>
+                  <button className={styles.cancelButton} type="button" onClick={() => setEditingPeriod(false)}>{t("curricular_units:btn_cancel")}</button>
+                </form>
+              ) : (
+                <>
+                  <span className={styles.statValue}>{period.semester ? `${period.semester}º` : "--"}</span>
+                  <span className={styles.statSub}>{period.academic_year ?? t("curricular_units:period_unset")}</span>
+                  <button className={styles.btnActionIcon} type="button" onClick={() => {
+                    setSemester(String(period.semester ?? 1));
+                    setYear(period.academic_year ?? "");
+                    setEditingPeriod(true);
+                  }}>{t("curricular_units:edit_period")}</button>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -777,10 +806,10 @@ export default function CurricularUnitsPage() {
                 <CurricularUnitCard
                   cu={cu}
                   onRefresh={refresh}
-                  simulatedValues={simulatedValues[cu.id] ?? {}}
+                  simulatedValues={simulatedValues[cu.name] ?? {}}
                   onSimulate={(id, value) => setSimulatedValues(previous => ({
                     ...previous,
-                    [cu.id]: { ...previous[cu.id], [id]: value },
+                    [cu.name]: { ...previous[cu.name], [id]: value },
                   }))}
                 />
               </div>

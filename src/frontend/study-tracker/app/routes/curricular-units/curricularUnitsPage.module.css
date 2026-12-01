@@ -78,6 +78,19 @@
   color: var(--color-3);
   opacity: 0.8;
 }
+
+.periodForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.periodForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
 /* ------------------------------------- */
 
 .headerAction {

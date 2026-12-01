@@ -284,14 +284,16 @@ class Archive():
 class Grade():
     id: int | None
     name: str
-    value: float
+    value: float | None
     weight: float
+    is_locked: bool
 
-    def __init__(self, id: int | None, name: str, value: float, weight: float) -> None:
+    def __init__(self, id: int | None, name: str, value: float | None, weight: float, is_locked: bool = False) -> None:
         self.id = id
         self.name = name
         self.value = value
         self.weight = weight
+        self.is_locked = is_locked
 
     @staticmethod
     def from_STGradeModel(grade_models: list[STGradeModel]) -> list['Grade']:
@@ -301,7 +303,8 @@ class Grade():
                 id=grade_model.id,
                 name=grade_model.name or "Avaliação",
                 value=grade_model.value,
-                weight=grade_model.weight
+                weight=grade_model.weight,
+                is_locked=grade_model.is_locked
             ))
         return grades
     

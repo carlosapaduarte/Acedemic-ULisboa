@@ -161,8 +161,9 @@ class ArchiveOutputDto(BaseModel):
 class GradeOutputDto(BaseModel):
     id: int
     name: str
-    value: float
+    value: float | None
     weight: float
+    is_locked: bool
     
     @staticmethod
     def from_grades(grades: list[Grade]) -> list['GradeOutputDto']:
@@ -173,7 +174,8 @@ class GradeOutputDto(BaseModel):
                 id=grade.id,
                 name=grade.name,
                 value=grade.value,
-                weight=grade.weight
+                weight=grade.weight,
+                is_locked=grade.is_locked
             ))
             
         return grade_output_dtos

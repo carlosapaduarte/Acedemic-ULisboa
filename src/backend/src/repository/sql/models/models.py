@@ -23,6 +23,8 @@ class UserModel(SQLModel, table=True):
     
     institutional_email: str | None = Field(default=None, nullable=True)
     display_name: str | None = Field(default=None, nullable=True)
+    academic_semester: int | None = Field(default=None, nullable=True)
+    academic_year: str | None = Field(default=None, nullable=True)
 
     avatar_filename: str | None
     share_progress: bool | None
@@ -370,8 +372,9 @@ class STGradeModel(SQLModel, table=True):
     
     id: Optional[int] = Field(default=None, primary_key=True)
     name: Optional[str] = Field(default="Avaliação") 
-    value: float
+    value: float | None = Field(default=None, nullable=True)
     weight: float
+    is_locked: bool = Field(default=False, nullable=False)
     user_id: int = Field(foreign_key="user.id")
     
     curricular_unit_name: str = Field()

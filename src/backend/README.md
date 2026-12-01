@@ -73,6 +73,17 @@ before running the updated backend. Older backend versions require a non-null
 priority: the downgrade fails if any tasks have no priority, rather than
 silently assigning one. Resolve those tasks explicitly before rolling back.
 
+### Curricular unit grade states
+
+Revision `c4d5e6f7a8b9` allows grades to be absent and persists their definitive
+status and the user's academic period. Apply the migration before deploying
+the updated applications. Existing non-zero grades become unlocked simulations.
+Existing zero values become absent because the old schema did not distinguish
+an unfilled grade from a real zero; students must re-enter any real zeros.
+Back up the database before upgrading. Downgrading converts absent grades to
+zero and discards lock and academic-period data, so it cannot recover the
+original distinction or preserve the new state.
+
 ### Shared user metrics
 
 Revision `a8c9d0e1f2b3` moves all eleven metric columns from `user_metrics`

@@ -799,12 +799,13 @@ async function deleteFile(file_id: number): Promise<void> {
 export type Grade = {
   id: number;
   name: string;
-  value: number;
+  value: number | null;
   weight: number;
+  is_locked: boolean;
 };
 
 export type CurricularUnit = {
-  id: number;
+  id: number | null;
   name: string;
   ects?: number;
   min_grade?: number;
@@ -891,7 +892,7 @@ async function updateCurricularUnit(
 async function createGrade(
   curricularUnit: string,
   name: string,
-  value: number,
+  value: number | null,
   weight: number,
 ) {
   const request = {
@@ -909,7 +910,7 @@ async function createGrade(
 async function updateGradeValue(
   curricularUnitName: string,
   gradeId: number,
-  newValue: number,
+  newValue: number | null,
 ) {
   const request = {
     path: `study-tracker/users/me/curricular-units/${encodeURIComponent(
@@ -923,9 +924,31 @@ async function updateGradeValue(
     return Promise.reject(new Error("Grade value could not be updated!"));
 }
 
+async function updateGradeLock(curricularUnitName: string, gradeId: number, isLocked: boolean) {
+  const response = await doFetch({
+    path: `study-tracker/users/me/curricular-units/${encodeURIComponent(curricularUnitName)}/grades/${gradeId}/lock`,
+    method: "PUT",
+    body: toJsonBody({ is_locked: isLocked }),
+  });
+  if (!response.ok) throw new Error("Grade lock could not be updated!");
+}
+
+export type AcademicPeriod = { semester: number | null; academic_year: string | null };
+
+async function getAcademicPeriod(): Promise<AcademicPeriod> {
+  const response = await doFetch({ path: "study-tracker/users/me/academic-period", method: "GET" });
+  if (!response.ok) throw new Error("Academic period could not be obtained!");
+  return response.json();
+}
+
+async function updateAcademicPeriod(period: AcademicPeriod): Promise<void> {
+  const response = await doFetch({ path: "study-tracker/users/me/academic-period", method: "PUT", body: toJsonBody(period) });
+  if (!response.ok) throw new Error("Academic period could not be saved!");
+}
+
 async function deleteGrade(curricularUnitName: string, gradeId: number) {
   const request = {
-    path: `study-tracker/users/me/curricular-units/${curricularUnitName}/grades/${gradeId}`,
+    path: `study-tracker/users/me/curricular-units/${encodeURIComponent(curricularUnitName)}/grades/${gradeId}`,
     method: "DELETE",
   };
   const response: Response = await doFetch(request);
@@ -1264,6 +1287,9 @@ export const service = {
   createGrade,
   deleteGrade,
   updateGradeValue,
+  updateGradeLock,
+  getAcademicPeriod,
+  updateAcademicPeriod,
   createDailyEnergyStat,
   submitDailyTags,
   getDailyTags,

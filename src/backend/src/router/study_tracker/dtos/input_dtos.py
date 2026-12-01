@@ -91,23 +91,51 @@ class UpdateFileInputDto(BaseModel):
     content: Optional[str] = None
 
 class CreateCurricularUnitInputDto(BaseModel):
-    name: str
-    ects: float = 6.0
-    min_grade: float = 9.5
+    name: str = PydanticField(min_length=1)
+    ects: float = PydanticField(default=6.0, gt=0, allow_inf_nan=False)
+    min_grade: float = PydanticField(default=9.5, ge=0, le=20, allow_inf_nan=False)
 
-class UpdateCurricularUnitInputDto(BaseModel):
-    name: str
-    ects: float
-    min_grade: float
-    target_grade: Optional[float] = None
+    @model_validator(mode="after")
+    def validate_name(self):
+        if not self.name.strip():
+            raise ValueError("Name must not be blank")
+        self.name = self.name.strip()
+        return self
+
+class UpdateCurricularUnitInputDto(CreateCurricularUnitInputDto):
+    target_grade: Optional[float] = PydanticField(default=None, ge=0, le=20, allow_inf_nan=False)
      
 class CreateGradeInputDto(BaseModel):
-    name: str
-    value: float
-    weight: float
+    name: str = PydanticField(min_length=1)
+    value: float | None = PydanticField(default=None, ge=0, le=20, allow_inf_nan=False)
+    weight: float = PydanticField(gt=0, le=100, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_name(self):
+        if not self.name.strip():
+            raise ValueError("Name must not be blank")
+        self.name = self.name.strip()
+        return self
 
 class UpdateGradeValueDto(BaseModel):
-    value: float
+    value: float | None = PydanticField(ge=0, le=20, allow_inf_nan=False)
+
+class UpdateGradeLockDto(BaseModel):
+    is_locked: bool
+
+class AcademicPeriodDto(BaseModel):
+    semester: int | None = PydanticField(ge=1, le=2)
+    academic_year: str | None = PydanticField(pattern=r"^\d{4}/\d{4}$")
+
+    @model_validator(mode="after")
+    def validate_period(self):
+        if (self.semester is None) != (self.academic_year is None):
+            raise ValueError("Semester and academic year must both be provided")
+        if self.academic_year:
+            first, second = map(int, self.academic_year.split("/"))
+            if second != first + 1:
+                raise ValueError("Academic year must contain consecutive years")
+        return self
 
 class CreateMoodLogInputDto(BaseModel):
     value: int          # Painel 1 (1-5)

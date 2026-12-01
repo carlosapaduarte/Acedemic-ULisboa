@@ -206,8 +206,17 @@ def update_curricular_unit(user_id: int, old_name: str, new_name: str, ects: flo
 def create_grade(user_id: int, curricular_unit: str, grade: Grade):
     return study_tracker_repo.create_grade(user_id, curricular_unit, grade)
 
-def update_grade_value(user_id: int, grade_id: int, new_value: float):
-    study_tracker_repo.update_grade_value(user_id, grade_id, new_value)
+def update_grade_value(user_id: int, curricular_unit_name: str, grade_id: int, new_value: float | None):
+    study_tracker_repo.update_grade_value(user_id, curricular_unit_name, grade_id, new_value)
+
+def update_grade_lock(user_id: int, curricular_unit_name: str, grade_id: int, is_locked: bool):
+    study_tracker_repo.update_grade_lock(user_id, curricular_unit_name, grade_id, is_locked)
+
+def get_academic_period(user_id: int):
+    return study_tracker_repo.get_academic_period(user_id)
+
+def update_academic_period(user_id: int, semester: int | None, academic_year: str | None):
+    study_tracker_repo.update_academic_period(user_id, semester, academic_year)
     
 def delete_grade(user_id: int, curricular_unit_name: str, grade_id: int):
     return study_tracker_repo.delete_grade(user_id, curricular_unit_name, grade_id)
