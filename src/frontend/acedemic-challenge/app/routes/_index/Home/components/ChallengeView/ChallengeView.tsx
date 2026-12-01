@@ -4,6 +4,8 @@ import { Batch, Badge, service } from "~/service/service";
 import Challenges from "~/routes/_index/Home/components/Challenges/Challenges";
 import styles from "./challengeView.module.css";
 import { ChallengesContext } from "~/hooks/useChallenges";
+import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
+import { useTranslation } from "react-i18next";
 
 function useChallengeViewHook() {
     const { currentBatch, currentDayIndex, batchDays } =
@@ -31,6 +33,8 @@ export function ChallengeView({
     const { userInfo, currentBatch, fetchUserInfo, showBadgeAnimation } =
         useContext(ChallengesContext);
     const { currentBatchDay } = useChallengeViewHook();
+    const { notify } = useAppFeedback();
+    const { t } = useTranslation(["dashboard"]);
 
     async function onMarkCompleteClickHandler(
         challenge: Challenge,
@@ -71,14 +75,17 @@ export function ChallengeView({
             }
         } catch (error) {
             console.error("Erro ao completar desafio:", error);
+            notify({ type: "error", message: t("dashboard:challenge_complete_error") });
         }
     }
 
     if (userInfo && currentBatchDay && currentBatch) {
         return (
-            <div className={styles.challengesContainerWrapper}>
+            <div className={`${styles.challengesContainerWrapper} tutorial-target-home-challenge`} data-tutorial-page="home">
                 <Challenges
                     currentBatchDay={currentBatchDay}
+                    batchId={currentBatch.id}
+                    onReflectionSaved={fetchUserInfo}
                     onMarkComplete={(
                         challenge: Challenge,
                         userAnswer: string | null,

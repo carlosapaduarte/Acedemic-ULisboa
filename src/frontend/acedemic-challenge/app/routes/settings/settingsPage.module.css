@@ -1,7 +1,7 @@
 .settingsPage {
   max-width: 800px;
   margin: 0 auto;
-  padding: 2rem 2rem 7rem;
+  padding: 2rem;
   color: var(--text-color-2);
   font-family: var(--font-family1), sans-serif;
 }
@@ -21,11 +21,34 @@
 }
 
 .sectionCard {
+  --edge-size: 0.5rem;
+  position: relative;
   padding: 1.5rem;
-  border: 1px solid var(--color-3);
-  border-radius: 8px;
-  background: #fff;
+  background: var(--color-3);
   color: var(--color-3);
+  clip-path: polygon(
+    var(--edge-size) 0, calc(100% - var(--edge-size)) 0,
+    100% var(--edge-size), 100% calc(100% - var(--edge-size)),
+    calc(100% - var(--edge-size)) 100%, var(--edge-size) 100%,
+    0 calc(100% - var(--edge-size)), 0 var(--edge-size)
+  );
+}
+
+.sectionCard::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: #fff;
+  clip-path: polygon(
+    var(--edge-size) 0, calc(100% - var(--edge-size)) 0,
+    100% var(--edge-size), 100% calc(100% - var(--edge-size)),
+    calc(100% - var(--edge-size)) 100%, var(--edge-size) 100%,
+    0 calc(100% - var(--edge-size)), 0 var(--edge-size)
+  );
+}
+
+.sectionCard > * {
+  position: relative;
 }
 
 .cardTitle {
@@ -196,26 +219,19 @@
 }
 
 .actionFooter {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 100;
   display: flex;
   justify-content: center;
-  padding: 20px;
-  pointer-events: none;
+  margin-top: 1.5rem;
 }
 
-.saveButton,
-.programButton {
+.saveButton {
+  composes: cutButton from "../../components/Button/button.module.css";
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   padding: 0.8rem 1.5rem;
   border: 0;
-  border-radius: 6px;
   background: var(--color-4);
   color: var(--color-3);
   font: 700 1rem var(--font-family2), sans-serif;
@@ -226,15 +242,9 @@
   width: 100%;
   max-width: 500px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  pointer-events: auto;
 }
 
-.programButton {
-  justify-self: start;
-}
-
-.saveButton:hover:not(:disabled),
-.programButton:hover:not(:disabled) {
+.saveButton:hover:not(:disabled) {
   background: var(--color-4-hover);
 }
 
@@ -261,7 +271,7 @@
 
 @media (max-width: 480px) {
   .settingsPage {
-    padding: 1rem 1rem 7rem;
+    padding: 1rem;
   }
 
   .sectionCard {
@@ -271,9 +281,5 @@
   .fieldGroup {
     grid-template-columns: 1fr;
     gap: 0.35rem;
-  }
-
-  .programButton {
-    width: 100%;
   }
 }

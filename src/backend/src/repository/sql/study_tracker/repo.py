@@ -121,19 +121,19 @@ class StudyTrackerRepo(ABC):
         pass
     
     @abstractmethod
-    def get_curricular_units(self, user_id: int) -> list[CurricularUnit]:
+    def get_curricular_units(self, user_id: int, semester: int | None = None, academic_year: str | None = None) -> list[CurricularUnit]:
         pass
     
     @abstractmethod
-    def create_curricular_unit(self, user_id: int, name: str):
+    def create_curricular_unit(self, user_id: int, name: str, ects: float, min_grade: float, semester: int, academic_year: str):
         pass
 
     @abstractmethod
-    def create_grade(self, user_id: int, curricular_unit: str, grade: Grade):
+    def create_grade(self, user_id: int, curricular_unit: int, grade: Grade):
         pass
 
     @abstractmethod
-    def delete_grade(self, user_id: int, curricular_unit_name: str, grade_id: int):
+    def delete_grade(self, user_id: int, curricular_unit_id: int, grade_id: int):
         pass
     
     @abstractmethod

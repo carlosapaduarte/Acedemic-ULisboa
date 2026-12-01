@@ -41,12 +41,12 @@
   "task_time_progress": "Fizeste {{tracked}} de {{planned}} planeadas",
   "pomodoro_no_task_warning": "(Caso não tenhas terminado nenhuma tarefa, não seleciones nenhuma e clica apenas em confirmar.)",
   "motivational_messages": [
-    "Tempo de pausa ☕",
-    "Mais uma sessão concluída ✨",
-    "Agora é tempo de descansar um pouco 🍃",
-    "Segue ao teu ritmo 🚀",
-    "Hora de recarregar baterias! 🔋",
-    "Uns minutos para ti ✨",
-    "Equilíbrio entre foco e descanso ⚖️"
+    "Tempo de pausa",
+    "Mais uma sessão concluída",
+    "Agora é tempo de descansar um pouco",
+    "Segue ao teu ritmo",
+    "Hora de recarregar baterias!",
+    "Uns minutos para ti",
+    "Equilíbrio entre foco e descanso"
   ]
 }

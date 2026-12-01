@@ -17,8 +17,8 @@ export function FocusStats({ weeklyStudyTime }: { weeklyStudyTime: WeekTimeStudy
   return (
     <div className={styles.statCardContainer}>
       <div className={styles.statTitle}>{t("statistics:pomodoro_performance")}</div>
-      <p>{t("statistics:focus_source_note")}</p>
-      {(stats?.legacyMinutes ?? 0) > 0 && <p>{t("statistics:legacy_focus_note", { minutes: stats?.legacyMinutes })}</p>}
+      <p className={styles.sourceNote}>{t("statistics:focus_source_note")}</p>
+      {(stats?.legacyMinutes ?? 0) > 0 && <p className={styles.sourceNote}>{t("statistics:legacy_focus_note", { minutes: stats?.legacyMinutes })}</p>}
 
       <div className={styles.focusMetricsLayout}>
         <div className={styles.chartWrapper} style={{ alignItems: "stretch" }}>

@@ -2,7 +2,23 @@ import React, { useEffect, useRef, useState } from "react";
 import Joyride from "react-joyride";
 import { ACTIONS, CallBackProps, EVENTS, STATUS, Step } from "react-joyride";
 import { useLocation } from "@remix-run/react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { IconContext } from "react-icons";
+import {
+  FaBolt,
+  FaCalendarDays,
+  FaChartColumn,
+  FaClock,
+  FaFolderOpen,
+  FaGraduationCap,
+  FaListCheck,
+  FaLock,
+  FaMagnifyingGlass,
+  FaPalette,
+  FaPenToSquare,
+  FaRocket,
+  FaStopwatch,
+} from "react-icons/fa6";
 import { service, UserInfo } from "~/service/service";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 import {
@@ -41,7 +57,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <h3>Bem-vindo ao Acedemic Tracker! 🎓</h3>
+            <h3>Bem-vindo ao Acedemic Tracker! <FaGraduationCap aria-hidden="true" /></h3>
             <p>
               Esta aplicação vai ajudar-te a organizar o teu estudo e a manter o
               foco.
@@ -128,7 +144,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div style={{ textAlign: "center" }}>
-            <strong>As tuas Estatísticas 📊</strong>
+            <strong>As tuas Estatísticas <FaChartColumn aria-hidden="true" /></strong>
             <p>
               Vamos fazer uma visita rápida para entenderes os teus resultados.
             </p>
@@ -145,26 +161,22 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-stats-energy",
         placement: "top" as const,
-        content:
-          "A tua Vitalidade ⚡: Vê como a tua energia flutua ao longo dos dias, baseado no teu Mood Tracker.",
+        content: <>A tua Vitalidade <FaBolt aria-hidden="true" />: Vê como a tua energia flutua ao longo dos dias, baseado no teu Mood Tracker.</>,
       },
       {
         target: ".tutorial-target-stats-tasks",
         placement: "top" as const,
-        content:
-          "O teu Trabalho ✅: Analisa rapidamente o volume de tarefas feitas em comparação com as que ainda faltam.",
+        content: <>O teu Trabalho <FaListCheck aria-hidden="true" />: Analisa rapidamente o volume de tarefas feitas em comparação com as que ainda faltam.</>,
       },
       {
         target: ".tutorial-target-stats-focus",
         placement: "top" as const,
-        content:
-          "Performance Pomodoro ⏱️: Descobre os teus padrões de foco, a tua média de tempo e as interrupções.",
+        content: <>Performance Pomodoro <FaStopwatch aria-hidden="true" />: Descobre os teus padrões de foco, a tua média de tempo e as interrupções.</>,
       },
       {
         target: ".tutorial-target-stats-drilldown",
         placement: "top" as const,
-        content:
-          "Análise Detalhada 🔍: Por fim, usa esta zona para explorares dados mais específicos do teu histórico. Tudo pronto!",
+        content: <>Análise Detalhada <FaMagnifyingGlass aria-hidden="true" />: Por fim, usa esta zona para explorares dados mais específicos do teu histórico. Tudo pronto!</>,
       },
     ],
 
@@ -174,7 +186,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div style={{ textAlign: "center", maxWidth: "500px" }}>
-            <strong>A técnica Pomodoro 🍅</strong>
+            <strong>A técnica Pomodoro <FaClock aria-hidden="true" /></strong>
             <p>
               Esta página foi desenhada para te ajudar a manter o foco! O método
               Pomodoro consiste em estudar intensamente por um período de tempo,
@@ -195,7 +207,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "right" as const,
         content: (
           <div style={{ textAlign: "left" }}>
-            <strong>A tua Agenda 📅</strong>
+            <strong>A tua Agenda <FaCalendarDays aria-hidden="true" /></strong>
             <p>
               Este painel é de visualização. Serve para teres a certeza que não
               inicias um bloco de estudo longo em cima de uma Aula ou Reunião
@@ -213,8 +225,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-pomodoro-start",
         placement: "bottom" as const,
-        content:
-          "Tudo pronto? Clica em Confirmar para o teu cronómetro começar a contar. Bom estudo! 🚀",
+        content: <>Tudo pronto? Clica em Confirmar para o teu cronómetro começar a contar. Bom estudo! <FaRocket aria-hidden="true" /></>,
       },
     ],
 
@@ -224,7 +235,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <strong>Apontamentos 📂</strong>
+            <strong>Apontamentos <FaFolderOpen aria-hidden="true" /></strong>
             <p>
               Organiza os teus materiais de estudo. Cada UC que criares terá a
               sua própria pasta automática aqui.
@@ -253,7 +264,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <strong>Gestão Académica 🎓</strong>
+            <strong>Gestão Académica <FaGraduationCap aria-hidden="true" /></strong>
             <p>
               Aqui podes gerir as tuas Unidades Curriculares, acompanhar as tuas
               notas e simular o que precisas para atingir a tua meta!
@@ -261,6 +272,13 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
           </div>
         ),
         disableBeacon: true,
+      },
+      {
+        target: ".tutorial-target-uc-period",
+        placement: "top" as const,
+        content: t("tutorial:uc_period"),
+        spotlightClicks: true,
+        disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-uc-empty-form",
@@ -290,11 +308,13 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         disableBeacon: true,
         content: (
           <div>
-            <strong>{t("tutorial:uc_sim_title")}</strong>
+            <strong>{t("tutorial:uc_sim_title")} <FaRocket aria-hidden="true" /></strong>
             <ul style={{ paddingLeft: "20px", marginTop: "10px" }}>
               <li>{t("tutorial:uc_sim_step1")}</li>
               <li>{t("tutorial:uc_sim_step2")}</li>
-              <li>{t("tutorial:uc_sim_step3")}</li>
+              <li>
+                <Trans i18nKey="tutorial:uc_sim_step3" components={{ lockIcon: <FaLock aria-hidden="true" /> }} />
+              </li>
             </ul>
           </div>
         ),
@@ -322,7 +342,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         target: ".rbc-calendar",
         content: (
           <div>
-            <strong>Calendário 📅</strong>
+            <strong>Calendário <FaCalendarDays aria-hidden="true" /></strong>
             <p>
               Para criares um evento, podes clicar no botão "Criar" ou arrastar
               diretamente na grelha.
@@ -337,7 +357,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center",
         content: (
           <div style={{ textAlign: "center", maxWidth: "800px" }}>
-            <strong>O Formulário: Datas e Detalhes 📝</strong>
+            <strong>O Formulário: Datas e Detalhes <FaPenToSquare aria-hidden="true" /></strong>
             <img
               src={image1}
               alt="Topo do Formulário"
@@ -351,7 +371,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center",
         content: (
           <div style={{ textAlign: "center", maxWidth: "800px" }}>
-            <strong>O Formulário: Personalização e Etiquetas 🎨</strong>
+            <strong>O Formulário: Personalização e Etiquetas <FaPalette aria-hidden="true" /></strong>
             <img
               src={image2}
               alt="Fundo do Formulário"
@@ -364,7 +384,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         target: ".tutorial-target-calendar-create",
         content: (
           <div>
-            <strong>Agora é a tua vez! 🚀</strong>
+            <strong>Agora é a tua vez! <FaRocket aria-hidden="true" /></strong>
             <p>
               Clica em "Criar" (ou arrasta no calendário) e faz um evento de
               teste. O tutorial fica por aqui, explora à vontade!
@@ -453,11 +473,20 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
 
   useEffect(() => {
     if (run && tutorialKey === "page_curricular_units" && stepIndex === 1) {
-      const checkUCreated = setInterval(() => {
-        const statsExists = document.querySelector(".tutorial-target-uc-stats");
-        if (statsExists) {
-          clearInterval(checkUCreated);
+      const checkPeriod = setInterval(() => {
+        if (document.querySelector(".tutorial-target-uc-stats")) {
+          clearInterval(checkPeriod);
           setStepIndex(2);
+        }
+      }, 500);
+      return () => clearInterval(checkPeriod);
+    }
+    if (run && tutorialKey === "page_curricular_units" && stepIndex === 2) {
+      const checkUCreated = setInterval(() => {
+        const unitExists = document.querySelector(".tutorial-target-uc-card");
+        if (unitExists) {
+          clearInterval(checkUCreated);
+          setStepIndex(3);
         }
       }, 500);
       return () => clearInterval(checkUCreated);
@@ -512,33 +541,39 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   if (!mounted) return null;
 
   return (
-    <Joyride
-      steps={steps}
-      run={run}
-      stepIndex={stepIndex}
-      continuous
-      showSkipButton
-      showProgress
-      callback={handleJoyrideCallback}
-      disableScrollParentFix
-      floaterProps={{ disableAnimation: true }}
-      styles={{
-        options: {
-          primaryColor: "#0066cc",
-          zIndex: 100000,
-          width: "min(70vw, 650px)",
-        },
-        spotlight: {
-          borderRadius: 16,
-        },
-      }}
-      locale={{
-        back: t("tutorial:back", "Anterior"),
-        close: t("tutorial:close", "Fechar"),
-        last: t("tutorial:last", "Concluir"),
-        next: t("tutorial:next", "Próximo"),
-        skip: t("tutorial:skip", "Saltar"),
-      }}
-    />
+    <IconContext.Provider value={{ style: { display: "inline-block", verticalAlign: "-0.125em" } }}>
+      <Joyride
+        steps={steps}
+        run={run}
+        stepIndex={stepIndex}
+        continuous
+        showSkipButton
+        showProgress
+        callback={handleJoyrideCallback}
+        disableScrollParentFix
+        floaterProps={{ disableAnimation: true }}
+        styles={{
+          options: {
+            primaryColor: "#990553",
+            zIndex: 100000,
+            width: "min(70vw, 650px)",
+          },
+          spotlight: {
+            borderRadius: 16,
+          },
+          buttonNext: { backgroundColor: "var(--color-3)", color: "var(--text-color-2)" },
+          buttonBack: { color: "var(--color-3)" },
+          buttonSkip: { color: "var(--color-3)" },
+          buttonClose: { color: "var(--color-3)" },
+        }}
+        locale={{
+          back: t("tutorial:back", "Anterior"),
+          close: t("tutorial:close", "Fechar"),
+          last: t("tutorial:last", "Concluir"),
+          next: t("tutorial:next", "Próximo"),
+          skip: t("tutorial:skip", "Saltar"),
+        }}
+      />
+    </IconContext.Provider>
   );
 }

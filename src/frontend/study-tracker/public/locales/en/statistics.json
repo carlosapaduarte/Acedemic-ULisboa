@@ -20,7 +20,6 @@
   "task_week_total_text": "{{total}} tasks and subtasks completed this week, counted once per identifier.",
   "energy_descriptive_patterns": "Reported energy associations",
   "energy_insufficient_data": "Not enough records for a repeated association in this 30-day period.",
-  "energy_patterns_note": "{{count}} days with records in the last 30 calendar days. Latest record per day; at least 3 recorded days and 2 matching days with no top tie are needed. Associations do not establish causes.",
   "energy_positive_association": "Context on positive days",
   "energy_positive_context": "This context is reported most often on positive days:",
   "energy_later_positive": "Later positive record",

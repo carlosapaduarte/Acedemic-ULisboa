@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FaTriangleExclamation } from "react-icons/fa6";
 import { service } from "~/service/service";
 import styles from "./curricularUnitsPage.module.css";
 
 export function useCreateGrade(
-  curricularUnit: string,
+  curricularUnit: number,
   onCuCreated: () => void,
 ) {
   const [name, setName] = useState<string>("");
-  const [value, setValue] = useState<number | undefined>(undefined);
   const [weight, setWeight] = useState<number | undefined>(undefined);
 
   function createGrade(
     gradeName: string,
-    gradeValue: number,
+    gradeValue: number | null,
     gradeWeight: number,
   ) {
     service
@@ -22,13 +22,13 @@ export function useCreateGrade(
         onCuCreated();
 
         setName("");
-        setValue(undefined);
         setWeight(undefined);
       })
-      .catch((err) => console.error("Erro ao criar avaliação", err));
+      .catch(() => setErrorMessage("create"));
   }
 
-  return { name, setName, value, setValue, weight, setWeight, createGrade };
+  const [errorMessage, setErrorMessage] = useState<string>();
+  return { name, setName, weight, setWeight, createGrade, errorMessage, setErrorMessage };
 }
 
 export function CreateGrade({
@@ -36,14 +36,14 @@ export function CreateGrade({
   onGradeCreated,
   totalWeight,
 }: {
-  curricularUnit: string;
+  curricularUnit: number;
   onGradeCreated: () => void;
   totalWeight: number;
 }) {
   const { t } = useTranslation(["curricular_units"]);
 
   // Usamos o hook que tem o nome agora
-  const { name, setName, value, setValue, weight, setWeight, createGrade } =
+  const { name, setName, weight, setWeight, createGrade, errorMessage: saveError, setErrorMessage: setSaveError } =
     useCreateGrade(curricularUnit, onGradeCreated);
 
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
@@ -66,17 +66,16 @@ export function CreateGrade({
   }
 
   const isInvalid =
-    weight === undefined || weight <= 0 || totalWeight + weight > 100;
+    weight === undefined || !Number.isFinite(weight) || weight <= 0 || totalWeight + weight > 100 + 1e-9;
 
   function handleSubmit() {
     // O nome final: Se o utilizador não escreveu nada, chamamos de "Avaliação"
     const finalName =
       name.trim() === "" ? t("curricular_units:default_evaluation_name") : name;
 
-    // A nota (value) por defeito é 0 se o user não preencher
-    const finalValue = value === undefined ? 0 : value;
-
-    createGrade(finalName, finalValue, weight!);
+    if (isInvalid || weight === undefined) return;
+    setSaveError(undefined);
+    createGrade(finalName, null, weight);
   }
 
   return (
@@ -122,15 +121,15 @@ export function CreateGrade({
       </div>
 
       {errorMessage && (
-        <p
-          style={{
-            color: "#FFCCBC",
-            fontSize: "0.85rem",
-            marginTop: "-10px",
-            marginBottom: "10px",
-          }}
-        >
+        <p className={styles.gradeError} role="alert">
+          <FaTriangleExclamation aria-hidden="true" />
           {errorMessage}
+        </p>
+      )}
+      {saveError && (
+        <p className={styles.gradeError} role="alert">
+          <FaTriangleExclamation aria-hidden="true" />
+          {t("curricular_units:error_creating_eval")}
         </p>
       )}
 

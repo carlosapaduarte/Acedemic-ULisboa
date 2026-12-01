@@ -39,6 +39,15 @@ class TutorialProgressTests(unittest.TestCase):
         self.assertEqual(user.tutorial_progress, ["page_tasks", "challenge_calendar"])
         db.commit.assert_called_once()
 
+    def test_all_challenge_tutorials_can_be_recorded(self):
+        for key in TUTORIAL_KEYS["challenge"]:
+            with self.subTest(key=key):
+                user = SimpleNamespace(tutorial_progress=["page_tasks"])
+                db = MagicMock()
+                db.get.return_value = user
+                mark_tutorial_seen(7, TutorialProgressInputDto(tutorial_key=key), db)
+                self.assertEqual(user.tutorial_progress, ["page_tasks", key])
+
     def test_missing_user_returns_404(self):
         db = MagicMock()
         db.get.return_value = None

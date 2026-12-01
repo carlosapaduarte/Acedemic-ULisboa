@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useSearchParams } from "@remix-run/react";
 import { useAppBar } from "~/components/AppBar/AppBarProvider";
+import { FaLock } from "react-icons/fa6";
 
 export default function SSOCallback() {
   useAppBar("clean");
@@ -44,7 +45,9 @@ export default function SSOCallback() {
   return (
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", height: "100vh" }}>
       <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4" style={{ borderBottomColor: 'transparent', borderRadius: '50%', border: '4px solid #2563eb', borderTopColor: 'transparent', width: '40px', height: '40px', animation: 'spin 1s linear infinite' }}></div>
-      <h2>A iniciar sessão no Study Tracker... 🔐</h2>
+      <h2 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        A iniciar sessão no Study Tracker... <FaLock aria-hidden="true" />
+      </h2>
     </div>
   );
 }

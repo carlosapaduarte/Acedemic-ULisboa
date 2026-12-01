@@ -59,7 +59,7 @@ function ChangeViewButtons({
     onButtonClick: (action: MonthChangeAction) => void;
 }) {
     return (
-        <div className={`${styles.changeViewButtonsContainer}`}>
+        <div className={`${styles.changeViewButtonsContainer} tutorial-target-calendar-navigation`}>
             <Button
                 className={`${styles.changeMonthButton}`}
                 onClick={() => onButtonClick(MonthChangeAction.PREV_MONTH)}
