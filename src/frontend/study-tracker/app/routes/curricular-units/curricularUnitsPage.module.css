@@ -440,6 +440,15 @@
   background-color: rgba(255, 255, 255, 0.2);
   padding: 1.5rem;
   border-radius: 12px;
+}
+
+.gradeError {
+  color: #861b13;
+  background-color: #fff4f1;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin: -10px 0 10px;
   margin-top: 1rem;
 }
 

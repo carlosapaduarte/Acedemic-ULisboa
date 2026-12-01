@@ -120,14 +120,7 @@ export function CreateGrade({
       </div>
 
       {errorMessage && (
-        <p
-          style={{
-            color: "#FFCCBC",
-            fontSize: "0.85rem",
-            marginTop: "-10px",
-            marginBottom: "10px",
-          }}
-        >
+        <p className={styles.gradeError} role="alert">
           {errorMessage}
         </p>
       )}
