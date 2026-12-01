@@ -10,6 +10,7 @@ from repository.sql.models.models import STMoodLogModel, DailyTagModel, STArchiv
 from datetime import datetime, date, timedelta, timezone
 from repository.sql.study_tracker.repo import StudyTrackerRepo
 from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from utils import get_datetime_utc
 
@@ -817,97 +818,124 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                 session.delete(file_model)
                 session.commit()
 
-    def get_curricular_units(self, user_id: int) -> list[CurricularUnit]:
+    def get_curricular_units(self, user_id: int, semester: int | None = None, academic_year: str | None = None) -> list[CurricularUnit]:
         with Session(engine) as session:
             statement = select(STCurricularUnitModel)\
-                .where(STCurricularUnitModel.user_id == user_id)
+                .where(STCurricularUnitModel.user_id == user_id)\
+                .options(selectinload(STCurricularUnitModel.grades))
+            if semester is not None and academic_year is not None:
+                statement = statement.where(
+                    STCurricularUnitModel.semester == semester,
+                    STCurricularUnitModel.academic_year == academic_year,
+                )
+            statement = statement.order_by(STCurricularUnitModel.name, STCurricularUnitModel.id)
             result = session.exec(statement)
             
             cu_models: list[STCurricularUnitModel] = list(result.all())
             
             return CurricularUnit.from_STCurricularUnitModel(cu_models)
         
-    def create_curricular_unit(self, user_id: int, name: str, ects: float, min_grade: float):
+    @staticmethod
+    def _ensure_uc_tag(session: Session, user_id: int, name: str, color: str = "#5DADE2"):
+        tag = session.exec(
+            select(TagModel).join(UserTagLink, UserTagLink.tag_id == TagModel.id).where(
+                UserTagLink.user_id == user_id,
+                TagModel.is_uc == True,
+                TagModel.name_pt == name,
+                TagModel.name_en == name,
+            )
+        ).first()
+        if tag:
+            return tag
+        tag = TagModel(name_pt=name, name_en=name, color=color, is_uc=True, is_global=False)
+        session.add(tag)
+        session.flush()
+        session.add(UserTagLink(user_id=user_id, tag_id=tag.id, is_custom=True))
+        return tag
+
+    @staticmethod
+    def _commit_curricular_unit(session: Session):
+        try:
+            session.commit()
+        except IntegrityError as error:
+            session.rollback()
+            if getattr(getattr(error.orig, "diag", None), "constraint_name", None) == "uq_curricular_unit_period":
+                raise AlreadyExistsException() from error
+            raise
+
+    def create_curricular_unit(self, user_id: int, name: str, ects: float, min_grade: float, semester: int, academic_year: str):
         with Session(engine) as session:
-            user_model: UserModel = CommonsSqlRepo.get_user_or_raise(session,user_id)
+            CommonsSqlRepo.get_user_or_raise(session, user_id)
+            session.exec(select(UserModel.id).where(UserModel.id == user_id).with_for_update()).one()
             
             statement = select(STCurricularUnitModel).where(
                 STCurricularUnitModel.user_id == user_id, 
-                STCurricularUnitModel.name == name
+                STCurricularUnitModel.name == name,
+                STCurricularUnitModel.semester == semester,
+                STCurricularUnitModel.academic_year == academic_year,
             )
             if session.exec(statement).first():
                 raise AlreadyExistsException()
                 
-            user_model.st_curricular_units.append(STCurricularUnitModel(
+            session.add(STCurricularUnitModel(
                 user_id=user_id,
                 name=name,
                 ects=ects,
                 min_grade=min_grade,
+                semester=semester,
+                academic_year=academic_year,
                 grades=[]
             ))
-            session.add(user_model)
-            session.commit()
+            self._ensure_uc_tag(session, user_id, name)
+            self._commit_curricular_unit(session)
 
-    def delete_curricular_unit(self, user_id: int, name: str):
+    def delete_curricular_unit(self, user_id: int, curricular_unit_id: int):
         with Session(engine) as session:
             statement = select(STCurricularUnitModel).where(
                 STCurricularUnitModel.user_id == user_id,
-                STCurricularUnitModel.name == name
+                STCurricularUnitModel.id == curricular_unit_id
             )
             uc_to_delete = session.exec(statement).first()
             
             if uc_to_delete:
                 session.delete(uc_to_delete)
                 session.commit()
+            else:
+                raise NotFoundException(curricular_unit_id)
 
-    def update_curricular_unit(self, user_id: int, old_name: str, new_name: str, ects: float, min_grade: float, target_grade: float | None):
+    def update_curricular_unit(self, user_id: int, curricular_unit_id: int, new_name: str, ects: float, min_grade: float, target_grade: float | None, semester: int | None, academic_year: str | None):
         with Session(engine) as session:
             try:
+                session.exec(select(UserModel.id).where(UserModel.id == user_id).with_for_update()).one()
                 statement = select(STCurricularUnitModel).where(
                     STCurricularUnitModel.user_id == user_id,
-                    STCurricularUnitModel.name == old_name
+                    STCurricularUnitModel.id == curricular_unit_id
                 )
                 uc = session.exec(statement).first()
                 
                 if uc:
+                    if semester is None and uc.semester is not None:
+                        raise InvalidInputException("An assigned curricular unit requires an academic period")
+                    old_name = uc.name
+                    conflicting_uc = session.exec(
+                        select(STCurricularUnitModel).where(
+                            STCurricularUnitModel.user_id == user_id,
+                            STCurricularUnitModel.id != curricular_unit_id,
+                            STCurricularUnitModel.name == new_name,
+                            STCurricularUnitModel.semester == semester,
+                            STCurricularUnitModel.academic_year == academic_year,
+                        )
+                    ).first()
+                    if conflicting_uc:
+                        raise AlreadyExistsException()
                     if new_name != old_name:
-                        conflicting_uc = session.exec(
+                        same_name_unit = session.exec(
                             select(STCurricularUnitModel).where(
                                 STCurricularUnitModel.user_id == user_id,
-                                STCurricularUnitModel.name == new_name,
+                                STCurricularUnitModel.id != curricular_unit_id,
+                                STCurricularUnitModel.name == old_name,
                             )
                         ).first()
-                        if conflicting_uc:
-                            raise AlreadyExistsException()
-
-                        # The name is part of the UC primary key and the grade FK.
-                        # Insert the new key first, move grades, then remove the old
-                        # key, all in this transaction so a failure rolls everything back.
-                        grades = session.exec(
-                            select(STGradeModel).where(
-                                STGradeModel.user_id == user_id,
-                                STGradeModel.curricular_unit_name == old_name,
-                            )
-                        ).all()
-                        replacement_uc = STCurricularUnitModel(
-                            user_id=user_id,
-                            name=new_name,
-                            ects=ects,
-                            min_grade=min_grade,
-                            target_grade=target_grade,
-                        )
-                        session.add(replacement_uc)
-                        session.flush()
-
-                        for grade in grades:
-                            grade.curricular_unit_name = new_name
-                            session.add(grade)
-                        session.flush()
-
-                        session.delete(uc)
-
-                        # Rename only this user's linked UC tag. Updating the row
-                        # preserves its ID, color, and task/event tag associations.
                         matching_uc_tags = session.exec(
                             select(TagModel)
                             .join(UserTagLink, UserTagLink.tag_id == TagModel.id)
@@ -930,36 +958,46 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                             if all(linked_user_id == user_id for linked_user_id in linked_user_ids):
                                 uc_tag = candidate_tag
                                 break
-                        if matching_uc_tags and not uc_tag:
+                        if matching_uc_tags and not uc_tag and not same_name_unit:
                             raise ValueError("UC tag is shared with another user")
-                        if uc_tag:
+                        existing_new_tag = session.exec(
+                            select(TagModel).join(UserTagLink, UserTagLink.tag_id == TagModel.id).where(
+                                UserTagLink.user_id == user_id,
+                                TagModel.is_uc == True,
+                                or_(TagModel.name_pt == new_name, TagModel.name_en == new_name),
+                            )
+                        ).first()
+                        if uc_tag and not same_name_unit and not existing_new_tag:
                             uc_tag.name_pt = new_name
                             uc_tag.name_en = new_name
                             session.add(uc_tag)
-                    else:
-                        uc.ects = ects
-                        uc.min_grade = min_grade
-                        uc.target_grade = target_grade
-                        session.add(uc)
+                        else:
+                            self._ensure_uc_tag(session, user_id, new_name, uc_tag.color if uc_tag else "#5DADE2")
+                    uc.name = new_name
+                    uc.ects = ects
+                    uc.min_grade = min_grade
+                    uc.target_grade = target_grade
+                    uc.semester = semester
+                    uc.academic_year = academic_year
+                    session.add(uc)
 
-                    session.commit()
+                    self._commit_curricular_unit(session)
                 else:
-                    raise NotFoundException(old_name)
-            except Exception as e:
-                print("\n\n❌ ERRO GRAVE AO ATUALIZAR A UC:", str(e), "\n\n")
+                    raise NotFoundException(curricular_unit_id)
+            except Exception:
                 session.rollback()
-                raise e
+                raise
             
-    def create_grade(self, user_id: int, curricular_unit_name: str, grade: Grade):
+    def create_grade(self, user_id: int, curricular_unit_id: int, grade: Grade):
         with Session(engine) as session:
             statement = select(STCurricularUnitModel)\
                 .where(STCurricularUnitModel.user_id == user_id)\
-                .where(STCurricularUnitModel.name == curricular_unit_name)\
+                .where(STCurricularUnitModel.id == curricular_unit_id)\
                 .with_for_update()
             result = session.exec(statement)
             curricular_unit_model = result.first()
             if not curricular_unit_model:
-                raise NotFoundException(curricular_unit_name)
+                raise NotFoundException(curricular_unit_id)
             if sum(item.weight for item in curricular_unit_model.grades) + grade.weight > 100 + 1e-9:
                 raise InvalidInputException("Total grade weight exceeds 100%")
             
@@ -968,18 +1006,18 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                 name=grade.name,
                 value=grade.value,
                 weight=grade.weight,
-                curricular_unit_name=curricular_unit_model.name,
+                curricular_unit_id=curricular_unit_model.id,
                 user_id=user_id
             ))
             session.add(curricular_unit_model)
             session.commit()
 
-    def update_grade_value(self, user_id: int, curricular_unit_name: str, grade_id: int, new_value: float | None):
+    def update_grade_value(self, user_id: int, curricular_unit_id: int, grade_id: int, new_value: float | None):
         with Session(engine) as session:
             statement = select(STGradeModel).where(
                 STGradeModel.id == grade_id,
                 STGradeModel.user_id == user_id,
-                STGradeModel.curricular_unit_name == curricular_unit_name
+                STGradeModel.curricular_unit_id == curricular_unit_id
             ).with_for_update()
             grade_model = session.exec(statement).first()
             if not grade_model:
@@ -991,12 +1029,12 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
             session.add(grade_model)
             session.commit()
 
-    def update_grade_lock(self, user_id: int, curricular_unit_name: str, grade_id: int, is_locked: bool):
+    def update_grade_lock(self, user_id: int, curricular_unit_id: int, grade_id: int, is_locked: bool):
         with Session(engine) as session:
             grade = session.exec(select(STGradeModel).where(
                 STGradeModel.id == grade_id,
                 STGradeModel.user_id == user_id,
-                STGradeModel.curricular_unit_name == curricular_unit_name,
+                STGradeModel.curricular_unit_id == curricular_unit_id,
             ).with_for_update()).first()
             if not grade:
                 raise NotFoundException(grade_id)
@@ -1019,12 +1057,12 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
             session.add(user)
             session.commit()
 
-    def delete_grade(self, user_id: int, curricular_unit_name: str, grade_id: int):
+    def delete_grade(self, user_id: int, curricular_unit_id: int, grade_id: int):
         with Session(engine) as session:
             statement = select(STGradeModel).where(
                 STGradeModel.id == grade_id,
                 STGradeModel.user_id == user_id,
-                STGradeModel.curricular_unit_name == curricular_unit_name
+                STGradeModel.curricular_unit_id == curricular_unit_id
             ).with_for_update()
             
             result = session.exec(statement)

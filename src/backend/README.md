@@ -84,6 +84,36 @@ Back up the database before upgrading. Downgrading converts absent grades to
 zero and discards lock and academic-period data, so it cannot recover the
 original distinction or preserve the new state.
 
+### Curricular unit academic periods
+
+Revision `d5e6f7a8b9c0` gives each UC a stable numeric ID, academic year and
+semester. Back up the database, stop backend workers and apply
+`python -m alembic upgrade head` from `src\backend` before deploying the matching
+frontend and backend together: UC mutation and grade routes now take UC IDs
+instead of names. Same-name UCs are allowed in different periods, with
+independent assessments. New UCs require semester 1 or 2 and a consecutive
+four-digit academic year, such as `2026/2027`; curricular year is not tracked.
+
+Existing UCs inherit their owner's saved period only if it is valid. Otherwise,
+they retain their grades and appear in an explicit assignment section, outside
+period statistics. Changing the selected profile period never moves or assigns
+UCs. Invalid historical profile preferences can still be read for explicit
+correction, but cannot be saved again. UC IDs and grade values/locks remain
+unchanged when renaming or moving a UC.
+UC tags remain shared by name across the user's periods; renaming a tag renames
+all associated same-name UCs. A conflicting existing tag/name is rejected rather
+than merging tags or losing event associations.
+
+`GET /study-tracker/users/me/curricular-units` returns all UCs, including
+unassigned records. Supply both `semester` and `academic_year` to filter it.
+The frontend loads all records for year suggestions and legacy assignment, then
+filters its list, ECTS totals, count and average by the saved selection.
+
+Downgrading to `c4d5e6f7a8b9` removes UC period associations and numeric IDs, but
+preserves grade data. It refuses to proceed if a user has same-name UCs, because
+the old schema cannot represent them. Resolve such duplicates explicitly before
+rollback; do not delete assessment history merely to bypass this safeguard.
+
 ### Shared user metrics
 
 Revision `a8c9d0e1f2b3` moves all eleven metric columns from `user_metrics`

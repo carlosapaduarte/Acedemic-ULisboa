@@ -316,25 +316,29 @@ class CurricularUnit():
     min_grade: float = 9.5
     target_grade: float | None = None
 
-    def __init__(self, name: str, grades: list[Grade], ects: float = 6.0, min_grade: float = 9.5, target_grade: float | None = None, id: int | None = None) -> None:
+    def __init__(self, name: str, grades: list[Grade], ects: float = 6.0, min_grade: float = 9.5, target_grade: float | None = None, id: int | None = None, semester: int | None = None, academic_year: str | None = None) -> None:
         self.id = id
         self.name=name
         self.grades=grades
         self.ects=ects
         self.min_grade=min_grade
         self.target_grade=target_grade
+        self.semester = semester
+        self.academic_year = academic_year
 
     @staticmethod
     def from_STCurricularUnitModel(cu_models: list[STCurricularUnitModel]) -> list['CurricularUnit']:
         curricular_units: list[CurricularUnit] = []
         for cu_model in cu_models:
             curricular_units.append(CurricularUnit(
-                id=cu_model.id if hasattr(cu_model, 'id') else None,
+                id=cu_model.id,
                 name=cu_model.name,
                 grades=Grade.from_STGradeModel(cu_model.grades),
                 ects=cu_model.ects,
                 min_grade=cu_model.min_grade,
-                target_grade=cu_model.target_grade
+                target_grade=cu_model.target_grade,
+                semester=cu_model.semester,
+                academic_year=cu_model.academic_year,
             ))
 
         return curricular_units

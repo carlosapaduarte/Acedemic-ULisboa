@@ -35,6 +35,7 @@
 
 .trophyIcon {
     font-size: 4rem;
+    color: #facc15;
     margin-bottom: 1rem;
     display: inline-block;
     animation: float 3s ease-in-out infinite;

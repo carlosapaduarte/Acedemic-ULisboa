@@ -180,8 +180,15 @@ class GradeOutputDto(BaseModel):
             
         return grade_output_dtos
     
+class AcademicPeriodOutputDto(BaseModel):
+    semester: int | None
+    academic_year: str | None
+
+
 class CurricularUnitOutputDto(BaseModel):
-    id: int | None = None
+    id: int
+    semester: int | None
+    academic_year: str | None
     name: str
     grades: list[GradeOutputDto]
     ects: float = 6.0
@@ -199,7 +206,9 @@ class CurricularUnitOutputDto(BaseModel):
                 grades=GradeOutputDto.from_grades(cu.grades),
                 ects=cu.ects,
                 min_grade=cu.min_grade,
-                target_grade=cu.target_grade
+                target_grade=cu.target_grade,
+                semester=cu.semester,
+                academic_year=cu.academic_year,
             ))
             
         return cu_output_dtos

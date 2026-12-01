@@ -3,7 +3,7 @@ from typing import Optional, List # Importar List
 from uuid import UUID
 from pydantic import BaseModel
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy import ForeignKeyConstraint, UniqueConstraint, String
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint, String
 from sqlmodel import Field, Relationship, SQLModel
 
 from sqlalchemy import Column as SAColumn
@@ -351,9 +351,11 @@ class STFileModel(SQLModel, table=True):
 class STCurricularUnitModel(SQLModel, table=True):
     __tablename__ = "st_curricular_unit"
     
-    # Chave Composta: a UC é identificada pelo par Nome + Utilizador
-    name: str = Field(primary_key=True)
-    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    user_id: int = Field(foreign_key="user.id")
+    semester: int | None = Field(default=None, nullable=True)
+    academic_year: str | None = Field(default=None, nullable=True)
 
     ects: float = Field(default=6.0)
     min_grade: float = Field(default=9.5)
@@ -366,6 +368,15 @@ class STCurricularUnitModel(SQLModel, table=True):
         back_populates="curricular_unit",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
     )
+    __table_args__ = (
+        UniqueConstraint("id", "user_id", name="uq_curricular_unit_owner"),
+        UniqueConstraint("user_id", "name", "academic_year", "semester", name="uq_curricular_unit_period"),
+        CheckConstraint(
+            "(semester IS NULL AND academic_year IS NULL) OR "
+            "(semester IS NOT NULL AND semester IN (1, 2) AND academic_year IS NOT NULL)",
+            name="ck_curricular_unit_period",
+        ),
+    )
 
 class STGradeModel(SQLModel, table=True):
     __tablename__ = "st_grade"
@@ -375,15 +386,15 @@ class STGradeModel(SQLModel, table=True):
     value: float | None = Field(default=None, nullable=True)
     weight: float
     is_locked: bool = Field(default=False, nullable=False)
-    user_id: int = Field(foreign_key="user.id")
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
     
-    curricular_unit_name: str = Field()
+    curricular_unit_id: int = Field(primary_key=True)
     curricular_unit: "STCurricularUnitModel" = Relationship(back_populates="grades")
 
     __table_args__ = (
         ForeignKeyConstraint(
-            ["curricular_unit_name", "user_id"],
-            ["st_curricular_unit.name", "st_curricular_unit.user_id"],
+            ["curricular_unit_id", "user_id"],
+            ["st_curricular_unit.id", "st_curricular_unit.user_id"],
             name="fk_grade_to_uc_composite"
         ),
     )

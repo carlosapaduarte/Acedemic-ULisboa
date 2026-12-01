@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, Query
 from domain.study_tracker import DateInterval, Event, Grade, SlotToWork, Task, UnavailableScheduleBlock
 from router.commons.common import get_current_user_id
 from router.study_tracker.dtos.input_dtos import CreateArchiveInputDto, MarkTutorialAsSeenInputDto, CreateCurricularUnitInputDto, CreateDailyTags, CreateFileInputDto, CreateGradeInputDto, CreateTaskInputDto, CreateEventInputDto, CreateScheduleNotAvailableBlockInputDto, EditTaskInputDto, TrackTimeInputDto, UpdateArchiveInputDto, UpdateCurricularUnitInputDto, UpdateEventInputDto, UpdateFileInputDto, UpdateGradeValueDto, UpdateStudyTrackerReceiveNotificationsPrefInputDto, UpdateStudyTrackerWeekPlanningDayInputDto, UpdateTaskStatus, CreateMoodLogInputDto
-from router.study_tracker.dtos.output_dtos import ArchiveOutputDto, FileOutputDto, CurricularUnitOutputDto,MoodLogOutputDto, DailyEnergyStatusOutputDto, DailyTasksProgressOutputDto, EventOutputDto, UserTaskOutputDto, WeekTimeStudyOutputDto
+from router.study_tracker.dtos.output_dtos import AcademicPeriodOutputDto, ArchiveOutputDto, FileOutputDto, CurricularUnitOutputDto,MoodLogOutputDto, DailyEnergyStatusOutputDto, DailyTasksProgressOutputDto, EventOutputDto, UserTaskOutputDto, WeekTimeStudyOutputDto
 from router.study_tracker.dtos.input_dtos import AcademicPeriodDto, UpdateGradeLockDto
 from service import study_tracker as study_tracker_service
 from service.focus_sessions import record_focus, focus_statistics
@@ -347,9 +347,15 @@ def delete_file(
 
 @router.get("/users/me/curricular-units")
 def get_curricular_units(
-    user_id: Annotated[int, Depends(get_current_user_id)]
+    user_id: Annotated[int, Depends(get_current_user_id)],
+    semester: int | None = Query(default=None, ge=1, le=2),
+    academic_year: str | None = Query(default=None, pattern=r"^[0-9]{4}/[0-9]{4}$"),
 ) ->  list[CurricularUnitOutputDto]:
-    curricular_units = study_tracker_service.get_curricular_units(user_id)
+    try:
+        AcademicPeriodDto(semester=semester, academic_year=academic_year)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="Invalid academic period") from error
+    curricular_units = study_tracker_service.get_curricular_units(user_id, semester, academic_year)
     return CurricularUnitOutputDto.from_curricular_units(curricular_units)
 
 @router.post("/users/me/curricular-units")
@@ -357,36 +363,38 @@ def create_curricular_unit(
     user_id: Annotated[int, Depends(get_current_user_id)],
     dto: CreateCurricularUnitInputDto
 ):
-    study_tracker_service.create_curricular_unit(user_id, dto.name, dto.ects, dto.min_grade)
+    study_tracker_service.create_curricular_unit(user_id, dto.name, dto.ects, dto.min_grade, dto.semester, dto.academic_year)
 
-@router.delete("/users/me/curricular-units/{curricular_unit_name}")
+@router.delete("/users/me/curricular-units/{curricular_unit_id}")
 def delete_curricular_unit(
     user_id: Annotated[int, Depends(get_current_user_id)],
-    curricular_unit_name: str
+    curricular_unit_id: int
 ) -> Response:
-    study_tracker_service.delete_curricular_unit(user_id, curricular_unit_name)
+    study_tracker_service.delete_curricular_unit(user_id, curricular_unit_id)
     return Response(status_code=204)
 
-@router.put("/users/me/curricular-units/{curricular_unit_name}")
+@router.put("/users/me/curricular-units/{curricular_unit_id}")
 def update_curricular_unit(
     user_id: Annotated[int, Depends(get_current_user_id)],
-    curricular_unit_name: str,
+    curricular_unit_id: int,
     dto: UpdateCurricularUnitInputDto
 ) -> Response:
     study_tracker_service.update_curricular_unit(
         user_id=user_id,
-        old_name=curricular_unit_name,
+        curricular_unit_id=curricular_unit_id,
         new_name=dto.name,
         ects=dto.ects,
         min_grade=dto.min_grade,
-        target_grade=dto.target_grade
+        target_grade=dto.target_grade,
+        semester=dto.semester,
+        academic_year=dto.academic_year,
     )
     return Response(status_code=200)
 
 @router.post("/users/me/curricular-units/{curricular_unit}/grades")
 def create_grade(
     user_id: Annotated[int, Depends(get_current_user_id)],
-    curricular_unit: str,
+    curricular_unit: int,
     dto: CreateGradeInputDto
 ):
     study_tracker_service.create_grade(user_id, curricular_unit, Grade(
@@ -396,27 +404,27 @@ def create_grade(
         weight=dto.weight
     ))
 
-@router.put("/users/me/curricular-units/{curricular_unit_name}/grades/{grade_id}")
+@router.put("/users/me/curricular-units/{curricular_unit_id}/grades/{grade_id}")
 def update_grade_value(
     user_id: Annotated[int, Depends(get_current_user_id)],
-    curricular_unit_name: str,
+    curricular_unit_id: int,
     grade_id: int,
     dto: UpdateGradeValueDto
 ) -> Response:
-    study_tracker_service.update_grade_value(user_id, curricular_unit_name, grade_id, dto.value)
+    study_tracker_service.update_grade_value(user_id, curricular_unit_id, grade_id, dto.value)
     return Response(status_code=200)
 
-@router.put("/users/me/curricular-units/{curricular_unit_name}/grades/{grade_id}/lock")
+@router.put("/users/me/curricular-units/{curricular_unit_id}/grades/{grade_id}/lock")
 def update_grade_lock(
     user_id: Annotated[int, Depends(get_current_user_id)],
-    curricular_unit_name: str,
+    curricular_unit_id: int,
     grade_id: int,
     dto: UpdateGradeLockDto
 ) -> Response:
-    study_tracker_service.update_grade_lock(user_id, curricular_unit_name, grade_id, dto.is_locked)
+    study_tracker_service.update_grade_lock(user_id, curricular_unit_id, grade_id, dto.is_locked)
     return Response(status_code=200)
 
-@router.get("/users/me/academic-period", response_model=AcademicPeriodDto)
+@router.get("/users/me/academic-period", response_model=AcademicPeriodOutputDto)
 def get_academic_period(user_id: Annotated[int, Depends(get_current_user_id)]):
     return study_tracker_service.get_academic_period(user_id)
 
@@ -427,13 +435,13 @@ def update_academic_period(
     study_tracker_service.update_academic_period(user_id, dto.semester, dto.academic_year)
     return Response(status_code=200)
 
-@router.delete("/users/me/curricular-units/{curricular_unit_name}/grades/{grade_id}")
+@router.delete("/users/me/curricular-units/{curricular_unit_id}/grades/{grade_id}")
 def delete_grade(
     user_id: Annotated[int, Depends(get_current_user_id)],
-    curricular_unit_name: str,
+    curricular_unit_id: int,
     grade_id: int
 ) -> Response:
-    study_tracker_service.delete_grade(user_id, curricular_unit_name, grade_id)
+    study_tracker_service.delete_grade(user_id, curricular_unit_id, grade_id)
     return Response(status_code=204)
 
 @router.post("/users/me/mood-logs")

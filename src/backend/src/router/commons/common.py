@@ -8,7 +8,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 import jwt
 from sqlalchemy import or_
 from service.gamification import core as gamification_service
-from repository.sql.models.models import TagModel, UserModel, UserTagLink, STCurricularUnitModel, STGradeModel
+from repository.sql.models.models import TagModel, UserModel, UserTagLink, STCurricularUnitModel
 from pydantic import BaseModel
 #from service.common.badge_service import 
 from repository.sql.models.database import get_session as get_db_session
@@ -394,6 +394,8 @@ def update_user_tag(
 
     try:
         if tag_to_update.is_uc:
+            db.exec(select(UserModel.id).where(UserModel.id == current_user_id).with_for_update()).one()
+            db.refresh(tag_to_update)
             # A curricular unit has one canonical name. UC tags are created with
             # the same value in both locales, so use PT first (EN as fallback)
             # and keep both tag labels aligned with the UC name.
@@ -412,45 +414,42 @@ def update_user_tag(
 
             old_name = tag_to_update.name_pt or tag_to_update.name_en
             if old_name and canonical_name != old_name:
-                curricular_unit = db.exec(
+                existing_tag = db.exec(
+                    select(TagModel).join(UserTagLink, UserTagLink.tag_id == TagModel.id).where(
+                        UserTagLink.user_id == current_user_id,
+                        TagModel.id != tag_id,
+                        TagModel.is_uc == True,
+                        or_(TagModel.name_pt == canonical_name, TagModel.name_en == canonical_name),
+                    )
+                ).first()
+                if existing_tag:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="A UC tag with this name already exists. Rename the curricular unit to reuse that tag.",
+                    )
+                curricular_units = db.exec(
                     select(STCurricularUnitModel).where(
                         STCurricularUnitModel.user_id == current_user_id,
                         STCurricularUnitModel.name == old_name,
                     )
-                ).first()
-                if curricular_unit:
-                    conflicting_unit = db.exec(
+                ).all()
+                if curricular_units:
+                    conflicting_units = db.exec(
                         select(STCurricularUnitModel).where(
                             STCurricularUnitModel.user_id == current_user_id,
                             STCurricularUnitModel.name == canonical_name,
                         )
-                    ).first()
-                    if conflicting_unit:
+                    ).all()
+                    periods = {(unit.semester, unit.academic_year) for unit in curricular_units}
+                    if any((unit.semester, unit.academic_year) in periods for unit in conflicting_units):
                         raise HTTPException(
                             status_code=status.HTTP_409_CONFLICT,
                             detail="A curricular unit with this name already exists.",
                         )
 
-                    grades = db.exec(
-                        select(STGradeModel).where(
-                            STGradeModel.user_id == current_user_id,
-                            STGradeModel.curricular_unit_name == old_name,
-                        )
-                    ).all()
-                    replacement_unit = STCurricularUnitModel(
-                        name=canonical_name,
-                        user_id=current_user_id,
-                        ects=curricular_unit.ects,
-                        min_grade=curricular_unit.min_grade,
-                        target_grade=curricular_unit.target_grade,
-                    )
-                    db.add(replacement_unit)
-                    db.flush()
-                    for grade in grades:
-                        grade.curricular_unit_name = canonical_name
-                        db.add(grade)
-                    db.flush()
-                    db.delete(curricular_unit)
+                    for curricular_unit in curricular_units:
+                        curricular_unit.name = canonical_name
+                        db.add(curricular_unit)
 
             tag_to_update.name_pt = canonical_name
             tag_to_update.name_en = canonical_name
