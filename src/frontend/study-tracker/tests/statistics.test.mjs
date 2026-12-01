@@ -65,12 +65,20 @@ test("weekly recurrence ends at its exact recurrence end and never before templa
   assert.equal(weeklyOccurrences([{ ...event, startDate: new Date(+date + 86400000 * 7) }], start, end).length, 0);
 });
 const log = (date, level, impacts = []) => ({ date, level, impacts, emotions: [], label: "test" });
-test("energy is exactly 30 days, latest per day, never future", () => {
+test("energy starts at the first record, latest per day, never future", () => {
   const now = new Date(2026, 10, 30, 18);
   const timeline = energyTimeline([log(new Date(2026, 10, 30, 9), 1), log(new Date(2026, 10, 30, 12), 5), log(new Date(2026, 11, 1), 2)], now);
-  assert.equal(timeline.length, 30);
+  assert.equal(timeline.length, 1);
   assert.equal(timeline.at(-1).level, 5);
-  assert.equal(+timeline[0].date, +new Date(2026, 10, 1));
+  assert.equal(timeline[0].date.getDate(), 30);
+});
+test("energy shows empty days only after the first record, up to 30 days", () => {
+  const now = new Date(2026, 10, 30, 18);
+  const timeline = energyTimeline([log(new Date(2026, 10, 27, 9), 4), log(new Date(2026, 10, 30, 9), 3)], now);
+  assert.deepEqual(timeline.map(day => day.level), [4, null, null, 3]);
+  const old = energyTimeline([log(new Date(2026, 8, 1), 2), log(new Date(2026, 10, 30), 3)], now);
+  assert.equal(old.length, 30);
+  assert.equal(+old[0].date, +new Date(2026, 10, 1));
 });
 test("energy associations need repeated unique impacts and no top tie", () => {
   const logs = [log(new Date(2026, 10, 1), 5, ["study", "study"]),

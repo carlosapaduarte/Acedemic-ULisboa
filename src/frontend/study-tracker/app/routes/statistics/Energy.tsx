@@ -145,7 +145,7 @@ export function EnergyStats() {
       {/* --- PADRÕES DE AUTORREGULAÇÃO --- */}
       <div>
         <div className={styles.historyTitle}>{t("energy_descriptive_patterns")}</div>
-        <p>{t("energy_patterns_note", { count: insights?.sampleSize ?? 0 })}</p>
+
 
         {insights && insights.hasData ? (
           <div className={styles.insightsContainer}>

@@ -151,7 +151,8 @@ node --test .\tests\academic-periods.test.mjs .\tests\academic-period-page.test.
   totals may overlap. They are not added to measured focus.
 - Task counts include recursive subtasks once per identifier, using their current
   completed state and completion date. Reopening a task removes it from the count.
-- Energy uses exactly 30 local calendar days, ending today, with the latest
+- Energy shows up to 30 local calendar days ending today, starting at the first
+  recorded day ever (earlier empty days are hidden), with the latest
   non-future record per day. Weekly mood counts include all raw records.
   Repeated energy associations are descriptive, not proof of causation or habit.
 - Old wall-clock focus totals are preserved separately, never relabelled as

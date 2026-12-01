@@ -90,12 +90,17 @@ export function energyTimeline(history: DailyEnergyStatus[], now: Date): DailyEn
     logs.set(localDay(log.date), log);
   }
 
-  if (!history.some(log => log.date >= first && log.date <= now && log.level !== null)) return [];
-  return Array.from({ length: 30 }, (_, index) => {
-    const date = new Date(first);
-    date.setDate(first.getDate() + index);
-    return logs.get(localDay(date)) ?? { date, level: null, label: "no_record", emotions: [], impacts: [] };
-  });
+  const recorded = history.filter(log => log.date <= now && log.level !== null);
+  if (!recorded.some(log => log.date >= first)) return [];
+  // Days before the user's very first record are hidden instead of shown as blanks.
+  const start = new Date(Math.max(first.getTime(), Math.min(...recorded.map(log => log.date.getTime()))));
+  start.setHours(0, 0, 0, 0);
+  const days: DailyEnergyStatus[] = [];
+  for (const date = new Date(start); date <= today; date.setDate(date.getDate() + 1)) {
+    const day = new Date(date);
+    days.push(logs.get(localDay(day)) ?? { date: day, level: null, label: "no_record", emotions: [], impacts: [] });
+  }
+  return days;
 }
 
 export function energyInsights(history: DailyEnergyStatus[]) {
