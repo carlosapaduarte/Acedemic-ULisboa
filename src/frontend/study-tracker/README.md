@@ -107,6 +107,28 @@ reloads the data automatically, without a browser refresh.
 node --experimental-strip-types --test .\tests\grade-editor.test.mjs
 ```
 
+### Curricular units by academic period
+
+The period selector is available even before creating the first UC. Select a
+semester and consecutive academic year (for example `2026/2027`), then save to
+consult that period. Year suggestions include historical records but do not
+restrict valid manual input. Failed saves retain the previous view and the
+entered draft, with a local error rather than replacing the page.
+
+The UC list, count, ECTS and weighted average use only the selected period.
+New UCs inherit it; editing a UC can move it to another period without moving
+or losing its grades. The same UC name may appear in multiple periods with
+independent assessments and simulations. There is no curricular-year field.
+Legacy UCs without a valid migrated period must be explicitly assigned; merely
+changing the selector does not assign them or include them in statistics.
+
+Deploy with backend migration `d5e6f7a8b9c0` and its matching ID-based API.
+UC tags remain name-based and shared across periods.
+
+```powershell
+node --test .\tests\academic-periods.test.mjs .\tests\academic-period-page.test.mjs .\tests\grade-editor.test.mjs
+```
+
 ### Statistics and Pomodoro accounting
 
 - Weeks run from local Monday 00:00 to the next Monday (exclusive), using

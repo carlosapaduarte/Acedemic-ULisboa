@@ -35,7 +35,7 @@ export function calculateAverage(units: CurricularUnit[], previews: Record<strin
   let ects = 0;
   let provisional = false;
   for (const unit of units) {
-    const state = calculateGradeState(unit.grades, previews[unit.name]);
+    const state = calculateGradeState(unit.grades, previews[unit.id]);
     if (!state.complete || !state.filled) continue;
     const unitEcts = unit.ects ?? 6;
     weighted += state.points * unitEcts;

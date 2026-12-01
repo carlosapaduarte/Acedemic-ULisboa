@@ -91,6 +91,48 @@
   flex-direction: column;
   gap: 0.25rem;
 }
+
+.periodPanel {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 2px solid var(--color-3);
+  border-radius: 12px;
+  color: var(--color-3);
+}
+
+.periodFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.periodFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.periodHint {
+  width: 100%;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+  color: var(--color-3);
+}
+
+.assignmentForm {
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-3);
+}
+
+.confirmButton:disabled,
+.btnSaveUc:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 /* ------------------------------------- */
 
 .headerAction {

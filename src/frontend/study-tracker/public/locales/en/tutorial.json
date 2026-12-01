@@ -1,4 +1,5 @@
 {
+  "uc_period": "Select the academic year and semester, then click Save and view. The list and statistics show only that period; new units are assigned to it.",
   "uc_sim_title": "Simulation Mechanics",
   "uc_sim_step1": "Create your Course, set the ECTS and Minimum Grade.",
   "uc_sim_step2": "Add your evaluation components (e.g., Midterm 50%, Project 50%).",

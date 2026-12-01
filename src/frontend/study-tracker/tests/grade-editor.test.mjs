@@ -64,6 +64,10 @@ function harness(value = 10) {
       for (const [id, callback] of timers) { timers.delete(id); callback(); }
       await new Promise(resolve => setImmediate(resolve));
     },
+    unmount: async () => {
+      for (const slot of slots) slot?.cleanup?.();
+      await new Promise(resolve => setImmediate(resolve));
+    },
   };
 }
 
@@ -83,6 +87,15 @@ test("rapid edits save only latest value", async () => {
   h.render().changeValue("18"); h.render();
   await h.debounce();
   assert.deepEqual(h.saves, [18]);
+});
+test("changing period flushes a pending grade edit on unmount", async () => {
+  const h = harness();
+  h.render().changeValue("17");
+  h.render();
+  await h.unmount();
+  assert.deepEqual(h.saves, [17]);
+  await h.debounce();
+  assert.deepEqual(h.saves, [17]);
 });
 test("writes are serialized and stale completion does not refresh current draft", async () => {
   const h = harness();
@@ -160,13 +173,13 @@ test("grade state treats simulations as flexible and checks complete weights", (
 
 test("average includes complete simulations and failed courses weighted by ECTS", () => {
   const units = [
-    { name: "A", ects: 6, grades: [{ id: 1, value: 16, weight: 100, is_locked: false }] },
-    { name: "B", ects: 3, grades: [{ id: 2, value: 4, weight: 100, is_locked: true }] },
-    { name: "C", ects: 9, grades: [{ id: 3, value: null, weight: 100, is_locked: false }] },
-    { name: "D", ects: 9, grades: [{ id: 4, value: 20, weight: 50, is_locked: true }] },
+    { id: 1, name: "A", ects: 6, grades: [{ id: 1, value: 16, weight: 100, is_locked: false }] },
+    { id: 2, name: "B", ects: 3, grades: [{ id: 2, value: 4, weight: 100, is_locked: true }] },
+    { id: 3, name: "C", ects: 9, grades: [{ id: 3, value: null, weight: 100, is_locked: false }] },
+    { id: 4, name: "D", ects: 9, grades: [{ id: 4, value: 20, weight: 50, is_locked: true }] },
   ];
   assert.deepEqual(calculateAverage(units), { average: 12, provisional: true });
   assert.deepEqual(calculateAverage([units[1]]), { average: 4, provisional: false });
   assert.deepEqual(calculateAverage([units[2]]), { average: null, provisional: false });
-  assert.deepEqual(calculateAverage(units, { A: { 1: 0 } }), { average: 4 / 3, provisional: true });
+  assert.deepEqual(calculateAverage(units, { 1: { 1: 0 } }), { average: 4 / 3, provisional: true });
 });

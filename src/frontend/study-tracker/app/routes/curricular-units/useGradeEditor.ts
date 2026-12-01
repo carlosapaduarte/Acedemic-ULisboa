@@ -14,6 +14,13 @@ export function useGradeEditor(
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callbacks = useRef({ save, onPreview, onSaved, onError });
   callbacks.current = { save, onPreview, onSaved, onError };
+  const flushOnUnmount = useRef(flush);
+  flushOnUnmount.current = flush;
+
+  useEffect(() => () => {
+    // Filtering by period unmounts rows that may still have a pending edit.
+    void flushOnUnmount.current().catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!dirty.current) setLocalValue(value === null ? "" : String(value));

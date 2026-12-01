@@ -269,6 +269,13 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         disableBeacon: true,
       },
       {
+        target: ".tutorial-target-uc-period",
+        placement: "top" as const,
+        content: t("tutorial:uc_period"),
+        spotlightClicks: true,
+        disableOverlayClose: true,
+      },
+      {
         target: ".tutorial-target-uc-empty-form",
         placement: "top" as const,
         content:
@@ -461,11 +468,20 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
 
   useEffect(() => {
     if (run && tutorialKey === "page_curricular_units" && stepIndex === 1) {
-      const checkUCreated = setInterval(() => {
-        const statsExists = document.querySelector(".tutorial-target-uc-stats");
-        if (statsExists) {
-          clearInterval(checkUCreated);
+      const checkPeriod = setInterval(() => {
+        if (document.querySelector(".tutorial-target-uc-stats")) {
+          clearInterval(checkPeriod);
           setStepIndex(2);
+        }
+      }, 500);
+      return () => clearInterval(checkPeriod);
+    }
+    if (run && tutorialKey === "page_curricular_units" && stepIndex === 2) {
+      const checkUCreated = setInterval(() => {
+        const unitExists = document.querySelector(".tutorial-target-uc-card");
+        if (unitExists) {
+          clearInterval(checkUCreated);
+          setStepIndex(3);
         }
       }, 500);
       return () => clearInterval(checkUCreated);

@@ -5,7 +5,7 @@ import { service } from "~/service/service";
 import styles from "./curricularUnitsPage.module.css";
 
 export function useCreateGrade(
-  curricularUnit: string,
+  curricularUnit: number,
   onCuCreated: () => void,
 ) {
   const [name, setName] = useState<string>("");
@@ -36,7 +36,7 @@ export function CreateGrade({
   onGradeCreated,
   totalWeight,
 }: {
-  curricularUnit: string;
+  curricularUnit: number;
   onGradeCreated: () => void;
   totalWeight: number;
 }) {

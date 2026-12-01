@@ -61,7 +61,7 @@ test("excessive weight shows a readable alert and prevents submission", () => {
 
   const render = () => {
     index = 0;
-    return module.exports.CreateGrade({ curricularUnit: "UC", onGradeCreated() {}, totalWeight: 90 });
+    return module.exports.CreateGrade({ curricularUnit: 1, onGradeCreated() {}, totalWeight: 90 });
   };
   const descendants = node => React.isValidElement(node)
     ? [node, ...React.Children.toArray(node.props.children).flatMap(descendants)]
