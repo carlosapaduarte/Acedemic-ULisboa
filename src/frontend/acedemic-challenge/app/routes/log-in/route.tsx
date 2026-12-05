@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import ShareProgressPage from "~/routes/log-in/ShareProgressPage/ShareProgressPage";
 import QuizPage from "~/routes/log-in/QuizPage/QuizPage";
 import SelectLevelPage from "~/routes/log-in/SelectLevelPage/SelectLevelPage";
 import AvatarSelectionPage from "~/routes/log-in/AvatarSelectionPage/AvatarSelectionPage";
@@ -16,7 +15,6 @@ import { markAuthenticationSucceeded, markVisitAuthenticated, returningVisitActi
 type Views =
     | "initial"
     | "authentication"
-    | "shareProgress"
     | "chooseLevel"
     | "quiz"
     | "selectAvatar";
@@ -48,7 +46,7 @@ function CurrentView() {
                         .then(data => setUserId(data.id))
                         .catch(console.error);
                     }
-                    setCurrentView("chooseLevel");
+                    setCurrentView("selectAvatar");
                 } else {
                     markVisitAuthenticated();
                     navigate(`/`);
@@ -93,14 +91,12 @@ function CurrentView() {
                     </div>
                 </div>
             );
-        case "shareProgress":
-            return <ShareProgressPage onShareSelected={() => setCurrentView("chooseLevel")} />;
         case "chooseLevel":
-            return <SelectLevelPage onLevelSelected={() => setCurrentView("selectAvatar")} onStartQuizClick={() => setCurrentView("quiz")} />;
+            return <SelectLevelPage onLevelSelected={() => navigate(`/`)} onStartQuizClick={() => setCurrentView("quiz")} />;
         case "quiz":
-            return <QuizPage userId={userId!} onLevelSelected={() => setCurrentView("selectAvatar")} />;
+            return <QuizPage userId={userId!} onLevelSelected={() => navigate(`/`)} />;
         case "selectAvatar":
-            return <AvatarSelectionPage onComplete={() => navigate(`/`)} />;
+            return <AvatarSelectionPage onComplete={() => setCurrentView("chooseLevel")} />;
         default:
             return <h1>{t("login:error_state", "Should not have arrived here!")}</h1>;
     }

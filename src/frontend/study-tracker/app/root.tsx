@@ -168,7 +168,10 @@ export function App() {
 
           <AppBar aria-hidden={loading ? true : undefined} />
           <main className="mainContentContainer" aria-hidden={loading}>
-            <ReactErrorBoundary fallback={<h1>{t("error:title")}</h1>}>
+            <ReactErrorBoundary
+              resetKeys={[location.pathname]}
+              fallback={<h1>{t("error:title")}</h1>}
+            >
               <GlobalErrorController>
                 <Outlet />
               </GlobalErrorController>

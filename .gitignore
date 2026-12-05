@@ -37,4 +37,5 @@ __pycache__/
 *.pyc
 analise_tese/dados_brutos/
 analise_tese/outputs/
+tese-pdf/
 src/backend/venv

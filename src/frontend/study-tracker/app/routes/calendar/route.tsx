@@ -22,6 +22,7 @@ import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 import { utils } from "~/utils";
 import { getEventStyleProps } from "~/utils/eventColors";
 import { getCalendarMessages } from "../../calendarUtils";
+import { filterCalendarEvents } from "./calendarFilters";
 moment.locale("pt");
 import { FaListCheck, FaFilter, FaCheck } from "react-icons/fa6";
 import {
@@ -736,52 +737,10 @@ function MyCalendar() {
     new Set([]),
   );
 
-  const filteredEvents = React.useMemo(() => {
-    if (selectedFilters === "all" || selectedFilters.size === 0) {
-      return events;
-    }
-
-    return events.filter((event) => {
-      const resource = event.resource as CalendarEventResource;
-
-      if (selectedFilters.has("classes_only")) {
-        const eventTags = resource.tags || [];
-
-        const hasClassTag = eventTags.some((tagIdentifier) => {
-          const foundTag = userTags.find(
-            (t) =>
-              t.id === tagIdentifier ||
-              t.name_pt === tagIdentifier ||
-              t.name_en === tagIdentifier,
-          );
-
-          const namesToCheck: string[] = [];
-          if (foundTag) {
-            if (foundTag.name_pt) namesToCheck.push(foundTag.name_pt);
-            if (foundTag.name_en) namesToCheck.push(foundTag.name_en);
-            // @ts-ignore
-            if (foundTag.name) namesToCheck.push(foundTag.name);
-          }
-          if (typeof tagIdentifier === "string") {
-            namesToCheck.push(tagIdentifier);
-          }
-
-          return namesToCheck.some((n) => {
-            const lower = n.toLowerCase().trim();
-            return lower === "aula" || lower === "classes";
-          });
-        });
-
-        if (!hasClassTag) return false;
-      }
-
-      if (selectedFilters.has("recurring_only")) {
-        if (!resource.everyDay && !resource.everyWeek) return false;
-      }
-
-      return true;
-    });
-  }, [events, selectedFilters, userTags]);
+  const filteredEvents = React.useMemo(
+    () => filterCalendarEvents(events as (CalendarEvent & { resource?: CalendarEventResource })[], selectedFilters, userTags),
+    [events, selectedFilters, userTags],
+  );
 
   useEffect(() => {
     refreshUserEvents();

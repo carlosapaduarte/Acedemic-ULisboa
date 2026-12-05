@@ -53,7 +53,7 @@ class MetricsMigrationSqlTests(unittest.TestCase):
 
     def test_revision_is_on_the_single_head_branch(self):
         script = ScriptDirectory(str(BACKEND / "migrations"))
-        self.assertEqual(script.get_heads(), ["d5e6f7a8b9c0"])
+        self.assertEqual(script.get_heads(), ["e7f8a9b0c1d2"])
         self.assertEqual(script.get_revision("b2c3d4e5f6a7").down_revision, migration.revision)
         self.assertEqual(migration.down_revision, "e6a7b8c9d0e1")
 

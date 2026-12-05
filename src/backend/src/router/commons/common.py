@@ -9,6 +9,7 @@ import jwt
 from sqlalchemy import or_
 from service.gamification import core as gamification_service
 from repository.sql.models.models import TagModel, UserModel, UserTagLink, STCurricularUnitModel
+from repository.sql.study_tracker.uc_archives import move_uc_archive
 from pydantic import BaseModel
 #from service.common.badge_service import 
 from repository.sql.models.database import get_session as get_db_session
@@ -448,6 +449,11 @@ def update_user_tag(
                         )
 
                     for curricular_unit in curricular_units:
+                        move_uc_archive(
+                            db, current_user_id,
+                            (curricular_unit.name, curricular_unit.semester, curricular_unit.academic_year),
+                            (canonical_name, curricular_unit.semester, curricular_unit.academic_year),
+                        )
                         curricular_unit.name = canonical_name
                         db.add(curricular_unit)
 

@@ -1,11 +1,13 @@
-import { useOutletContext, useParams, useNavigate } from "@remix-run/react";
+import { useOutletContext, useParams, useNavigate, Link } from "@remix-run/react";
 import { service, Task, Tag } from "~/service/service";
 import { useTranslation } from "react-i18next";
 import styles from "./taskPage.module.css";
 import classNames from "classnames";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
-import React, { memo, useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
+import { NotAuthorizedError } from "~/service/error";
+import { createRequestGuard } from "~/routes/tasks/requestGuard";
 import { TaskList } from "~/routes/tasks/TaskList";
 import { TaskCheckbox } from "~/components/Checkbox/TaskCheckbox";
 import { EditTaskButton } from "./EditTask";
@@ -16,34 +18,63 @@ function useTask(
   taskId: string | undefined
 ) {
   const setGlobalError = useSetGlobalError();
+  const { notify } = useAppFeedback();
+  const { t } = useTranslation(["task"]);
   const [task, setTask] = useState<Task | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
+  const guard = useRef(createRequestGuard());
+
+  const handleError = useCallback(
+    (error: unknown, message: string) => {
+      if (error instanceof NotAuthorizedError) {
+        setGlobalError(error);
+      } else {
+        notify({ type: "error", message });
+      }
+    },
+    [setGlobalError, notify]
+  );
 
   useEffect(() => {
-    if (!taskId) {
-      return;
-    }
+    const currentGuard = createRequestGuard();
+    guard.current = currentGuard;
     setTask(undefined);
+    if (!taskId || Number.isNaN(parseInt(taskId, 10))) {
+      setLoading(false);
+      return () => currentGuard.dispose();
+    }
+    setLoading(true);
+    const isCurrent = currentGuard.start();
 
     service
       .getTask(parseInt(taskId, 10))
       .then((fullTask: Task) => {
-        setTask(fullTask);
+        if (isCurrent()) setTask(fullTask);
       })
       .catch((error) => {
-        setGlobalError(error);
+        if (isCurrent() && error instanceof NotAuthorizedError) {
+          setGlobalError(error);
+        }
+      })
+      .finally(() => {
+        if (isCurrent()) setLoading(false);
       });
+    return () => currentGuard.dispose();
   }, [taskId, setGlobalError]);
 
   function refreshTask() {
     if (!task) {
       return;
     }
+    const isCurrent = guard.current.start();
     service
       .getTask(task.id)
       .then((updatedTask: Task) => {
-        setTask(updatedTask);
+        if (isCurrent()) setTask(updatedTask);
       })
-      .catch((error) => setGlobalError(error));
+      .catch((error) => {
+        if (isCurrent()) handleError(error, t("task:load_error"));
+      });
   }
 
   function updateTaskStatus(newStatus: string) {
@@ -56,7 +87,7 @@ function useTask(
         refreshTask();
         refreshTasks();
       })
-      .catch((error) => setGlobalError(error));
+      .catch((error) => handleError(error, t("task:status_update_error")));
   }
 
   function deleteTask(): Promise<void> {
@@ -66,7 +97,7 @@ function useTask(
     return service.deleteTask(task.id);
   }
 
-  return { task, refreshTask, updateTaskStatus, deleteTask };
+  return { task, loading, refreshTask, updateTaskStatus, deleteTask };
 }
 
 const TitleAndCheckboxSection = memo(function TitleAndCheckboxSection({
@@ -165,15 +196,8 @@ const TagsSection = memo(function TagsSection({
 }) {
   const { t } = useTranslation(["task"]);
   const selectedTags = !isLoading
-    ? availableTags.filter((tag) => selectedTagIds.includes(tag.id.toString()))
+    ? availableTags.filter((tag) => (selectedTagIds ?? []).includes(tag.id.toString()))
     : [];
-
-  console.log("DEBUG TAGS:", {
-    isLoading: isLoading,
-    "IDs da Tarefa (selectedTagIds)": selectedTagIds,
-    "Lista de TODAS as Tags (availableTags)": availableTags,
-    "Tags Selecionadas (selectedTags)": selectedTags,
-  });
 
   //TODO: traduzir tudo
   return (
@@ -245,7 +269,7 @@ function RenderPage() {
 
   const navigate = useNavigate();
 
-  const { task, refreshTask, updateTaskStatus, deleteTask } = useTask(
+  const { task, loading, refreshTask, updateTaskStatus, deleteTask } = useTask(
     tasks,
     refreshTasks,
     taskId
@@ -256,19 +280,27 @@ function RenderPage() {
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
   const [isLoadingTags, setIsLoadingTags] = useState(true);
   const setGlobalError = useSetGlobalError();
+  const { notify } = useAppFeedback();
 
   useEffect(() => {
+    let active = true;
     setIsLoadingTags(true);
     service
       .fetchUserTags()
       .then((tags) => {
-        setAvailableTags(tags);
-        setIsLoadingTags(false);
+        if (active) setAvailableTags(tags);
       })
       .catch((err) => {
-        setGlobalError(err);
-        setIsLoadingTags(false);
+        if (!active) return;
+        if (err instanceof NotAuthorizedError) setGlobalError(err);
+        setAvailableTags([]);
+      })
+      .finally(() => {
+        if (active) setIsLoadingTags(false);
       });
+    return () => {
+      active = false;
+    };
   }, [setGlobalError]);
 
   const handleDeleteTask = async () => {
@@ -287,23 +319,29 @@ function RenderPage() {
         refreshTasks();
         navigate("/tasks");
       } catch (error) {
-        setGlobalError(error as Error);
+        if (error instanceof NotAuthorizedError) {
+          setGlobalError(error);
+        } else {
+          notify({ type: "error", message: t("task:delete_error") });
+        }
       }
     }
   };
 
-  if (!tasks) {
-    return <h2>Loading task...</h2>;
+  if (loading) {
+    return <h2>{t("task:loading")}</h2>;
   }
 
   if (!task) {
-    return <h2>Task not found</h2>;
+    return (
+      <div>
+        <h2>{t("task:not_found")}</h2>
+        <Link to="/tasks">{t("task:back_to_tasks")}</Link>
+      </div>
+    );
   }
 
-  const taskIdNumber = taskId ? parseInt(taskId, 10) : undefined;
-  if (!taskIdNumber) {
-    return <h2>Task ID is not valid</h2>;
-  }
+  const taskIdNumber = task.id;
   //TODO: meter aqui a seção de subtarefas
 
   return (

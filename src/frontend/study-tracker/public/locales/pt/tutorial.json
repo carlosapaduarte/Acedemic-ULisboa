@@ -56,5 +56,6 @@
   "close": "Fechar",
   "last": "Concluir",
   "next": "Próximo",
+  "next_with_progress": "Seguinte (passo {step} de {steps})",
   "skip": "Saltar"
 }

@@ -28,9 +28,6 @@ export default function Challenges({
     const challenges = currentBatchDay.challenges;
 
     const handleCompleteClick = (challenge: Challenge) => {
-        console.log("DESAFIO CLICADO:", challenge);
-        
-
         // Se o desafio tem uma pergunta, abre o modal
         if (challenge.reflection_prompt) {
             setSelectedChallenge(challenge);
@@ -61,6 +58,15 @@ export default function Challenges({
     // Per challenge, there is a "Mark Complete" button
     return (
         <div className={styles.challengeWrapper}>
+            {/* Rendered once, outside any button: portal clicks still bubble through React parents. */}
+            {isModalOpen && selectedChallenge && (
+                <ReflectionModal
+                    key={selectedChallenge.id}
+                    challenge={selectedChallenge}
+                    onSubmit={handleModalSubmit}
+                    onClose={handleModalClose}
+                />
+            )}
             {currentBatchDay.level == 1 || currentBatchDay.level == 2 ? (
                 <div
                     key={challenges[0].id}
@@ -210,9 +216,6 @@ export default function Challenges({
                                                             >
                                                                 {t(
                                                                     "dashboard:mark_complete",
-                                                                )}
-                                                                {isModalOpen && selectedChallenge && (
-                                                                    <ReflectionModal challenge={selectedChallenge} onSubmit={handleModalSubmit} onClose={handleModalClose} />
                                                                 )}
                                                             </button>
                                                         </div>

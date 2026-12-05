@@ -11,13 +11,13 @@ has expired. Explicit logout disables automatic SSO until the user signs in
 again. A new browser has no visit history. If an automatic attempt fails,
 return to the app in the same tab to reach the manual login screen.
 
+New ULisboa accounts select an avatar immediately after authentication and
+then continue to the app. Setup does not ask about notifications or sharing
+progress, and existing preferences are not changed.
+
 - **User Account Setup**:
     - Integration with ULisboa accounts for seamless login.
     - Option to set username, avatar, and email manually if ULisboa integration is unavailable.
-
-- **User Preferences**:
-    - Weekly planning prompts.
-    - Option to share progress with peers or keep it private.
 
 ---
 
@@ -31,6 +31,11 @@ return to the app in the same tab to reach the manual login screen.
 
 - Monthly, weekly, and daily views.
 - Customizable tags for events (e.g., study, personal, deadlines).
+- Filters: **Classes only** shows events with the predefined, non-editable
+  `Aula`/`Class` tag (matched by tag ID, so custom or UC tags with similar
+  names are excluded); **Recurring only** shows daily and weekly events. When
+  both are selected, events must match both
+  (`node --experimental-strip-types --test .\tests\calendar-filters.test.mjs`).
 
 #### 2.3 Schedule
 
@@ -68,6 +73,14 @@ and personal growth.
 
 ## Technical Notes
 
+### Error handling on navigation
+
+The root error boundary and the global error state reset whenever the route
+changes, so a transient failure never stays stuck on other pages. Task pages
+only escalate `NotAuthorizedError` to the global error; other failures show a
+toast or a "task not found" state, and stale responses are ignored after
+leaving the page (`routes/tasks/requestGuard.ts`).
+
 ### Note persistence
 
 Notes use Tiptap HTML, including formatting, and autosave via
@@ -92,6 +105,22 @@ This procedure must not be reported as verified by isolated tests alone.
 node --experimental-strip-types --test .\tests\note-autosave.test.mjs
 ```
 
+### Curricular unit folders and search
+
+Creating a curricular unit also creates its Notes folder at
+`<academic year> > <n>.º Semestre > <UC name>` (e.g. `2026/2027 > 1.º Semestre > Cálculo`).
+Folders are reused, never duplicated. Editing the UC name or period, or renaming
+its UC tag, moves or renames the folder together with its notes. Deleting a UC
+keeps its folder. Migration `e7f8a9b0c1d2` creates the folders for existing UCs.
+
+The Notes search is available at every level. It searches all folders and
+subfolders, including root files, ignores case and accents, and shows each
+result's location.
+
+```powershell
+node --experimental-strip-types --test .\tests\notes-search.test.mjs
+```
+
 The new-event form loads the predefined Study, Class, Self-care, Leisure and
 Project tags alongside personal and UC tags. The backend restores missing
 default associations for existing accounts. A failed tag request displays a
@@ -103,6 +132,12 @@ typing. Writes for each grade are serialized; failed saves display an error and
 leave the values as unconfirmed simulations. Creating/deleting assessments
 reloads the data automatically, without a browser refresh.
 
+The padlock marks a grade as final (locked, counted as guaranteed and not
+editable) or as a simulation (unlocked). When only one component remains
+unlocked, the UC card shows a single summary with the grade needed in it to
+reach the target (or the minimum grade if no target is set), rounded up to one
+decimal. **See other scenarios** expands the list of final grades from 10 to 20.
+
 ```powershell
 node --experimental-strip-types --test .\tests\grade-editor.test.mjs
 ```
@@ -110,10 +145,14 @@ node --experimental-strip-types --test .\tests\grade-editor.test.mjs
 ### Curricular units by academic period
 
 The period selector is available even before creating the first UC. Select a
-semester and consecutive academic year (for example `2026/2027`), then save to
-consult that period. Year suggestions include historical records but do not
-restrict valid manual input. Failed saves retain the previous view and the
-entered draft, with a local error rather than replacing the page.
+semester and an academic year, then save to consult that period. The academic
+year field is a combobox: open the list of suggestions (recent years plus
+historical records) or type the year. Input is always kept in the `20XX/20YY`
+format with consecutive years; typing the first year completes the second one.
+When no year is set, the current academic year is prefilled. A new academic
+year starts in September (September 2026 – July 2027 is `2026/2027`; August
+still belongs to the year that is ending). Failed saves retain the previous view
+and the entered draft, with a local error rather than replacing the page.
 
 The UC list, count, ECTS and weighted average use only the selected period.
 New UCs inherit it; editing a UC can move it to another period without moving
@@ -126,7 +165,7 @@ Deploy with backend migration `d5e6f7a8b9c0` and its matching ID-based API.
 UC tags remain name-based and shared across periods.
 
 ```powershell
-node --test .\tests\academic-periods.test.mjs .\tests\academic-period-page.test.mjs .\tests\grade-editor.test.mjs
+node --test .\tests\academic-periods.test.mjs .\tests\academic-period-page.test.mjs .\tests\academic-year-combobox.test.mjs .\tests\grade-editor.test.mjs
 ```
 
 ### Statistics and Pomodoro accounting

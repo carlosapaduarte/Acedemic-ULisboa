@@ -9,9 +9,9 @@ import { RequireAuthn } from "~/components/auth/RequireAuthn";
 import styles from "./curricularUnitsPage.module.css";
 import { CreateGrade } from "./CreateGrade";
 import { useGradeEditor } from "./useGradeEditor";
-import { calculateAverage, calculateGradeState, GradePreviews } from "./gradeCalculations";
+import { calculateAverage, calculateGradeState, gradeScenarios, GradePreviews, neededGrade, roundGradeUp } from "./gradeCalculations";
 import { AcademicPeriodFields } from "./AcademicPeriodFields";
-import { academicYearOptions, filterCurricularUnits, isDefinedAcademicPeriod } from "./academicPeriods";
+import { academicYearOptions, filterCurricularUnits, isDefinedAcademicPeriod, withDefaultAcademicYear } from "./academicPeriods";
 import {
   FaPlus,
   FaLock,
@@ -276,10 +276,10 @@ function CurricularUnitCard({
   const { t } = useTranslation(["curricular_units", "common"]);
   const { confirmAction } = useAppFeedback();
   const setGlobalError = useSetGlobalError();
-  const [isScenariosOpen, setIsScenariosOpen] = useState(true);
+  const [isScenariosOpen, setIsScenariosOpen] = useState(false);
 
   const [isEditingUC, setIsEditingUC] = useState(false);
-  const [editPeriod, setEditPeriod] = useState<AcademicPeriod>({ semester: cu.semester, academic_year: cu.academic_year });
+  const [editPeriod, setEditPeriod] = useState<AcademicPeriod>(withDefaultAcademicYear({ semester: cu.semester, academic_year: cu.academic_year }));
   const [editError, setEditError] = useState<string>();
   const [targetError, setTargetError] = useState<string>();
   const [savingUC, setSavingUC] = useState(false);
@@ -313,7 +313,7 @@ function CurricularUnitCard({
   const hasTarget = !isNaN(targetGrade) && localTarget !== "";
 
   const handleStartEdit = () => {
-    setEditPeriod({ semester: cu.semester, academic_year: cu.academic_year });
+    setEditPeriod(withDefaultAcademicYear({ semester: cu.semester, academic_year: cu.academic_year }));
     setEditError(undefined);
     setEditName(cu.name);
     setEditEcts((cu.ects ?? 6).toString());
@@ -413,6 +413,7 @@ function CurricularUnitCard({
 
   let neededMessage = "";
   let neededIcon: ReactNode = null;
+  let targetSummary = "";
 
   if (!isTotalWeight100) {
     neededMessage = t("curricular_units:weight_incomplete", { weight: Math.max(0, 100 - totalWeight).toFixed(2) });
@@ -435,9 +436,15 @@ function CurricularUnitCard({
         "curricular_units:insight_guaranteed",
         "A tua meta já está garantida!",
       );
+  } else if (targetComponent) {
+    targetSummary = t(hasTarget ? "curricular_units:scenario_summary_target" : "curricular_units:scenario_summary_min", {
+      needed: roundGradeUp(neededGrade(effectiveTarget, lockedPoints, targetComponent.weight)).toFixed(1),
+      component: targetComponent.name || `${t("curricular_units:default_evaluation_name")} ${cu.grades.indexOf(targetComponent) + 1}`,
+      target: effectiveTarget,
+    });
   } else if (gradeState.flexibleWeight > 0) {
     neededMessage = t("curricular_units:insight_needed_general", {
-      needed: ((effectiveTarget - lockedPoints) / (gradeState.flexibleWeight / 100)).toFixed(2),
+      needed: neededGrade(effectiveTarget, lockedPoints, gradeState.flexibleWeight).toFixed(2),
       weight: gradeState.flexibleWeight.toFixed(2),
       target: effectiveTarget,
     });
@@ -445,17 +452,7 @@ function CurricularUnitCard({
     neededMessage = t("curricular_units:insight_failed");
   }
 
-  const possibleFinalGrades = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-  const simulationScenarios =
-    canShowScenarios && targetComponent
-      ? possibleFinalGrades
-          .map((finalGrade) => {
-            const needed =
-              (finalGrade - lockedPoints) / (targetComponent.weight / 100);
-            return { finalGrade, needed };
-          })
-          .filter((s) => s.needed >= 0 && s.needed <= 20)
-      : [];
+  const simulationScenarios = targetComponent ? gradeScenarios(lockedPoints, targetComponent.weight) : [];
 
   return (
     <div className={`tutorial-target-uc-card`}>
@@ -606,43 +603,52 @@ function CurricularUnitCard({
             </div>
           </div>
 
-          <p className={styles.simulationText}>
-            {neededIcon}
-            {neededMessage}
-          </p>
+          {neededMessage && (
+            <p className={styles.simulationText}>
+              {neededIcon}
+              {neededMessage}
+            </p>
+          )}
         </div>
 
-        {canShowScenarios &&
-          simulationScenarios.length > 0 &&
-          targetComponent && (
-            <div className={styles.scenariosContainer}>
-              <div
-                className={styles.scenariosHeader}
-                onClick={() => setIsScenariosOpen(!isScenariosOpen)}
-              >
-                <h4 className={styles.scenariosTitle}>
-                  {t("curricular_units:scenarios_title", {
-                    weight: targetComponent.weight,
-                  })}
-                </h4>
-                <span className={styles.scenariosIcon}>
-                  {isScenariosOpen ? <FaChevronUp /> : <FaChevronDown />}
-                </span>
-              </div>
-              {isScenariosOpen && (
-                <ul className={styles.scenariosList}>
-                  {simulationScenarios.map((scenario, i) => (
-                    <li key={i} className={styles.scenariosItem}>
-                      {t("curricular_units:scenario_item", {
-                        needed: scenario.needed.toFixed(1),
-                        finalGrade: scenario.finalGrade,
-                      })}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+        {targetSummary && targetComponent && (
+          <div className={styles.scenariosContainer}>
+            <p className={styles.scenarioSummary}>
+              <FaBullseye aria-hidden="true" /> {targetSummary}
+            </p>
+            {simulationScenarios.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className={styles.scenariosToggle}
+                  aria-expanded={isScenariosOpen}
+                  aria-controls={`scenarios-${cu.id}`}
+                  onClick={() => setIsScenariosOpen(open => !open)}
+                >
+                  {t(isScenariosOpen ? "curricular_units:scenarios_hide" : "curricular_units:scenarios_show")}
+                  {isScenariosOpen ? <FaChevronUp aria-hidden="true" /> : <FaChevronDown aria-hidden="true" />}
+                </button>
+                {isScenariosOpen && (
+                  <div id={`scenarios-${cu.id}`}>
+                    <h4 className={styles.scenariosTitle}>
+                      {t("curricular_units:scenarios_title", { weight: targetComponent.weight })}
+                    </h4>
+                    <ul className={styles.scenariosList}>
+                      {simulationScenarios.map(scenario => (
+                        <li key={scenario.finalGrade} className={styles.scenariosItem}>
+                          {t("curricular_units:scenario_item", {
+                            needed: roundGradeUp(scenario.needed).toFixed(1),
+                            finalGrade: scenario.finalGrade,
+                          })}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {cu.grades.length > 0 && (
           <div className={styles.gradeList}>
@@ -683,7 +689,7 @@ function AssignCurricularUnitPeriod({ cu, initialPeriod, years, onAssigned }: {
   onAssigned: () => void;
 }) {
   const { t } = useTranslation("curricular_units");
-  const [draft, setDraft] = useState(initialPeriod);
+  const [draft, setDraft] = useState(withDefaultAcademicYear(initialPeriod));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -765,7 +771,7 @@ export default function CurricularUnitsPage() {
         if (!active) return;
         if (version === refreshVersion.current) setCuList(units);
         setPeriod(savedPeriod);
-        setDraftPeriod(savedPeriod);
+        setDraftPeriod(withDefaultAcademicYear(savedPeriod));
         if ((savedPeriod.semester !== null || savedPeriod.academic_year !== null) && !isDefinedAcademicPeriod(savedPeriod)) {
           setPeriodError(t("curricular_units:invalid_period"));
         }

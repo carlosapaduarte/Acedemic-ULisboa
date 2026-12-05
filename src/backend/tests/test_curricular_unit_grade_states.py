@@ -17,7 +17,7 @@ from sqlmodel import Session, create_engine
 
 from domain.study_tracker import Grade
 from exception import AlreadyExistsException, InvalidInputException, NotFoundException
-from repository.sql.models.models import STCurricularUnitModel, STGradeModel, TagModel, UserTagLink
+from repository.sql.models.models import STArchiveModel, STCurricularUnitModel, STFileModel, STGradeModel, TagModel, UserTagLink
 from repository.sql.study_tracker import repo_sql
 from router.commons.common import update_user_tag
 from router.study_tracker.dtos.input_dtos import (
@@ -36,6 +36,8 @@ class CurricularUnitGradeTests(unittest.TestCase):
         STGradeModel.__table__.create(self.engine)
         TagModel.__table__.create(self.engine)
         UserTagLink.__table__.create(self.engine)
+        STArchiveModel.__table__.create(self.engine)
+        STFileModel.__table__.create(self.engine)
         with self.engine.begin() as conn:
             conn.execute(text("INSERT INTO st_curricular_unit (id, name, user_id, ects, min_grade, semester, academic_year) VALUES (1, 'Math', 1, 6, 9.5, 1, '2026/2027'), (2, 'Math', 2, 6, 9.5, 1, '2026/2027'), (3, 'Other', 1, 6, 9.5, 1, '2026/2027')"))
         patcher = patch.object(repo_sql, "engine", self.engine)
@@ -154,6 +156,50 @@ class CurricularUnitGradeTests(unittest.TestCase):
         with Session(self.engine) as session:
             self.assertEqual({tag.name_pt for tag in session.exec(repo_sql.select(TagModel)).all()}, {"Math", "Calculus"})
         self.assertEqual(self.repo.get_curricular_units(1, 2, "2026/2027")[0].name, "Math")
+
+    def folder_paths(self, user_id=1):
+        with Session(self.engine) as session:
+            archives = {a.id: a for a in session.exec(repo_sql.select(STArchiveModel).where(STArchiveModel.user_id == user_id)).all()}
+        def path(archive):
+            return path(archives[archive.parent_archive_id]) + [archive.name] if archive.parent_archive_id else [archive.name]
+        return sorted(" > ".join(path(a)) for a in archives.values())
+
+    def test_creating_a_uc_creates_its_period_folder_once(self):
+        with patch.object(repo_sql.CommonsSqlRepo, "get_user_or_raise"):
+            self.repo.create_curricular_unit(1, "Math", 6, 9.5, 2, "2026/2027")
+            self.repo.create_curricular_unit(1, "Physics", 6, 9.5, 2, "2026/2027")
+            self.repo.create_curricular_unit(1, "Math", 6, 9.5, 1, "2027/2028")
+        self.assertEqual(self.folder_paths(), [
+            "2026/2027", "2026/2027 > 2.º Semestre", "2026/2027 > 2.º Semestre > Math",
+            "2026/2027 > 2.º Semestre > Physics", "2027/2028", "2027/2028 > 1.º Semestre",
+            "2027/2028 > 1.º Semestre > Math",
+        ])
+        self.assertEqual(self.folder_paths(2), [])
+
+    def test_editing_a_uc_moves_its_folder_and_notes(self):
+        with patch.object(repo_sql.CommonsSqlRepo, "get_user_or_raise"):
+            self.repo.create_curricular_unit(1, "Math", 6, 9.5, 2, "2026/2027")
+        with Session(self.engine) as session:
+            folder = session.exec(repo_sql.select(STArchiveModel).where(STArchiveModel.name == "Math")).one()
+            folder_id = folder.id
+            session.add(STFileModel(name="Summary", text="", user_id=1, archive_id=folder_id))
+            session.commit()
+        unit_id = self.repo.get_curricular_units(1, 2, "2026/2027")[0].id
+        self.repo.update_curricular_unit(1, unit_id, "Calculus", 6, 9.5, None, 1, "2027/2028")
+        self.assertIn("2027/2028 > 1.º Semestre > Calculus", self.folder_paths())
+        self.assertNotIn("2026/2027 > 2.º Semestre > Math", self.folder_paths())
+        with Session(self.engine) as session:
+            moved = session.get(STArchiveModel, folder_id)
+            self.assertEqual((moved.name, [f.name for f in moved.files]), ("Calculus", ["Summary"]))
+
+    def test_uc_tag_rename_renames_folders(self):
+        with patch.object(repo_sql.CommonsSqlRepo, "get_user_or_raise"):
+            self.repo.create_curricular_unit(1, "Math", 6, 9.5, 2, "2026/2027")
+        with Session(self.engine) as session:
+            tag = session.exec(repo_sql.select(TagModel)).one()
+            update_user_tag(tag.id, UpdateTagInputDto(name_pt="Calculus"), 1, session)
+        self.assertIn("2026/2027 > 2.º Semestre > Calculus", self.folder_paths())
+        self.assertNotIn("2026/2027 > 2.º Semestre > Math", self.folder_paths())
 
     def test_input_validation(self):
         for invalid in (-1, 21, float("nan")):
