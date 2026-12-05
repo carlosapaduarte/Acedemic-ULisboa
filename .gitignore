@@ -28,3 +28,14 @@ gradle-app.setting
 node_modules
 
 src/backend/.venv/
+src/frontend/acedemic-challenge/app/service/config.ts
+src/frontend/study-tracker/app/service/config.ts
+*.pem
+whitelist.py
+src/backend/.env
+__pycache__/
+*.pyc
+analise_tese/dados_brutos/
+analise_tese/outputs/
+tese-pdf/
+src/backend/venv

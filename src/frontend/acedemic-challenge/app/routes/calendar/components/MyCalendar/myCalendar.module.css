@@ -1,4 +1,3 @@
-
 .myCalendar {
     padding: 1rem;
 
@@ -70,7 +69,7 @@
 }
 
 .calendarDayContainer {
-    composes: cutButton from '@/components/Button/button.module.css';
+    composes: cutButton from "@/components/Button/button.module.css";
 
     --edge-size: 0.3rem;
     --cut-button-background-color: var(--color-3);
@@ -117,7 +116,9 @@
     }
 }
 
-.calendarDayContainerWrapper .calendarDayContainer:active + .dayChallengeCompleteIndicator {
+.calendarDayContainerWrapper
+    .calendarDayContainer:active
+    + .dayChallengeCompleteIndicator {
     transform: translate(1px, -1px);
 }
 
@@ -145,4 +146,28 @@
 
 .calendarDayText.notCurrentMonth {
     opacity: 0.35;
+}
+
+.awardIcon {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+    filter: drop-shadow(0 0 2px rgba(255, 223, 0, 0.8)); /* Brilho dourado */
+}
+
+/* --- SCROLL HORIZONTAL PARA O CALENDÁRIO EM TELEMÓVEIS --- */
+@media (max-width: 600px) {
+    .myCalendar {
+        scroll-snap-type: x mandatory;
+    }
+
+    .calendarGridContainer {
+        min-width: 230%; 
+    }
+
+    .calendarDayContainerWrapper, .weekHeaderDayContainer {
+        scroll-snap-align: start;
+    }
 }

@@ -1,59 +1,174 @@
-
 .checkboxAndTitleContainer {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .checkboxContainer {
-    flex-grow: 0;
-    flex-shrink: 0;
+  flex-grow: 0;
+  flex-shrink: 0;
 
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .checkboxAndTitleContainer .checkboxContainer .listCheckbox {
-    width: 1.5rem;
-    height: 1.5rem;
-    border-width: 2px;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-width: 2px;
 }
 
 .taskTitleContainer {
-    max-width: 100%;
-    flex-grow: 1;
-
-    margin-left: 0.5rem;
-    padding: 0.25rem 0.5rem;
-
-    display: flex;
-
-    background-color: transparent;
-    border-radius: 0.25rem;
-
-    overflow: hidden;
-
-    &.strikeThrough {
-        text-decoration: line-through;
-    }
-
-    &:hover {
-        text-decoration: underline;
-        background-color: #dc9510;
-    }
-
-    &:hover.strikeThrough {
-        text-decoration: underline line-through;
-    }
+  max-width: 100%;
+  flex-grow: 1;
+  padding: 0.25rem 0.5rem;
+  display: flex;
+  background-color: transparent;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  cursor: pointer;
 }
 
-.taskTitle {
-    max-width: 100%;
-    text-align: left;
-    font-size: 1rem;
+.taskTitleContainer:hover {
+  background-color: var(--color-2);
+}
 
-    text-wrap: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
+.taskTitleContainer.strikeThrough:hover {
+  text-decoration: underline line-through;
+}
+.taskTitle {
+  max-width: 100%;
+  text-align: left;
+  font-size: 1rem;
+  text-wrap: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.deadlineDate {
+  flex-shrink: 0;
+  color: var(--text-color-1);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0.2rem;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-1);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.checkboxAndTitleContainer:hover .actionButton,
+.actionButton:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.actionButton:hover {
+  background-color: var(--color-2);
+  border-color: var(--color-1);
+}
+
+.selectedTask {
+  background-color: var(--color-2);
+  border-radius: 4px;
+}
+
+.completedTask {
+  opacity: 0.6;
+}
+.deleteButton {
+  opacity: 0;
+  pointer-events: none;
+  background: none;
+  border: none;
+  color: var(--color-1);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.35rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease;
+}
+
+.deleteButton:hover {
+  background-color: var(--color-1);
+  color: var(--color-2);
+}
+
+.taskTitleContainer:hover + .deleteButton,
+.taskTitleContainer:hover ~ .deleteButton {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.microTaskToggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-family1);
+  font-size: 1rem;
+  color: var(--text-color-2);
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  padding-left: 0.5rem;
+  opacity: 0.8;
+  transition: opacity 0.2s ease;
+}
+
+.microTaskToggle:hover {
+  opacity: 1;
+}
+
+.iconsContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  flex-shrink: 0;
+}
+
+.priorityIcon {
+  color: var(--color-text-danger);
+  font-size: 0.9rem;
+}
+
+.upcomingIcon {
+  color: #e67e22;
+  font-size: 0.9rem;
+}
+
+.microTaskIcon {
+  color: #f1c40f;
+  font-size: 0.9rem;
+}
+
+.checkboxAndTitleContainer:hover .deleteButton {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .deleteButton {
+    opacity: 1;
+    visibility: visible;
+  }
+  .actionButton {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }

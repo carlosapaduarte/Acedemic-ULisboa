@@ -1,12 +1,31 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useId, useState } from "react";
 import styles from "../createTask.module.css";
-import { Button, Input, Label, TextField } from "react-aria-components";
-import { SlotToWork } from "~/routes/tasks/CreateTask/SlotToWork/SlotToWork";
+import {
+  Button,
+  Dialog,
+  DialogTrigger,
+  Input,
+  Label,
+  Popover,
+  TextField,
+  Modal,
+} from "react-aria-components";
+import { SlotToWork, ModalContent } from "~/routes/tasks/CreateTask/SlotToWork/SlotToWork";
+import { InfoPopover } from "~/components/InfoPopover/InfoPopover";
 import classNames from "classnames";
 import { useTranslation } from "react-i18next";
 import { SlotToWorkDto } from "~/service/output_dtos";
-
-const possibleTags = ["study", "work", "personal", "fun"];
+import { CreateTagModal } from "~/components/TagsModal/CreateTagModal";
+import { Tag } from "~/service/service";
+import { RiSettings5Fill } from "react-icons/ri";
+import { FaTrash } from "react-icons/fa";
+import { FaPlus } from "react-icons/fa6";
+import { useNavigate } from "@remix-run/react";
+import { TagSection } from "~/components/TagSection/TagSection";
+import calendarStyles from "~/routes/calendar/CreateEvent/EventModal.module.css";
+import { SecondModalContext } from "~/routes/tasks/CreateTask/SecondModalContext";
+import slotStyles from "~/routes/tasks/CreateTask/SlotToWork/slotToWork.module.css";
+import { togglePriority } from "~/routes/tasks/priority";
 
 const priorityValues = ["low", "medium", "high"];
 
@@ -68,51 +87,139 @@ const SlotsToWorkSection = React.memo(function SlotsToWorkSection({
   setSlotsToWork: (slotsToWork: SlotToWorkDto[]) => void;
 }) {
   const { t } = useTranslation(["task"]);
-  const [slotAddingQueue, setSlotAddingQueue] = useState<number[]>([]);
+  const { setIsSecondModalOpen, setSecondModalContent, setSecondModalClass } = useContext(SecondModalContext);
 
-  const [slotsToWorkNumber, setSlotsToWorkNumber] = useState(
-    slotsToWork.length
-  );
+  const [localSlots, setLocalSlots] = useState<
+    { id: string; data: SlotToWorkDto | undefined }[]
+  >(() => slotsToWork.map((slot) => ({ id: crypto.randomUUID(), data: slot })));
 
-  function addToSlotAddingQueue(index: number) {
-    setSlotAddingQueue((slotAddingQueue) => [...slotAddingQueue, index]);
-    setTimeout(() => {
-      setSlotAddingQueue((slotAddingQueue) =>
-        slotAddingQueue.filter((i) => i !== index)
+  useEffect(() => {
+    const currentValidCount = localSlots.filter(
+      (s) => s.data !== undefined
+    ).length;
+
+    if (slotsToWork.length > 0 && slotsToWork.length !== currentValidCount) {
+      setLocalSlots(
+        slotsToWork.map((slot) => ({ id: crypto.randomUUID(), data: slot }))
       );
-    }, 1000);
-  }
+    }
+  }, [slotsToWork]);
+
+  useEffect(() => {
+    const validSlots = localSlots
+      .map((s) => s.data)
+      .filter((slot): slot is SlotToWorkDto => slot !== undefined);
+
+    if (JSON.stringify(validSlots) !== JSON.stringify(slotsToWork)) {
+      setSlotsToWork(validSlots);
+    }
+  }, [localSlots]);
+
+  const handleAddDirectly = () => {
+    setSecondModalClass(slotStyles.slotToWorkModal);
+    setSecondModalContent(
+      <ModalContent
+        index={localSlots.length}
+        initialDate={undefined}
+        initialStartTime={undefined}
+        initialEndTime={undefined}
+        onConfirm={(data) => {
+          const [year, month, day] = data.date.split("-").map(Number);
+          const [startH, startM] = data.start.split(":").map(Number);
+          const [endH, endM] = data.end.split(":").map(Number);
+          
+          const startObj = new Date(year, month - 1, day, startH, startM);
+          const endObj = new Date(year, month - 1, day, endH, endM);
+          
+          if (!isNaN(startObj.getTime()) && !isNaN(endObj.getTime())) {
+            setLocalSlots((prev) => [
+              ...prev,
+              { id: crypto.randomUUID(), data: { start: startObj, end: endObj } },
+            ]);
+          }
+        }}
+        onCancel={() => {}} // Se cancelar, não fazemos nada e a caixa fantasma não é criada
+      />
+    );
+    setIsSecondModalOpen(true);
+  };
+
+  const handleRemoveSlot = (idToRemove: string) => {
+    setLocalSlots((prev) => prev.filter((slot) => slot.id !== idToRemove));
+  };
+
+  const handleUpdateSlotData = (idToUpdate: string, data: SlotToWorkDto) => {
+    setLocalSlots((prev) =>
+      prev.map((slot) => {
+        if (slot.id === idToUpdate) {
+          return { ...slot, data: data };
+        }
+        return slot;
+      })
+    );
+  };
+
+  const slotsInfoText = t("task:slots_to_work_info");
 
   return (
     <div className={styles.slotsToWorkSectionContainer}>
-      <h2 className={styles.formSectionTitle}>
-        {t("task:slots_to_work_label")}
-      </h2>
+      <div className={styles.slotsToWorkHeading}>
+        <h2 className={styles.formSectionTitle} style={{ margin: 0 }}>
+          {t("task:slots_to_work_label")}
+        </h2>
+        <InfoPopover
+          content={slotsInfoText}
+          buttonLabel={t("task:slots_to_work_info_label")}
+          className={classNames(styles.infoIcon, styles.slotsInfoIcon)}
+        />
+      </div>
       <div className={styles.slotsToWorkContainer}>
-        {Array.from({ length: slotsToWorkNumber }).map((_, index) => (
-          <SlotToWork
-            key={index}
-            index={index}
-            newlyAdded={slotAddingQueue.includes(index)}
-            onClosePressed={(slot: SlotToWorkDto | undefined) => {
-              if (slot) {
-                console.log(slot);
-                const newSlotsToWork = [...slotsToWork];
-                newSlotsToWork.push(slot);
-                setSlotsToWork(newSlotsToWork);
-              } else console.log("Invalid date");
-            }}
-          />
+        {localSlots.map((slotWrapper, index) => (
+          <div
+            key={slotWrapper.id}
+            style={{ position: "relative", width: "100%" }}
+          >
+            <SlotToWork
+              index={index}
+              initialData={slotWrapper.data}
+              onClosePressed={(data: SlotToWorkDto | undefined) => {
+                if (data) {
+                  handleUpdateSlotData(slotWrapper.id, data);
+                }
+              }}
+            />
+
+            <Button
+              onPress={() => handleRemoveSlot(slotWrapper.id)}
+              style={{
+                position: "absolute",
+                top: "5px",
+                right: "5px",
+                background: "rgba(0,0,0,0.5)",
+                color: "white",
+                border: "none",
+                borderRadius: "50%",
+                width: "24px",
+                height: "24px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                zIndex: 10,
+              }}
+              aria-label="Remover sessão"
+            >
+              <FaTrash size={12} />
+            </Button>
+          </div>
         ))}
       </div>
       <Button
-        onPress={() => {
-          setSlotsToWorkNumber(slotsToWorkNumber + 1);
-          addToSlotAddingQueue(slotsToWorkNumber);
-        }}
+        onPress={handleAddDirectly}
         className={classNames(styles.addSlotToWorkButton)}
       >
-        {t("task:add_slot_to_work")}
+        <FaPlus aria-hidden="true" />
+        {t("task:add_slot_to_work", "Adicionar Sessão de Trabalho")}
       </Button>
     </div>
   );
@@ -127,20 +234,43 @@ const DeadlineSection = React.memo(function DeadlineSection({
 }) {
   const { t } = useTranslation(["task"]);
 
+  function formatLocalDate(value: Date): string {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function formatLocalTime(value: Date): string {
+    const hours = String(value.getHours()).padStart(2, "0");
+    const minutes = String(value.getMinutes()).padStart(2, "0");
+    const seconds = value.getSeconds();
+    return seconds
+      ? `${hours}:${minutes}:${String(seconds).padStart(2, "0")}`
+      : `${hours}:${minutes}`;
+  }
+
   const [date, setDate] = useState<string>(
-    deadline?.toISOString().split("T")[0] ?? ""
+    deadline ? formatLocalDate(deadline) : ""
   );
   const [time, setTime] = useState<string>(
-    deadline?.toISOString().split("T")[1].split(".")[0] ?? ""
+    deadline ? formatLocalTime(deadline) : ""
   );
 
   useEffect(() => {
     if (date) {
-      const combinedDateTime = new Date(date);
-      if (time) {
-        const [hours, minutes] = time.split(":").map(Number);
-        combinedDateTime.setHours(hours, minutes);
-      }
+      const [year, month, day] = date.split("-").map(Number);
+      const [hours = 0, minutes = 0, seconds = 0] = time
+        .split(":")
+        .map(Number);
+      const combinedDateTime = new Date(
+        year,
+        month - 1,
+        day,
+        hours,
+        minutes,
+        seconds,
+      );
       setDeadline(combinedDateTime);
     } else {
       setDeadline(undefined);
@@ -174,28 +304,29 @@ const PrioritySection = React.memo(function PrioritySection({
   priority,
   setPriority,
 }: {
-  priority: string | undefined;
-  setPriority: (priority: string) => void;
+  priority: string | null;
+  setPriority: (priority: string | null) => void;
 }) {
   const { t } = useTranslation(["task"]);
 
   function priorityButtonClickHandler(
     event: React.MouseEvent<HTMLButtonElement>,
-    priority: string
+    selectedPriority: string
   ) {
     event?.preventDefault();
 
-    setPriority(priority);
+    setPriority(togglePriority(priority, selectedPriority));
   }
 
   return (
     <div className={styles.prioritySectionContainer}>
-      <h1 className={styles.formSectionTitle}>{t("task:priority_label")}</h1>
+      <h1 className={styles.formSectionTitle}>{t("task:priority_optional")}</h1>
       <div className={styles.priorityValuesContainer}>
         {priorityValues.map((priorityValue, index) => (
           <button
             key={index}
-            aria-selected={priority === priorityValue}
+            type="button"
+            aria-pressed={priority === priorityValue}
             onClick={(e) => priorityButtonClickHandler(e, priorityValue)}
             className={classNames(
               styles.priorityButton,
@@ -210,45 +341,6 @@ const PrioritySection = React.memo(function PrioritySection({
   );
 });
 
-const TagSection = React.memo(function TagSection({
-  selectedTags,
-  setSelectedTags,
-}: {
-  selectedTags: string[];
-  setSelectedTags: (selectedTags: string[]) => void;
-}) {
-  const { t } = useTranslation(["task"]);
-
-  function tagButtonClickHandler(
-    event: React.MouseEvent<HTMLButtonElement>,
-    tag: string
-  ) {
-    event?.preventDefault();
-
-    if (selectedTags.includes(tag))
-      setSelectedTags(selectedTags.filter((t: string) => t !== tag));
-    else setSelectedTags([...selectedTags, tag]);
-  }
-
-  return (
-    <div className={styles.tagsSectionContainer}>
-      <h1 className={styles.formSectionTitle}>{t("task:tags_label")}</h1>
-      <div className={styles.tagsContainer}>
-        {possibleTags.map((tag: string, index: number) => (
-          <button
-            key={index}
-            aria-selected={selectedTags.includes(tag)}
-            onClick={(e) => tagButtonClickHandler(e, tag)}
-            className={classNames(styles.tag)}
-          >
-            {tag}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-});
-
 export function CreateTaskForm({
   description,
   setDescription,
@@ -256,12 +348,18 @@ export function CreateTaskForm({
   setSlotsToWork,
   deadline,
   setDeadline,
-  selectedTags,
-  setSelectedTags,
   title,
   setTitle,
   priority,
   setPriority,
+  selectedTagIds,
+  setSelectedTagIds,
+  availableTags,
+  refreshTags,
+  setIsEditTagModalOpen,
+  setIsCreateTagModalOpen,
+  isMicroTask,
+  setIsMicroTask,
 }: {
   description: string | undefined;
   setDescription: (description: string) => void;
@@ -269,30 +367,68 @@ export function CreateTaskForm({
   setSlotsToWork: (slotsToWork: SlotToWorkDto[]) => void;
   deadline: Date | undefined;
   setDeadline: (deadline: Date | undefined) => void;
-  selectedTags: string[];
-  setSelectedTags: (selectedTags: string[]) => void;
   title: string | undefined;
   setTitle: (title: string) => void;
-  priority: string | undefined;
-  setPriority: (priority: string) => void;
+  priority: string | null;
+  setPriority: (priority: string | null) => void;
+  selectedTagIds: string[];
+  setSelectedTagIds: React.Dispatch<React.SetStateAction<string[]>>;
+  availableTags: Tag[];
+  refreshTags: () => void;
+  setIsEditTagModalOpen: (isOpen: boolean) => void;
+  setIsCreateTagModalOpen: (isOpen: boolean) => void;
+  isMicroTask: boolean;
+  setIsMicroTask: (isMicroTask: boolean) => void;
 }) {
+  const { t } = useTranslation(["task"]);
+  const microTaskCheckboxId = useId();
+  
+  const microTaskInfoText = t("task:title_micro_task_info");
+
   return (
     <form className={styles.newTaskForm}>
+      <div className={styles.microTaskContainer}>
+        <input
+          type="checkbox"
+          className={styles.hiddenCheckbox}
+          id={microTaskCheckboxId}
+          checked={isMicroTask}
+          onChange={(e) => setIsMicroTask(e.target.checked)}
+        />
+        <div className={styles.microTaskLabelGroup}>
+          <label
+            className={styles.microTaskLabel}
+            htmlFor={microTaskCheckboxId}
+          >
+            {t("task:micro_task_label")}
+          </label>
+          <InfoPopover
+            content={microTaskInfoText}
+            buttonLabel={t("task:micro_task_info_label")}
+            className={classNames(styles.infoIcon, styles.microTaskInfoIcon)}
+          />
+        </div>
+      </div>
+
       <TitleSection title={title} setTitle={setTitle} />
-      <DescriptionSection
-        description={description}
-        setDescription={setDescription}
-      />
-      <SlotsToWorkSection
-        slotsToWork={slotsToWork}
-        setSlotsToWork={setSlotsToWork}
-      />
-      <DeadlineSection deadline={deadline} setDeadline={setDeadline} />
-      <PrioritySection priority={priority} setPriority={setPriority} />
-      <TagSection
-        selectedTags={selectedTags}
-        setSelectedTags={setSelectedTags}
-      />
+
+      {!isMicroTask && (
+        <>
+          <DescriptionSection description={description} setDescription={setDescription} />
+          <SlotsToWorkSection slotsToWork={slotsToWork} setSlotsToWork={setSlotsToWork} />
+          <DeadlineSection deadline={deadline} setDeadline={setDeadline} />
+          <PrioritySection priority={priority} setPriority={setPriority} />
+          
+          <TagSection
+            selectedTagIds={selectedTagIds}
+            setSelectedTagIds={setSelectedTagIds}
+            availableTags={availableTags}
+            refreshTags={refreshTags}
+            onEditTags={() => setIsEditTagModalOpen(true)}
+            onAddTag={() => setIsCreateTagModalOpen(true)}
+          />
+        </>
+      )}
     </form>
   );
 }

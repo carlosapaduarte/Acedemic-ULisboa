@@ -55,11 +55,11 @@
 }
 
 .languageButton.pt-PT::after {
-    background-image: url('../minimalist-ptPT.png');
+    background-image: url('/challenge/minimalist-ptPT.png');
 }
 
 .languageButton.en-GB::after {
-    background-image: url('../minimalist-enGB.png');
+    background-image: url('/challenge/minimalist-enGB.png');
 }
 
 .languageButton.selected {

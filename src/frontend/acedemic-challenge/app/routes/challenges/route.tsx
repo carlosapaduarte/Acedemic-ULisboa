@@ -7,6 +7,8 @@ import { useChallenges } from "~/hooks/useChallenges";
 import { ChallengesList } from "~/routes/challenges/ChallengesList";
 import SelectLevelPage from "~/routes/log-in/SelectLevelPage/SelectLevelPage";
 import { RequireAuthn } from "~/components/auth/RequireAuthn";
+import { ReflectionModal } from "~/routes/_index/Home/components/ReflectionModal/ReflectionModal";
+import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 
 function useChallengesPage() {
     /* TODO: Check if this is the correct way to handle the state, implement level 3 too*/
@@ -37,8 +39,8 @@ function useChallengesPage() {
         setListedBatchDays(currentBatchDays.slice(0, Math.min(currentDayIndex + 1, 21)));
     }, [batchDays]);
 
-    async function onMarkCompleteClickHandler(challenge: Challenge, batchDay: BatchDay, batch: Batch) {
-        await service.markChallengeAsCompleted(batch.id, batchDay.id, challenge.id)
+    async function onMarkCompleteClickHandler(challenge: Challenge, batchDay: BatchDay, batch: Batch, answer: string | null) {
+        await service.markChallengeAsCompleted(batch.id, batchDay.id, challenge.id, answer)
             .then(() => {
                 fetchUserInfo();
             });
@@ -69,6 +71,8 @@ function useChallengesPage() {
 
 export function ChallengesPage() {
     const { t } = useTranslation(["challenge_overview"]);
+    const { notify } = useAppFeedback();
+    const [reflection, setReflection] = useState<{ challenge: Challenge; day: BatchDay; batch: Batch } | null>(null);
     const {
         batches,
         currentBatch,
@@ -80,8 +84,29 @@ export function ChallengesPage() {
         fetchUserInfo
     } = useChallengesPage();
 
+    const complete = async (challenge: Challenge, day: BatchDay, batch: Batch, answer: string | null) => {
+        try {
+            await onMarkCompleteClickHandler(challenge, day, batch, answer);
+        } catch {
+            notify({ type: "error", message: t("dashboard:challenge_complete_error") });
+        }
+    };
+
     return (
         <div className={`${styles.challengesPage}`}>
+            {reflection && (
+                <ReflectionModal
+                    challenge={reflection.challenge}
+                    onSubmit={(answer) => {
+                        void complete(reflection.challenge, reflection.day, reflection.batch, answer);
+                        setReflection(null);
+                    }}
+                    onClose={() => {
+                        void complete(reflection.challenge, reflection.day, reflection.batch, null);
+                        setReflection(null);
+                    }}
+                />
+            )}
             <div className={`${styles.mainContent}`}>
                 {
                     batches != undefined && currentBatch == undefined ?
@@ -100,11 +125,17 @@ export function ChallengesPage() {
                             />
                         </>
                         :
-                        <div className={`${styles.challengesListContainer}`}>
+                        <div className={`${styles.challengesListContainer} tutorial-target-challenges-list`}
+                             data-tutorial-page={selectedBatch && listedBatchDays && batchDays ? "challenges" : undefined}
+                             data-tutorial-level={selectedBatch?.level}>
                             <ChallengesList batch={selectedBatch}
                                             batchDays={selectedBatch != undefined ? batchDays?.get(selectedBatch.id) : undefined}
                                             listedBatchDays={listedBatchDays}
-                                            onMarkCompleteClickHandler={onMarkCompleteClickHandler}
+                                            onMarkCompleteClickHandler={(challenge, day, batch) => {
+                                                if (challenge.reflection_prompt) setReflection({ challenge, day, batch });
+                                                else void complete(challenge, day, batch, null);
+                                            }}
+                                            onReflectionSaved={fetchUserInfo}
                                             onNoteAddClick={onNoteAddClick} />
                         </div>
                 }

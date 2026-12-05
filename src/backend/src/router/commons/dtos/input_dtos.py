@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Literal, Optional
 
 class LoginInputDto(BaseModel):
     username: str
@@ -12,6 +12,8 @@ class CreateUserInputDto(BaseModel):
 class SetUserAvatarDto(BaseModel):
     avatarFilename: str
 
-class CreateTagInputDto(BaseModel):
-    name: str
-    tagDescription: Optional[str] = None
+class TutorialProgressInputDto(BaseModel):
+    tutorial_key: str
+
+class ResetTutorialInputDto(BaseModel):
+    application: Literal["tracker", "challenge"]
