@@ -148,19 +148,6 @@ async function createUser(username: string, password: string) {
   }
 }
 
-async function selectShareProgressState(shareProgress: boolean) {
-  const request = {
-    path: `commons/users/me/publish-state`,
-    method: "PUT",
-    body: toJsonBody({ shareProgress }),
-  };
-  const response: Response = await doFetch(request);
-  if (!response.ok)
-    return Promise.reject(
-      new Error("Progress share preference selection failed!"),
-    );
-}
-
 async function selectAvatar(avatarFilename: string) {
   const request = {
     path: `commons/users/me/avatar`,
@@ -196,40 +183,6 @@ async function fetchUserInfo(): Promise<UserInfo> {
     const responseObject: UserInfo = await response.json();
     return responseObject;
   } else return Promise.reject(new Error("User info could not be obtained!"));
-}
-
-export enum BinaryAnswer {
-  YES,
-  NO,
-}
-
-async function updateReceiveNotificationsPreference(answer: BinaryAnswer) {
-  const request = {
-    path: `study-tracker/users/me/receive-notifications-pref`,
-    method: "PUT",
-    body: toJsonBody({ receive: answer }),
-  };
-  const response: Response = await doFetch(request);
-  if (!response.ok)
-    return Promise.reject(
-      new Error("Receive notifications preference could not be updated!"),
-    );
-}
-
-async function updateWeekPlanningDay(day: number, hour: number) {
-  if (day < 0 || day > 6)
-    return Promise.reject(
-      new Error("Day " + day + " is not a valid week day!"),
-    );
-
-  const request = {
-    path: `study-tracker/users/me/week-planning-day`,
-    method: "PUT",
-    body: toJsonBody({ day, hour }),
-  };
-  const response: Response = await doFetch(request);
-  if (!response.ok)
-    return Promise.reject(new Error("Week planning day could not be updated!"));
 }
 
 export type NewEventInfo = {
@@ -1254,11 +1207,8 @@ export const service = {
   login,
   testTokenValidity,
   createUser,
-  selectShareProgressState,
   selectAvatar,
   fetchUserInfoFromApi: fetchUserInfo,
-  updateReceiveNotificationsPreference,
-  updateWeekPlanningDay,
   createNewEvent,
   updateEvent,
   deleteEvent,

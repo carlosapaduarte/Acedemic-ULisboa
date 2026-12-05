@@ -125,19 +125,6 @@ async function createBatch(
         return Promise.reject(new Error("Level selection failed!"));
 }
 
-async function selectShareProgressState(shareProgress: boolean) {
-    const request = {
-        path: `commons/users/me/publish-state`,
-        method: "PUT",
-        body: toJsonBody({ shareProgress }),
-    };
-    const response: Response = await doFetch(request);
-    if (!response.ok)
-        return Promise.reject(
-            new Error("Progress share preference selection failed!"),
-        );
-}
-
 async function selectAvatar(avatarFilename: string) {
     const request = {
         path: `commons/users/me/avatar`,
@@ -343,7 +330,6 @@ export const service = {
     testTokenValidity,
     createUser,
     createBatch,
-    selectShareProgressState,
     selectAvatar,
     fetchUserInfoFromApi,
     fetchUserInfo: fetchUserInfoFromApi,

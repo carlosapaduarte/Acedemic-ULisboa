@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { PlanDaySelectionPage } from "~/routes/log-in/PlanDaySelectionPage/PlanDaySelectionPage";
-import { ShareProgressPage } from "./ShareProgressPage/ShareProgressPage";
 import { useNavigate, useSearchParams } from "@remix-run/react";
 import AvatarSelectionPage from "~/routes/log-in/AvatarSelectionPage/AvatarSelectionPage";
-import { ReceiveNotificationsSelectionPage } from "~/routes/log-in/ReceiveNotificationsSelectionPage/ReceiveNotificationsSelectionPage";
 
 import styles from "./login.module.css";
 import classNames from "classnames";
@@ -16,9 +13,6 @@ import { markAuthenticationSucceeded, markVisitAuthenticated, returningVisitActi
 type Views =
     | "initial"
     | "authentication"
-    | "receiveNotificationsSelection"
-    | "planDaySelection"
-    | "shareProgressSelection"
     | "avatarSelection";
 
 function CurrentView() {
@@ -42,7 +36,7 @@ function CurrentView() {
                 if (isSetup) {
                     markAuthenticationSucceeded();
                     // Utilizador novo: Inicia o processo de Onboarding!
-                    setCurrentView("receiveNotificationsSelection");
+                    setCurrentView("avatarSelection");
                 } else {
                     markVisitAuthenticated();
                     // Utilizador antigo: Vai direto para o Dashboard
@@ -91,12 +85,6 @@ function CurrentView() {
                     </div>
                 </div>
             );
-        case "receiveNotificationsSelection":
-            return <ReceiveNotificationsSelectionPage onProceed={() => setCurrentView("planDaySelection")} />;
-        case "planDaySelection":
-            return <PlanDaySelectionPage onProceed={() => setCurrentView("shareProgressSelection")} />;
-        case "shareProgressSelection":
-            return <ShareProgressPage onShareSelected={() => setCurrentView("avatarSelection")} />;
         case "avatarSelection":
             return <AvatarSelectionPage onComplete={() => navigate(`/`)} />;
         default:

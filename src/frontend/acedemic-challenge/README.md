@@ -17,6 +17,9 @@ has expired. Explicit logout disables automatic SSO until the user signs in
 again. A new browser has no visit history. If an automatic attempt fails,
 return to the app in the same tab to reach the manual login screen.
 
+New ULisboa accounts select an avatar immediately after authentication, then
+choose a challenge level. Setup does not ask about sharing progress.
+
 **Repeat tutorial** in Settings resets only Challenge tutorial completion and
 opens the calendar tutorial. The badges tutorial is shown again when visiting
 Badges. Study Tracker tutorial progress and challenge programs are unchanged.

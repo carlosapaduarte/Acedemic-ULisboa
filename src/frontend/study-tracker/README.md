@@ -11,13 +11,13 @@ has expired. Explicit logout disables automatic SSO until the user signs in
 again. A new browser has no visit history. If an automatic attempt fails,
 return to the app in the same tab to reach the manual login screen.
 
+New ULisboa accounts select an avatar immediately after authentication and
+then continue to the app. Setup does not ask about notifications or sharing
+progress, and existing preferences are not changed.
+
 - **User Account Setup**:
     - Integration with ULisboa accounts for seamless login.
     - Option to set username, avatar, and email manually if ULisboa integration is unavailable.
-
-- **User Preferences**:
-    - Weekly planning prompts.
-    - Option to share progress with peers or keep it private.
 
 ---
 
