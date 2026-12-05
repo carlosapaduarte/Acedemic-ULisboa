@@ -31,6 +31,11 @@ progress, and existing preferences are not changed.
 
 - Monthly, weekly, and daily views.
 - Customizable tags for events (e.g., study, personal, deadlines).
+- Filters: **Classes only** shows events with the predefined, non-editable
+  `Aula`/`Class` tag (matched by tag ID, so custom or UC tags with similar
+  names are excluded); **Recurring only** shows daily and weekly events. When
+  both are selected, events must match both
+  (`node --experimental-strip-types --test .\tests\calendar-filters.test.mjs`).
 
 #### 2.3 Schedule
 
