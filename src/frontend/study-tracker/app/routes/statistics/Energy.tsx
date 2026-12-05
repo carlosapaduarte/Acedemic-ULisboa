@@ -77,10 +77,14 @@ export function EnergyStats() {
 
   return (
     <div className={styles.statsContainer}>
-      <div className={styles.statsContainerTitleAndDateDiv}>
-        <div className={styles.statsContainerTitle}>
-          {t("energy_monitoring")}
-        </div>
+      <div className={styles.statTitle}>
+        <img
+          src="/icons/task_progress_icon.svg"
+            alt={t("task_progress_icon_alt")}
+          style={{ height: "1.2em" }}
+          onError={(e) => (e.currentTarget.style.display = "none")}
+        />
+        {t("energy_monitoring")}
       </div>
 
       {/* --- SCROLL HORIZONTAL --- */}

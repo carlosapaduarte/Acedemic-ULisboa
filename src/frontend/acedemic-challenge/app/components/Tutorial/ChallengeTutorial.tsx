@@ -5,17 +5,18 @@ import { useTranslation } from "react-i18next";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 import { CHALLENGE_TUTORIAL_KEYS } from "./tutorialKeys";
 import { service, UserInfo } from "~/service/service";
+import { LanguageButton } from "~/components/LanguageButton/LanguageButton";
 
 type TutorialKey = typeof CHALLENGE_TUTORIAL_KEYS[number];
-type TutorialStep = { target: string; text: string; optional?: boolean };
+type TutorialStep = { target: string; text: string; optional?: boolean; languageSelector?: boolean };
 
 const TUTORIALS: Record<TutorialKey, TutorialStep[]> = {
     challenge_level_selection: [
-        { target: ".tutorial-target-level-options", text: "level_options" },
+        { target: ".tutorial-target-level-options", text: "level_options", languageSelector: true },
         { target: ".tutorial-target-level-confirm", text: "level_confirm" },
     ],
     challenge_home: [
-        { target: "body", text: "home_welcome" },
+        { target: "body", text: "home_welcome", languageSelector: true },
         { target: ".tutorial-target-progress", text: "home_progress" },
         { target: ".tutorial-target-home-challenge", text: "home_challenge" },
         { target: ".tutorial-target-home-challenge", text: "home_completion" },
@@ -132,7 +133,15 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
         }
         return {
             target: step.target,
-            content: t(`tutorial:${text}`),
+            content: step.languageSelector ? (
+                <div>
+                    {t(`tutorial:${text}`)}
+                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "0.6rem", marginTop: "1rem" }}>
+                        <LanguageButton language={t("appbar:portugueseLanguage")} languageCode="pt-PT" />
+                        <LanguageButton language={t("appbar:englishLanguage")} languageCode="en-GB" />
+                    </div>
+                </div>
+            ) : t(`tutorial:${text}`),
             placement: step.target === "body" ? "center" : "auto",
             disableBeacon: true,
         };
