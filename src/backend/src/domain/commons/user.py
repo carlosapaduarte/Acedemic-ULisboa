@@ -1,7 +1,4 @@
 from datetime import datetime
-from typing import Optional
-
-from domain.commons.user_metrics import UserMetrics
 
 
 class UserNote:
@@ -11,10 +8,9 @@ class UserNote:
 
 
 class Challenge:
-    def __init__(self, id: int, completion_date: datetime | None, user_answer: str | None = None) -> None:
+    def __init__(self, id: int, completion_date: datetime | None) -> None:
         self.id = id
         self.completion_date = completion_date
-        self.user_answer = user_answer
 
 
 class BatchDay:
@@ -40,9 +36,7 @@ class User:
             hashed_password: str,
             avatar_filename: str | None,
             share_progress: bool | None,
-            batches: list[Batch], 
-            metrics: Optional[UserMetrics] = None,
-            display_name: str | None = None
+            batches: list[Batch]
     ) -> None:
         self.id = id
         self.username = username
@@ -50,5 +44,3 @@ class User:
         self.avatar_filename = avatar_filename
         self.share_progress = share_progress
         self.batches = batches
-        self.metrics = metrics
-        self.display_name = display_name

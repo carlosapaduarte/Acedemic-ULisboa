@@ -1,19 +1,16 @@
 from datetime import datetime, date
 from enum import Enum
-from typing import Optional
+
 from repository.sql.models.models import STArchiveModel, STCurricularUnitModel, STEventModel, STFileModel, STGradeModel, WeekStudyTimeModel
 from router.study_tracker.dtos.input_dtos import CreateTaskInputDto, SlotToWorkInputDto
 
 class Priority(Enum):
-    NONE = 0
     LOW = 1
     MEDIUM = 2
     HIGH = 3
 
     @staticmethod
-    def from_str(priority: str | None) -> 'Priority':
-        if priority is None:
-            return Priority.NONE
+    def from_str(priority: str) -> 'Priority':
         if priority == "low":
             return Priority.LOW
         if priority == "medium":
@@ -48,15 +45,10 @@ class Task():
             title: str,
             description: str,
             deadline: datetime | None,
-            priority: str | None,
+            priority: str,
             tags: list[str],
             sub_tasks: list['Task'],
-            is_micro_task: bool = False,
             status: str="not_completed",
-            completed_at: datetime | None = None,
-            parent_task_id: int | None = None,
-            planned_minutes: int = 0,
-            tracked_minutes: int = 0 
     ) -> None:
         self.id=id
         self.title=title
@@ -66,23 +58,12 @@ class Task():
         self.tags=tags
         self.sub_tasks=sub_tasks
         self.status=status
-        self.is_micro_task = is_micro_task
-        self.completed_at = completed_at
-        self.parent_task_id = parent_task_id
-        self.planned_minutes = planned_minutes
-        self.tracked_minutes = tracked_minutes
 
     @staticmethod
     def from_create_task_input_dto(task_dto: CreateTaskInputDto) -> 'Task':
         sub_tasks: list['Task'] = []
         for sub_task in task_dto.subTasks:
             sub_tasks.append(Task.from_create_task_input_dto(sub_task))
-            
-        planned = 0
-        if task_dto.slotsToWork:
-            for slot in task_dto.slotsToWork:
-                planned += int((slot.endTime - slot.startTime) / 60)
-
         return Task(
             id=None,
             title=task_dto.title,
@@ -91,13 +72,9 @@ class Task():
             priority=task_dto.priority,
             tags=task_dto.tags,
             status=task_dto.status,
-            sub_tasks=sub_tasks,
-            is_micro_task=task_dto.is_micro_task,
-            parent_task_id=task_dto.parent_task_id,
-            planned_minutes=planned,
-            tracked_minutes=0
+            sub_tasks=sub_tasks
         )
-    
+
 class UnavailableScheduleBlock():
     def __init__(self, week_day: int, start_hour: int, duration: int):
         self.week_day=week_day
@@ -142,207 +119,113 @@ class ScheduleBlock():
             )
         )
 """
+
 class Event():
-    def __init__(
-        self, 
-        id: int | None, 
-        title: str, 
-        date: DateInterval, 
-        tags: list[any],
-        every_week: bool, 
-        every_day: bool, 
-        color: Optional[str] = None,
-        notes: str = "", 
-        task_id: Optional[int] = None, 
-        is_uc: bool = False,
-        recurrence_start: Optional[datetime] = None,
-        recurrence_end: Optional[datetime] = None,
-        is_active: bool = True,
-        parent_task_completed: bool = False,
-    ) -> None:
-        self.id = id
-        self.title = title
-        self.date = date
-        self.tags = tags if tags is not None else []
-        self.every_week = every_week
-        self.every_day = every_day
+    def __init__(self, id: int | None, title: str, date: DateInterval, tags: list[str], every_week: bool, every_day: bool, color: str,notes: str = ""):
+        self.id=id
+        self.title=title
+        self.date=date
+        self.tags=tags if tags is not None else []
+        self.every_week=every_week
+        self.every_day=every_day
         self.color = color
         self.notes = notes
-        self.task_id = task_id
-        self.is_uc = is_uc
-        self.recurrence_start = recurrence_start
-        self.recurrence_end = recurrence_end
-        self.is_active = is_active
-        self.parent_task_completed = parent_task_completed
 
     @staticmethod
-    def from_STEventModel(
-        events: list['STEventModel'],
-        task_completed_by_id: dict[int, bool] | None = None,
-    ) -> list['Event']:
-        task_completed_by_id = task_completed_by_id or {}
-        domain_events: list[Event] = []
-        for event_model in events:
-            
-            tags_list = []
-            
-            if event_model.tags_associations:
-                
-                for assoc in event_model.tags_associations:
-                    if assoc.tag_ref:
-                        tag = assoc.tag_ref
-                        
-                        t_name = "N/A"
-                        if hasattr(tag, 'name_pt') and tag.name_pt:
-                            t_name = tag.name_pt
-                        elif hasattr(tag, 'name_en') and tag.name_en:
-                            t_name = tag.name_en
-                        
-                        tag_obj = {
-                            "id": tag.id,
-                            "name": t_name,
-                            "color": getattr(tag, "color", None),
-                            "name_pt": getattr(tag, "name_pt", None),
-                            "name_en": getattr(tag, "name_en", None),
-                            "is_uc": getattr(tag, "is_uc", False)
-                        }
+    def from_STEventModel(events: list[STEventModel]) -> list['Event']:
+        today_events: list[Event] = []
+        for event_result in events:
 
-                        tags_list.append(tag_obj)
-
-            domain_events.append(
+            # Obtain Tags first
+            tags: list[str] = event_result.tags
+            
+            today_events.append(
                 Event(
-                    id=event_model.id,
-                    title=event_model.title,
+                    id=event_result.id,
+                    title=event_result.title,
                     date=DateInterval(
-                        start_date=event_model.start_date,
-                        end_date=event_model.end_date
+                        start_date=event_result.start_date,
+                        end_date=event_result.end_date
                     ),
-                    tags=tags_list,
-                    every_week=event_model.every_week,
-                    every_day=event_model.every_day,
-                    notes=event_model.notes,
-                    color=event_model.color,
-                    task_id=event_model.task_id,
-                    is_uc=event_model.is_uc,
-                    recurrence_start=event_model.recurrence_start,
-                    recurrence_end=event_model.recurrence_end,
-                    is_active=getattr(event_model, "is_active", True),
-                    parent_task_completed=(
-                        task_completed_by_id.get(event_model.task_id, False)
-                        if event_model.task_id is not None
-                        else False
-                    ),
+                    tags=tags,
+                    every_week=event_result.every_week,
+                    every_day=event_result.every_day,
+                    notes=event_result.notes,
+                    color=event_result.color
                 )
             )
-
-        return domain_events
+        return today_events
 
 class File():
-    def __init__(self, id: int | None, name: str, text: str, file_type: str, archive_id: int | None):
-        self.id = id
-        self.name = name
-        self.text = text
-        self.file_type = file_type
-        self.archive_id = archive_id
+    def __init__(self, name: str, text: str):
+        self.name=name
+        self.text=text
 
     @staticmethod
     def from_STFileModel(file_models: list[STFileModel]) -> list['File']:
         files: list[File] = []
         for file_model in file_models:
             files.append(File(
-                id=file_model.id,
                 name=file_model.name,
-                text=file_model.text,
-                file_type=file_model.file_type,
-                archive_id=file_model.archive_id
+                text=file_model.text
             ))
+
         return files
 
-
 class Archive():
-    def __init__(self, id: int | None, name: str, files: list[File], sub_archives: list['Archive'], parent_archive_id: int | None):
-        self.id = id
-        self.name = name
-        self.files = files
-        self.sub_archives = sub_archives
-        self.parent_archive_id = parent_archive_id
+    def __init__(self, name: str, files: list[File]):
+        self.name=name
+        self.files=files
 
     @staticmethod
     def from_STArchiveModel(archive_models: list[STArchiveModel]) -> list['Archive']:
         archives: list[Archive] = []
         for archive_model in archive_models:
             archives.append(Archive(
-                id=archive_model.id,
                 name=archive_model.name,
-                files=File.from_STFileModel(archive_model.files),
-                # A função chama-se a si mesma para ler as subpastas infinitamente
-                sub_archives=Archive.from_STArchiveModel(archive_model.sub_archives),
-                parent_archive_id=archive_model.parent_archive_id
+                files=File.from_STFileModel(archive_model.files)
             ))
-        return archives
-    
-class Grade():
-    id: int | None
-    name: str
-    value: float | None
-    weight: float
-    is_locked: bool
 
-    def __init__(self, id: int | None, name: str, value: float | None, weight: float, is_locked: bool = False) -> None:
-        self.id = id
-        self.name = name
-        self.value = value
-        self.weight = weight
-        self.is_locked = is_locked
+        return archives
+
+class Grade():
+    value: float
+    weight: float
+
+    def __init__(self, value: float, weight: float) -> None:
+        self.value=value
+        self.weight=weight
 
     @staticmethod
     def from_STGradeModel(grade_models: list[STGradeModel]) -> list['Grade']:
         grades: list[Grade] = []
         for grade_model in grade_models:
             grades.append(Grade(
-                id=grade_model.id,
-                name=grade_model.name or "Avaliação",
                 value=grade_model.value,
-                weight=grade_model.weight,
-                is_locked=grade_model.is_locked
+                weight=grade_model.weight
             ))
+
         return grades
-    
+
 class CurricularUnit():
-    id: int | None
     name: str
     grades: list[Grade]
-    ects: float = 6.0
-    min_grade: float = 9.5
-    target_grade: float | None = None
 
-    def __init__(self, name: str, grades: list[Grade], ects: float = 6.0, min_grade: float = 9.5, target_grade: float | None = None, id: int | None = None, semester: int | None = None, academic_year: str | None = None) -> None:
-        self.id = id
+    def __init__(self, name: str, grades: list[Grade]) -> None:
         self.name=name
         self.grades=grades
-        self.ects=ects
-        self.min_grade=min_grade
-        self.target_grade=target_grade
-        self.semester = semester
-        self.academic_year = academic_year
 
     @staticmethod
     def from_STCurricularUnitModel(cu_models: list[STCurricularUnitModel]) -> list['CurricularUnit']:
         curricular_units: list[CurricularUnit] = []
         for cu_model in cu_models:
             curricular_units.append(CurricularUnit(
-                id=cu_model.id,
                 name=cu_model.name,
-                grades=Grade.from_STGradeModel(cu_model.grades),
-                ects=cu_model.ects,
-                min_grade=cu_model.min_grade,
-                target_grade=cu_model.target_grade,
-                semester=cu_model.semester,
-                academic_year=cu_model.academic_year,
+                grades=Grade.from_STGradeModel(cu_model.grades)
             ))
 
         return curricular_units
-    
+
 class DailyEnergyStatus():
     date_: date
     time_of_day: str
@@ -365,7 +248,6 @@ class WeekTimeStudy():
     week_and_year: WeekAndYear
     total: int
     average_by_session: float
-    n_of_sessions: int
     target: int | None
 
     def __init__(
@@ -373,13 +255,11 @@ class WeekTimeStudy():
         week_and_year: WeekAndYear,
         total: int,
         average_by_session: float,
-        n_of_sessions: int,
         target: int | None
     ) -> None:
         self.week_and_year=week_and_year
         self.total=total
         self.average_by_session=average_by_session
-        self.n_of_sessions=n_of_sessions
         self.target=target
 
     @staticmethod
@@ -393,7 +273,6 @@ class WeekTimeStudy():
                 ),
                 total=model.total,
                 average_by_session=model.average_by_session,
-                n_of_sessions=model.n_of_sessions,
                 target=None
             ))
 
@@ -402,22 +281,3 @@ class WeekTimeStudy():
 def verify_time_of_day(time_of_day: str) -> bool:
     print(time_of_day)
     return time_of_day.lower() == "morning" or time_of_day.lower() == "afternoon" or time_of_day.lower() == "night"
-
-class MoodLog:
-    def __init__(
-        self, 
-        id: int, 
-        user_id: int, 
-        value: int, 
-        label: str, 
-        emotions: list[str], 
-        impacts: list[str], 
-        date_log: datetime
-    ):
-        self.id = id
-        self.user_id = user_id
-        self.value = value
-        self.label = label
-        self.emotions = emotions
-        self.impacts = impacts
-        self.date_log = date_log

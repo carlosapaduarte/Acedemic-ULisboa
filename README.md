@@ -42,4 +42,4 @@ More information available in [Concurso para atribuição de duas Bolsas de Inve
 ## Technical Documentation
 
 This repository contains three main individual sub-projects, plus the [deploy](src/deploy) component.\
-For the [Backend](src/backend) documentation, see [this](src/backend/README.md). For the [frontend](src/frontend) applications, see the [Study Tracker](src/frontend/study-tracker/README.md) and [Academic Challenge](src/frontend/acedemic-challenge/README.md) documentation.
+For the [Backend](src/backend) documentation, see [this](src/backend/README.md). For the [frontend](src/frontend) applications, [Study Tracker](src/frontend/study-tracker) documentation available [here](src/frontend/acedemic-challenge/README.md). Finally, the [Acedemic Challenge](src/frontend/acedemic-challenge) still doesn't have it's own documentation.

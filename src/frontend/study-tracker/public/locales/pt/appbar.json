@@ -1,20 +1,8 @@
 {
     "back": "Voltar",
     "home": "Página Inicial",
-    "settings": "Definições",
-    "acedemic_home": "Acedemic Home",
-    "contact_support": "Contactar o suporte",
-    "logout": "Terminar sessão",
+    "settings": "Configurações",
     "portugueseLanguage": "Português",
     "englishLanguage": "Inglês",
-    "language": "Mudar para {{language}}",
-    "switch_to_tracker": "Mudar para o Tracker",
-    "already_in_tracker": "Já cá estás",
-    "switch_to_challenge": "Mudar para o Challenge",
-    "already_in_challenge": "Já cá estás",
-    "streak_warning": "Começa a próxima sessão dentro de {{time}} para manter o ritmo!",
-    "status_pause": "Em pausa:",
-    "status_study": "A estudar:",
-    "hide_warning": "Hide warning",
-    "toggle_sidebar": "Toggle sidebar"
+    "language": "Mudar para {{language}}"
 }

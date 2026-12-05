@@ -27,13 +27,7 @@ class StudyTrackerMemRepo(StudyTrackerRepo):
     def create_task(self, user_id: int, data: Task) -> int:
         pass
 
-    def update_task_status(self, user_id: int, task_id: int, new_status: str) -> list[int]:
-        return [task_id]
-
-    def deactivate_future_task_events(self, user_id: int, task_id: int):
-        pass
-
-    def reactivate_inactive_task_events(self, user_id: int, task_id: int):
+    def update_task_status(self, user_id: int, task_id: int, new_status: str):
         pass
     
     def create_archive(self, user_id: int, name: str):
@@ -41,9 +35,6 @@ class StudyTrackerMemRepo(StudyTrackerRepo):
     
     def get_archives(self, user_id: int) -> list[Archive]:
         pass
-
-    def get_root_files(self, user_id: int):
-        return []
     
     def create_file(self, user_id: int, archive_name: str, name: str):
         pass
@@ -51,11 +42,11 @@ class StudyTrackerMemRepo(StudyTrackerRepo):
     def update_file_content(self, user_id: int, archive_name: str, filename: str, new_content: str):
         pass
     
-    def get_curricular_units(self, user_id: int, semester: int | None = None, academic_year: str | None = None) -> list[CurricularUnit]:
+    def get_curricular_units(self, user_id: int) -> list[CurricularUnit]:
         pass
     
-    def create_curricular_unit(self, user_id: int, name: str, ects: float, min_grade: float, semester: int, academic_year: str):
+    def create_curricular_unit(self, user_id: int, name: str):
         pass
     
-    def create_grade(self, user_id: int, curricular_unit: int, grade: Grade):
+    def create_grade(self, user_id: int, curricular_unit: str, grade: Grade):
         pass

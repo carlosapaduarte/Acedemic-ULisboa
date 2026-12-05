@@ -1,8 +1,8 @@
 from typing import Optional, List
-from sqlmodel import Session
+from sqlmodel import select, Session
 from service.common.security import get_password_hash, verify_password
-from repository.sql.models.models import UserModel
-from repository.sql.models.database import ensure_predefined_user_tags
+from repository.sql.models.models import UserModel, TagModel, UserTagLink
+from repository.sql.models.database import predefined_global_tag_names
 from repository.sql.commons.repo_sql import CommonsSqlRepo
 from router.commons.dtos.input_dtos import CreateUserInputDto
 from exception import UsernameAlreadyExistsException
@@ -23,16 +23,26 @@ def create_user(db: Session, user_data: CreateUserInputDto) -> User:
 
     hashed_password = get_password_hash(user_data.password)
     
-    new_user_model = CommonsSqlRepo.create_user(db, user_data.username, hashed_password)
-    ensure_predefined_user_tags(db, new_user_model.id)
+    new_user_model = CommonsSqlRepo.create_user(db, user_data.username, hashed_password) 
+
+    predefined_tags_in_db = db.exec( 
+        select(TagModel).where(TagModel.name.in_(predefined_global_tag_names))
+    ).all()
+
+    for tag_model in predefined_tags_in_db:
+        user_tag_association = UserTagLink(
+            user_id=new_user_model.id,
+            tag_id=tag_model.id,
+            is_custom=False
+        )
+        db.add(user_tag_association)
+
     db.commit() 
+    db.refresh(new_user_model) 
 
-    new_user_domain_complete = CommonsSqlRepo.get_user_by_id(db, new_user_model.id)
-
-    if not new_user_domain_complete:
-        raise Exception("Falha ao recarregar o utilizador recém-criado")
-
-    return new_user_domain_complete
+    new_user_domain = CommonsSqlRepo.from_user_model(new_user_model)
+    
+    return new_user_domain
 
 def get_user_id_from_username(db: Session, username: str) -> Optional[int]: 
     user = CommonsSqlRepo.get_user_by_username(db, username) 

@@ -1,41 +1,17 @@
 import { useIsLoggedIn } from "~/components/auth/Authn";
 import WelcomePage from "~/routes/_index/WelcomePage/WelcomePage";
 import HomePage from "~/routes/_index/Home/HomePage";
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "@remix-run/react";
-import { markVisitAuthenticated, returningVisitAction } from "~/components/auth/returningVisit";
-import { useTranslation } from "react-i18next";
 
 export default function IndexPage() {
-  const isLoggedIn = useIsLoggedIn();
-  const { t } = useTranslation(["common"]);
-  const navigate = useNavigate();
-  const [showWelcome, setShowWelcome] = useState(false);
-  const redirectStarted = useRef(false);
+    const isLoggedIn = useIsLoggedIn();
 
-  useEffect(() => {
-    if (isLoggedIn === true) {
-      markVisitAuthenticated();
-    } else if (isLoggedIn === false && !redirectStarted.current) {
-      const action = returningVisitAction();
-      if (action === "sso") {
-        redirectStarted.current = true;
-        window.location.replace("/api/auth/ulisboa/login?target=tracker");
-      } else if (action === "manual") {
-        navigate("/log-in", { replace: true });
-      } else {
-        setShowWelcome(true);
-      }
+    if (isLoggedIn == undefined) {
+        return <h1 style={{ color: "white" }}>Loading...</h1>;
     }
-  }, [isLoggedIn, navigate]);
 
-  if (isLoggedIn === undefined || (isLoggedIn === false && !showWelcome)) {
-    return <h1 style={{ color: "white" }}>{t("common:loading")}</h1>;
-  }
+    if (!isLoggedIn) {
+        return <WelcomePage />;
+    }
 
-  if (!isLoggedIn) {
-    return <WelcomePage />;
-  }
-
-  return <HomePage />;
+    return <HomePage />;
 }

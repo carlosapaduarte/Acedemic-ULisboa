@@ -11,13 +11,13 @@ export function SeeFullHistory() {
     const { t } = useTranslation(["statistics"]);
     return (
         <button className={styles.seeFullHistoryButton}>
-            <img src="icons/history_icon.svg" alt={t("statistics:history_icon_alt")} className={styles.historyIcon} />
+            <img src="icons/history_icon.svg" alt="History Icon" className={styles.historyIcon} />
             {t("statistics:see_full_history")}
         </button>
     );
 }
 
-export function getWeekIntervalStr(date: Date, locale: string): string {
+export function getWeekIntervalStr(date: Date): string {
     const weekDay = date.getDay();
     const today = date.getDate();
 
@@ -32,20 +32,14 @@ export function getWeekIntervalStr(date: Date, locale: string): string {
     // Offsets date to last day of week
     lastDayOfWeek.setDate(firstDayOfWeekDate + 6);
 
-    const monthLabel = (value: Date) =>
-        new Intl.DateTimeFormat(locale, { month: "short" })
-            .format(value)
-            .replace(".", "")
-            .toUpperCase();
-    return `${firstDayOfWeek.getDate()} ${monthLabel(firstDayOfWeek)}-${lastDayOfWeek.getDate()} ${monthLabel(lastDayOfWeek)}`;
+    return `${firstDayOfWeek.getDate()} ${firstDayOfWeek.toLocaleString("default", { month: "long" }).substring(0, 3).toUpperCase()}-${lastDayOfWeek.getDate()} ${lastDayOfWeek.toLocaleString("default", { month: "long" }).substring(0, 3).toUpperCase()}`;
 }
 
 export function CurWeekDate() {
-    const { t, i18n } = useTranslation(["statistics"]);
-    const locale = i18n.resolvedLanguage?.toLowerCase().startsWith("en") ? "en-GB" : "pt-PT";
+    const { t } = useTranslation(["statistics"]);
     return (
         <span className={styles.containerHeaderDate}>
-            {t("statistics:week")} {getWeekIntervalStr(new Date(), locale)}
+            {t("statistics:week")} {getWeekIntervalStr(new Date())}
         </span>
     );
 }

@@ -54,7 +54,8 @@
         margin: 5px 5px 0 0;
     }
 
-    .homePageTitleHomeText {}
+    .homePageTitleHomeText {
+    }
 
     padding: 0.5rem;
 }
@@ -119,7 +120,7 @@
 
     &.trackerCard {
         /* background-color: #f9deb9; */
-        background-color: #BD1466;
+        background: linear-gradient(90deg, rgba(249, 222, 185, 1), rgba(239, 212, 175, 1));
     }
 }
 
@@ -130,14 +131,13 @@
 
 .trackerCardDescription {
     font-size: 1rem;
-    color: white;
+    color: black;
 }
 
 @keyframes fadeIn {
     0% {
         opacity: 0;
     }
-
     100% {
         opacity: 1;
     }
@@ -166,7 +166,7 @@
 
     .demicText {
         font-size: 0.9em;
-        color: white;
+        color: black;
     }
 }
 
@@ -217,11 +217,11 @@
     animation: fadeIn 0.5s ease;
 
     .aceText {
-        color: #D5FC81;
+        color: #592e25;
     }
 
     .demicText {
-        color: white;
+        color: black;
     }
 
     .trackerAndCheckboxContainer {
@@ -234,7 +234,7 @@
 
         .trackerText {
             font-size: 1em;
-            color: white;
+            color: black;
         }
 
         .checkBox {
@@ -244,7 +244,7 @@
             background-color: transparent;
 
             border-radius: 5px;
-            border: 4px solid rgb(153, 5, 83);
+            border: 4px solid #592e25;
 
             position: relative;
 
@@ -265,7 +265,7 @@
             background-position: left center;
             background-size: contain;
             background-image: url("../tracker-checkmark.png");
-            filter: brightness(0) saturate(100%) invert(85%) sepia(46%) saturate(417%) hue-rotate(26deg) brightness(105%) contrast(98%);
+
             /*clip-path: inset(0 100% 0 0);*/
             transition: clip-path 0.5s ease;
         }

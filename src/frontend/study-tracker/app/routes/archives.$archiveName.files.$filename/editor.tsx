@@ -1,5 +1,4 @@
 import { useEditor } from "@tiptap/react";
-import { useState } from "react";
 import Highlight from "@tiptap/extension-highlight";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -8,31 +7,30 @@ import Superscript from "@tiptap/extension-superscript";
 import SubScript from "@tiptap/extension-subscript";
 import { Link, RichTextEditor, useRichTextEditorContext } from "@mantine/tiptap";
 import { ActionIcon, MantineProvider } from "@mantine/core";
-import { FileItem, service } from "~/service/service";
-import { useTranslation } from "react-i18next";
-import { FaFloppyDisk } from "react-icons/fa6";
+import { File, service } from "~/service/service";
 
 import "@mantine/core/styles.css";
 import "@mantine/tiptap/styles.css";
 
 
-function Save({ onSaveClick }: { onSaveClick: () => Promise<void> }) {
+function Save({ onSaveClick }: { onSaveClick: () => void }) {
     const { editor } = useRichTextEditorContext();
-    const { t } = useTranslation(["notes"]);
     return (
         <RichTextEditor.Control
-            onClick={() => { void onSaveClick(); }}
-            aria-label={t("notes:save", "Save note")}
-            title={t("notes:save", "Save note")}
+            onClick={onSaveClick}
+            aria-label="Save"
+            title="Save"
         >
-            <ActionIcon size="1rem"><FaFloppyDisk aria-hidden="true" /></ActionIcon>
+            <ActionIcon size="1rem" />
         </RichTextEditor.Control>
     );
 }
 
-export function Editor({ file }: { file: FileItem }) {
-    const { t } = useTranslation(["notes"]);
-    const [saveStatus, setSaveStatus] = useState("");
+export function Editor({ archiveName, file }: { archiveName: string, file: File }) {
+
+    const testContent =
+        "<h2 style=\"text-align: center;\">Welcome to Mantine rich text editor</h2><p><code>RichTextEditor</code> component focuses on usability and is designed to be as simple as possible to bring a familiar editing experience to regular users. <code>RichTextEditor</code> is based on <a href=\"https://tiptap.dev/\" rel=\"noopener noreferrer\" target=\"_blank\">Tiptap.dev</a> and supports all of its features:</p><ul><li>General text formatting: <strong>bold</strong>, <em>italic</em>, <u>underline</u>, <s>strike-through</s> </li><li>Headings (h1-h6)</li><li>Sub and super scripts (<sup>&lt;sup /&gt;</sup> and <sub>&lt;sub /&gt;</sub> tags)</li><li>Ordered and bullet lists</li><li>Text align&nbsp;</li><li>And all <a href=\"https://tiptap.dev/extensions\" target=\"_blank\" rel=\"noopener noreferrer\">other extensions</a></li></ul>";
+
 
     const editor = useEditor({
         extensions: [
@@ -47,17 +45,11 @@ export function Editor({ file }: { file: FileItem }) {
         content: file.text
     });
 
-    async function onSaveClickHandler() {
+    function onSaveClickHandler() {
         const html = editor?.getHTML();
-        if (html === undefined) return;
-        setSaveStatus(t("notes:saving", "Saving…"));
-        try {
-            await service.updateFileText(file.id, html);
-            setSaveStatus(t("notes:saved", "Saved"));
-        } catch (error) {
-            setSaveStatus(t("notes:save_error", "Could not save"));
-            console.error("Failed to save note content", error);
-        }
+        if (html == undefined)
+            return;
+        service.updateFileContent(archiveName, file.name, html);
     }
 
     return (
@@ -109,8 +101,6 @@ export function Editor({ file }: { file: FileItem }) {
 
                     <Save onSaveClick={onSaveClickHandler} />
                 </RichTextEditor.Toolbar>
-
-                <span role="status">{saveStatus}</span>
 
                 <RichTextEditor.Content />
             </RichTextEditor>

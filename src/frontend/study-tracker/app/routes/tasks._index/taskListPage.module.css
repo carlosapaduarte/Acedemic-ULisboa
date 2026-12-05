@@ -1,119 +1,30 @@
+
 .taskListPage {
-  height: 100%;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  animation: fade 300ms ease;
-  width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+
+    animation: fade 300ms ease;
 }
 
 @keyframes fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.header {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 1.5rem;
-  padding-right: 0.5rem;
-  flex-wrap: wrap;
-  gap: 1rem;
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
 .tasksListTitle {
-  font-size: 1.5rem;
-  margin: 0;
-  font-weight: bold;
-  color: var(--color-3);
-  text-transform: uppercase;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 1rem; 
+    font-size: 1.5rem;
 }
 
 .taskListContainer {
-  width: 100%;
-  flex: 1;
-  overflow-y: auto;
-}
+    width: 100%;
 
-.filterButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  background-color: var(--color-3);
-  border: 2px solid var(--color-3);
-  color: var(--color-2);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.filterButton:hover,
-.filterButton[data-pressed] {
-  background-color: transparent;
-  color: var(--color-3);
-  border-color: var(--color-3);
-}
-
-.filterPopover {
-  min-width: 200px;
-  background-color: #fffaf0;
-  border: 2px solid var(--color-3);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  padding: 0.5rem;
-  z-index: 100;
-}
-
-.filterMenu {
-  outline: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.filterMenuItem {
-  padding: 0.5rem 0.75rem;
-  cursor: pointer;
-  border-radius: 4px;
-  outline: none;
-  color: var(--text-color-1);
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  transition: background-color 0.2s;
-  font-size: 0.9rem;
-}
-
-.filterMenuItem:hover,
-.filterMenuItem[data-focused] {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.filterMenuItem[data-selected] {
-  background-color: var(--color-2);
-  color: white;
-  font-weight: 600;
-}
-
-.filterMenuItem[data-selected]::after {
-  content: "✓";
-  font-weight: bold;
+    overflow: auto;
 }

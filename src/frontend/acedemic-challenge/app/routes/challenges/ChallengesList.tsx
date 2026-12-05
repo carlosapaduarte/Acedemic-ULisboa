@@ -67,14 +67,12 @@ export function ChallengesList(
         batchDays,
         listedBatchDays,
         onMarkCompleteClickHandler,
-        onReflectionSaved,
         onNoteAddClick
     }: {
         batch: Batch | undefined,
         batchDays: BatchDay[] | undefined,
         listedBatchDays: BatchDay[] | undefined,
         onMarkCompleteClickHandler: (challenge: Challenge, batchDay: BatchDay, batch: Batch) => void,
-        onReflectionSaved: () => void,
         onNoteAddClick: (batchDayNumber: number, notesText: string) => void
     }) {
     const { t } = useTranslation(["dashboard", "challenge_overview"]);
@@ -98,7 +96,6 @@ export function ChallengesList(
                         batchDays={listedBatchDays}
                         currentBatchDayNumber={currentBatchDayNumber}
                         onMarkCompleteClickHandler={onMarkCompleteClickHandler}
-                        onReflectionSaved={onReflectionSaved}
                         onNoteAddClick={onNoteAddClick}
                         selectedItem={selectedItem}
                         lastSelectedItem={lastSelectedItem}
@@ -111,7 +108,6 @@ export function ChallengesList(
                         batchDays={batchDays}
                         listedBatchDays={listedBatchDays}
                         onMarkCompleteClickHandler={onMarkCompleteClickHandler}
-                        onReflectionSaved={onReflectionSaved}
                         onNoteAddClick={onNoteAddClick}
                     />
             }

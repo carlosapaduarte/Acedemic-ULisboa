@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArchiveItem, FileItem, service } from "~/service/service";
+import { Archive, File, service } from "~/service/service";
 import { useNavigate } from "@remix-run/react";
 import { useTranslation } from "react-i18next";
 import { InConstructionPage } from "~/Pages/InConstruction";
@@ -8,7 +8,7 @@ function useCreateArchiveView(onArchiveCreated: () => void) {
     const [name, setName] = useState("");
 
     function createArchive() {
-        service.createArchive(name, null)
+        service.createArchive(name)
             .then(onArchiveCreated);
     }
 
@@ -34,21 +34,21 @@ function CreateArchiveView({ onArchiveCreated }: { onArchiveCreated: () => void 
     );
 }
 
-function useCreateFileView(archive: ArchiveItem, onFileCreated: () => void) {
+function useCreateFileView(archiveName: string, onFileCreated: () => void) {
     const [name, setName] = useState("");
 
     function createFile() {
-        service.createFile(archive.id, name, "txt")
+        service.createFile(archiveName, name)
             .then(onFileCreated);
     }
 
     return { name, setName, createFile };
 }
 
-function CreateFileView({ archive, onFileCreated }: { archive: ArchiveItem, onFileCreated: () => void }) {
+function CreateFileView({ archiveName, onFileCreated }: { archiveName: string, onFileCreated: () => void }) {
     const { t } = useTranslation(["notes"]);
 
-    const { name, setName, createFile } = useCreateFileView(archive, onFileCreated);
+    const { name, setName, createFile } = useCreateFileView(archiveName, onFileCreated);
 
     return (
         <div>
@@ -64,20 +64,18 @@ function CreateFileView({ archive, onFileCreated }: { archive: ArchiveItem, onFi
     );
 }
 
-function useArchiveView(initialArchive: ArchiveItem) {
+function useArchiveView(initialArchive: Archive) {
     const [archive, setArchive] = useState(initialArchive);
 
     function refreshArchive() {
-        service.getArchives().then((archives) => {
-            const refreshedArchive = archives.find((item) => item.id === archive.id);
-            if (refreshedArchive) setArchive(refreshedArchive);
-        });
+        service.getArchive(archive.name)
+            .then((archive: Archive) => setArchive(archive));
     }
 
     return { archive, refreshArchive };
 }
 
-function ArchiveView({ initialArchive }: { initialArchive: ArchiveItem }) {
+function ArchiveView({ initialArchive }: { initialArchive: Archive }) {
     const { t } = useTranslation(["notes"]);
 
     const navigate = useNavigate();
@@ -92,8 +90,8 @@ function ArchiveView({ initialArchive }: { initialArchive: ArchiveItem }) {
                 {t("notes:archive_name")} {archive.name}
             </span>
             <br />
-            <CreateFileView archive={archive} onFileCreated={refreshArchive} />
-            {archive.files.map((file: FileItem, index: number) =>
+            <CreateFileView archiveName={archive.name} onFileCreated={refreshArchive} />
+            {archive.files.map((file: File, index: number) =>
                 <div key={index}>
                     <h1>{t("notes:file_name")} {file.name}</h1>
                     <button onClick={() => navigate(`/archives/${archive.name}/files/${file.name}`)}>
@@ -106,11 +104,11 @@ function ArchiveView({ initialArchive }: { initialArchive: ArchiveItem }) {
 }
 
 function useArchiveListView() {
-    const [archives, setArchives] = useState<ArchiveItem[]>([]);
+    const [archives, setArchives] = useState<Archive[]>([]);
 
     function refreshArchives() {
         service.getArchives()
-            .then((value: ArchiveItem[]) => setArchives(value));
+            .then((value: Archive[]) => setArchives(value));
     }
 
     useEffect(() => {
@@ -126,7 +124,7 @@ function ArchiveListView() {
     return (
         <div>
             <CreateArchiveView onArchiveCreated={refreshArchives} />
-            {archives.map((archive: ArchiveItem, index: number) =>
+            {archives.map((archive: Archive, index: number) =>
                 <div key={index}>
                     <ArchiveView initialArchive={archive} />
                     <br />

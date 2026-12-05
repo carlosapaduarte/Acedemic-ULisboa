@@ -4,12 +4,12 @@ import { Level1And2ChallengeListItem } from "~/routes/challenges/Level1And2Chall
 import { Batch } from "~/service/service";
 import { BatchDay, Challenge } from "~/challenges/types";
 
+
 export function Level1And2ChallengesList(
     {
         batchDays,
         currentBatchDayNumber,
         onMarkCompleteClickHandler,
-        onReflectionSaved,
         onNoteAddClick,
         selectedItem,
         lastSelectedItem,
@@ -20,7 +20,6 @@ export function Level1And2ChallengesList(
         batchDays: BatchDay[] | undefined,
         currentBatchDayNumber: number | undefined,
         onMarkCompleteClickHandler: (challenge: Challenge, batchDay: BatchDay, batch: Batch) => void,
-        onReflectionSaved: () => void,
         onNoteAddClick: (day: number, notes: string) => void,
         selectedItem: number,
         lastSelectedItem: number,
@@ -56,9 +55,6 @@ export function Level1And2ChallengesList(
                     challengeTitle={title}
                     challengeDescription={description}
                     challengeNotes={notes}
-                    challenge={batchDays?.[index]?.challenges[0]}
-                    batchId={batch?.id}
-                    onReflectionSaved={onReflectionSaved}
                     lastExpanded={lastSelectedItem == index}
                     expanded={selectedItem == index}
                     reached={reached}
