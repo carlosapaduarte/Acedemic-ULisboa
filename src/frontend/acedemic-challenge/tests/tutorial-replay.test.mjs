@@ -73,6 +73,7 @@ function setup({ path = "/challenge/calendar", failSave = false, level = "1" } =
     } } },
     "react-i18next": { useTranslation: () => ({ t }) },
     "~/components/error/GlobalErrorContainer": { useAppFeedback: () => ({ notify: (item) => notifications.push(item) }) },
+    "~/components/LanguageButton/LanguageButton": { LanguageButton: "LanguageButton" },
     "./tutorialKeys": { CHALLENGE_TUTORIAL_KEYS: [] },
   };
   const document = {
@@ -213,11 +214,14 @@ test("tutorial buttons use the Challenge accent and readable text", () => {
   }
 });
 
+// Steps with a language selector wrap their text together with the language buttons.
+const stepText = (step) => typeof step.content === "string" ? step.content : step.content.props.children[0];
+
 test("selection tutorial transitions to the home tutorial without navigation", async () => {
   const app = setup({ path: "/challenge/" });
   app.add(app.marker("level-selection"), ".tutorial-target-level-options", ".tutorial-target-level-confirm");
   let view = app.render();
-  assert.equal(view.props.steps[0].content, "tutorial:level_options");
+  assert.equal(stepText(view.props.steps[0]), "tutorial:level_options");
   view.props.callback({ type: "tooltip", index: 0 });
   view.props.callback({ status: "skipped", index: 0 });
   await new Promise(setImmediate);
@@ -228,7 +232,7 @@ test("selection tutorial transitions to the home tutorial without navigation", a
   app.mutate();
   view = app.render();
   assert.equal(view.props.run, true);
-  assert.equal(view.props.steps[0].content, "tutorial:home_welcome");
+  assert.equal(stepText(view.props.steps[0]), "tutorial:home_welcome");
 });
 
 test("selection disappears safely while its tutorial is running", () => {
@@ -239,7 +243,7 @@ test("selection disappears safely while its tutorial is running", () => {
   app.add(app.marker("home"), ".tutorial-target-progress", ".tutorial-target-home-challenge", ".tutorial-target-home-notes",
     ".tutorial-target-navigation", ".tutorial-target-preferences");
   app.mutate();
-  assert.equal(app.render().props.steps[0].content, "tutorial:home_welcome");
+  assert.equal(stepText(app.render().props.steps[0]), "tutorial:home_welcome");
   assert.deepEqual(app.saved, []);
 });
 
