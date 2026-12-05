@@ -25,5 +25,6 @@
   "close": "Close",
   "last": "Finish",
   "next": "Next",
+  "next_with_progress": "Next (step {step} of {steps})",
   "skip": "Skip"
 }

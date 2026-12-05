@@ -194,6 +194,8 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
                 close: t("tutorial:close"),
                 last: t("tutorial:last"),
                 next: t("tutorial:next"),
+                // Joyride fills {step}/{steps}; i18next only interpolates {{...}}.
+                nextLabelWithProgress: t("tutorial:next_with_progress"),
                 skip: t("tutorial:skip"),
             }}
         />

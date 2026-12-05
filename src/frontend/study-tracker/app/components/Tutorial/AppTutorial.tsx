@@ -607,6 +607,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
           close: t("tutorial:close", "Fechar"),
           last: t("tutorial:last", "Concluir"),
           next: t("tutorial:next", "Próximo"),
+          // Joyride fills {step}/{steps}; i18next only interpolates {{...}}.
+          nextLabelWithProgress: t("tutorial:next_with_progress"),
           skip: t("tutorial:skip", "Saltar"),
         }}
       />

@@ -51,7 +51,11 @@ function Dropdown({ trigger }: { trigger: JSX.Element }) {
           {isLoggedIn && (
             <>
               <DropdownMenu.Separator className={styles.separator} />
-              <DropdownMenu.Item className={classNames(styles.menuItem, styles.logoutItem)} onSelect={() => startTransition(logout)}>
+              <DropdownMenu.Item className={classNames(styles.menuItem, styles.logoutItem)} onSelect={() => startTransition(() => {
+                // Explicit logout: the "start your next session" warning must not survive it.
+                localStorage.removeItem("streak_deadline");
+                logout();
+              })}>
                 <RiLogoutBoxRLine aria-hidden="true" />
                 <span>{t("appbar:logout")}</span>
               </DropdownMenu.Item>
