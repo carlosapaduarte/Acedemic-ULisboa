@@ -3,8 +3,6 @@ import classNames from "classnames";
 import React, { forwardRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NotesModal } from "~/components/NotesModal/NotesModal";
-import { ReflectionEditor } from "~/components/ReflectionEditor/ReflectionEditor";
-import { Challenge } from "~/challenges/types";
 
 function ChallengeBoxButton(
     {
@@ -38,11 +36,7 @@ function ChallengeBoxButton(
             {
                 reached ?
                     <div className={`${styles.challengeContainer}`}
-                         aria-label={t("dashboard:challenge_accessible_label", {
-                             day: batchDayNumber,
-                             title: challengeTitle,
-                             status: t(completed ? "dashboard:challenge_completed" : "dashboard:challenge_incomplete"),
-                         })}
+                         aria-label={`Challenge ${batchDayNumber} - ${challengeTitle} - ${completed ? "completed" : "incomplete"}`}
                     >
                         <p className={`${styles.challengeTitle}`}>
                             {batchDayNumber} - {challengeTitle}
@@ -86,9 +80,6 @@ function ChallengeBoxExpandableContainer(
         completed,
         challengeDescription,
         challengeNotes,
-        challenge,
-        batchId,
-        onReflectionSaved,
         onViewEditNotesButtonClick,
         onMarkCompleteButtonClick
     }: {
@@ -97,9 +88,6 @@ function ChallengeBoxExpandableContainer(
         completed: boolean,
         challengeDescription: string,
         challengeNotes: string,
-        challenge: Challenge | undefined,
-        batchId: number | undefined,
-        onReflectionSaved: () => void,
         onViewEditNotesButtonClick: () => void,
         onMarkCompleteButtonClick: () => void
     }
@@ -125,9 +113,6 @@ function ChallengeBoxExpandableContainer(
                         : t("dashboard:no_notes")
                     }
                 </div>
-                {expanded && challenge && batchId !== undefined && (
-                    <ReflectionEditor challenge={challenge} batchId={batchId} dayId={batchDayNumber} onSaved={onReflectionSaved} />
-                )}
                 <div className={styles.challengeBoxButtonsContainer}>
                     <button className={styles.viewEditNotesButton}
                             onClick={onViewEditNotesButtonClick}
@@ -164,9 +149,6 @@ export const Level1And2ChallengeListItem = forwardRef(function ChallengeListItem
         challengeTitle,
         challengeDescription,
         challengeNotes,
-        challenge,
-        batchId,
-        onReflectionSaved,
         lastExpanded,
         expanded,
         reached,
@@ -180,9 +162,6 @@ export const Level1And2ChallengeListItem = forwardRef(function ChallengeListItem
         challengeTitle: string | undefined,
         challengeDescription: string | undefined,
         challengeNotes: string | undefined,
-        challenge: Challenge | undefined,
-        batchId: number | undefined,
-        onReflectionSaved: () => void,
         lastExpanded: boolean,
         expanded: boolean,
         reached: boolean,
@@ -223,7 +202,7 @@ export const Level1And2ChallengeListItem = forwardRef(function ChallengeListItem
                     )}>
                         <div className={styles.challengeBoxButton}>
                             <p className={styles.challengeTitle}>
-                                {t("dashboard:loading")}
+                                Loading...
                             </p>
                         </div>
                     </div>
@@ -255,9 +234,6 @@ export const Level1And2ChallengeListItem = forwardRef(function ChallengeListItem
                             completed={completed}
                             challengeDescription={challengeDescription ?? ""}
                             challengeNotes={challengeNotes ?? ""}
-                            challenge={challenge}
-                            batchId={batchId}
-                            onReflectionSaved={onReflectionSaved}
                             onViewEditNotesButtonClick={() => setIsNotesModalOpen(true)}
                             onMarkCompleteButtonClick={onMarkComplete}
                         />

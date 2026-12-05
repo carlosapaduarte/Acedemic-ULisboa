@@ -4,125 +4,63 @@
 @import "../../../components/FormModal/formModal.module.css";
 
 .createNewTaskButton {
-  padding: 0.5rem 0.7rem;
-  border-radius: 5px;
-  font-family: var(--font-family2);
-  font-weight: 700;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
+    composes: roundButton;
+    height: unset;
+    width: unset;
 
-  background-color: var(--color-1);
-  color: var(--color-2);
-  border: 2px solid var(--color-1);
-}
-
-.createNewTaskButton:hover {
-  background-color: transparent;
-  color: var(--color-1);
-}
-
-.createNewTaskButton:focus-visible {
-  outline: 3px solid var(--color-3);
-  outline-offset: 2px;
-  filter: brightness(1.08);
+    margin: 0.5rem 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 1rem;
+    text-align: center;
 }
 
 .newTaskModalContainer {
-  composes: modalContainer;
-  /* Fundo magenta mais escuro do modal */
-  background-color: var(--color-3); 
+    composes: modalContainer;
 }
 
 .newTaskTitleText {
-  composes: mainFormModalTitleText;
+    composes: mainFormModalTitleText;
 }
 
 .newTaskFormContainer {
-  composes: formContainer;
-  box-shadow: inset 0 -4px 4px 0 rgba(0, 0, 0, 0.2);
+    composes: formContainer;
 }
 
 .newTaskForm {
-  composes: form;
+    composes: form;
 }
 
 .finishCreatingTaskButtonContainer {
-  padding: 0 2rem; 
-  display: flex;
-  flex-direction: row;
-  gap: 1rem;
+    padding: 0 1rem;
+
+    display: flex;
+    flex-direction: row;
+    gap: 1rem;
 }
 
 .finishCreatingTaskButton {
-  composes: roundButton;
-  flex-grow: 1;
-  flex-shrink: 0;
-  height: 2.8rem;
-  width: 100%;
-  margin-top: 1rem;
-  font-size: 1.1rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  text-align: center;
-  
-  /* Estado Normal (Ativo) */
-  background-color: var(--color-2);
-  color: var(--color-3);
-  border: none;
-  transition: all 0.2s;
-}
+    composes: roundButton;
+    flex-grow: 1;
+    flex-shrink: 0;
 
-.finishCreatingTaskButton:hover:not(:disabled) {
-  background-color: var(--color-2-hover);
-  transform: translateY(-2px);
-}
+    height: 2rem;
+    width: 100%;
 
-/* Estado Desativado (Falta preencher campos) */
-.finishCreatingTaskButton:disabled,
-.finishCreatingTaskButton[data-disabled="true"] {
-  background-color: rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.5);
-  cursor: not-allowed;
-  transform: none;
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    text-align: center;
 }
 
 .formSectionTitle {
-  color: var(--text-color-2);
-  font-weight: 500;
 }
 
-.formInput,
-.dateInput,
+.formInput {
+}
+
+.dateInput {
+}
+
 .timeInput {
-  color: white !important;
-  border: 1px solid var(--color-1);
-  border-radius: 8px;
-  padding: 0.6rem;
-  font-weight: 600;
-  width: 100%;
-  outline: none;
-  box-sizing: border-box;
-  transition: all 0.2s;
-}
-
-.formInput:focus,
-.dateInput:focus,
-.timeInput:focus {
-  border-color: var(--color-2);
-}
-
-.formInput::placeholder,
-.dateInput::placeholder,
-.timeInput::placeholder {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-/* Ícones de Data/Hora (Calendário e Relógio) a Verde */
-.dateInput::-webkit-calendar-picker-indicator,
-.timeInput::-webkit-calendar-picker-indicator {
-  filter: invert(79%) sepia(50%) saturate(600%) hue-rotate(33deg) brightness(100%) contrast(100%);
-  cursor: pointer;
 }
 
 .titleSectionContainer {
@@ -132,362 +70,82 @@
 }
 
 .deadlineSectionContainer {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
 .prioritySectionContainer {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
 .tagsSectionContainer {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
 .formTextField {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
 .deadlineInputsContainer {
-  display: flex;
-  flex-direction: row;
-  gap: 0.5rem;
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
 }
 
 .closeButton {
-  composes: formCloseButton;
+    composes: roundButton formCloseButton;
 }
 
-/* --- PRIORIDADE --- */
 .priorityValuesContainer {
-  height: 2.5rem;
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid var(--color-2);
-  background-color: color-mix(in srgb, var(--color-2) 15%, transparent);
-  display: flex;
-  flex-direction: row;
-  overflow: hidden;
+    height: 2rem;
+    width: 100%;
+
+    border-radius: 8px;
+    border: 2px solid var(--color-2);
+
+    display: flex;
+    flex-direction: row;
+
+    overflow: hidden;
 }
 
 .priorityButton {
-  composes: roundButton;
-  width: 100%;
-  height: 100%;
-  font-size: 0.9rem;
-  font-weight: 800;
-  text-align: center;
-  text-transform: uppercase;
-  border-radius: 0;
-  border: none;
-  background-color: transparent;
-  color: white;
-  cursor: pointer;
-  transition: all 0.2s;
-}
+    composes: roundButton;
+    width: 100%;
+    height: 100%;
 
-.priorityButton:hover:not([aria-pressed="true"]) {
-  background-color: rgba(255, 255, 255, 0.2);
-}
+    font-size: 1rem;
+    text-align: center;
+    text-transform: uppercase;
 
-.priorityButton[aria-pressed="true"] {
-  background-color: var(--color-2);
-  color: var(--color-3);
-}
+    border-radius: 0;
 
-.priorityButton[aria-pressed="true"].lowPriority {
-  background-color: #4CAF50 !important;
-  color: white !important;
-}
+    transition: background-color 0.2s;
 
-.priorityButton[aria-pressed="true"].mediumPriority {
-  background-color: #FFC107 !important;
-  color: #333 !important;
-}
+    &[aria-selected="true"] {
+        background-color: var(--color-4);
 
-.priorityButton[aria-pressed="true"].highPriority {
-  background-color: #F44336 !important;
-  color: white !important;
+        &.lowPriority {
+            background-color: var(--color-4);
+        }
+
+        &.mediumPriority {
+            background-color: #dc9510;
+            color: var(--text-color-1);
+        }
+
+        &.highPriority {
+            background-color: #ac0909;
+        }
+    }
 }
 
 .tagsContainer {
 }
 
 .tag {
-  composes: roundButton;
-}
-
-/* --- TAGS --- */
-
-.tagsHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  margin-bottom: 0.5rem;
-}
-
-.headerButton {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--color-1);
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-}
-
-.headerButton:hover {
-  opacity: 0.75;
-  transform: scale(1.1);
-}
-
-.tagsContent {
-  padding: 1rem;
-  border-radius: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  background-color: var(--color-2);
-  border: none;
-}
-
-.tagListContainer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.addTagButtonRound {
-  background-color: transparent;
-  cursor: pointer;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  line-height: 1;
-  transition: all 0.2s ease;
-}
-
-.addTagButtonRound:hover {
-  transform: scale(1.1);
-}
-
-.tagListAndCreateContainer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  flex-grow: 1;
-}
-
-.tagItem {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 5px;
-  color: var(--text-color-2);
-  padding: 0.5rem 1rem;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-  text-transform: uppercase;
-  font-family: var(--font-family1), sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  border: 2px solid transparent;
-  word-break: break-word;
-}
-
-.tagItem:hover {
-  background-color: var(--color-2-hover);
-}
-
-.selectedTagItem {
-  background-color: var(--color-4);
-}
-
-.selectedTagItem:hover {
-  background-color: var(--color-4-hover);
-}
-
-.deleteTagButton {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  background-color: var(--color-text-danger);
-  color: var(--text-color-2);
-  border: none;
-  cursor: pointer;
-  font-size: 0.8em;
-  padding: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
-  transition: background-color 0.2s ease;
-  z-index: 10;
-}
-
-.deleteTagButton:hover {
-  background-color: var(--color-2-hover);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
-}
-
-.createTagInputAndButtonContainer {
-  display: flex;
-  align-items: center;
-  flex-grow: 1;
-  min-width: 200px;
-  max-width: 100%;
-  gap: 8px;
-}
-
-.createTagInput:focus {
-  outline: none;
-  box-shadow: 0 2px 4px var(--color-1);
-}
-
-.addTagButtonRound {
-  width: 35px;
-  height: 35px;
-  font-size: 1.5rem;
-  background-color: var(--color-4);
-  border-radius: 5px;
-  color: var(--text-color-2);
-  align-items: center;
-  justify-content: center;
-}
-
-.addTagButtonRound:hover {
-  background-color: var(--color-4-hover);
-}
-
-.creatingTagMessage,
-.tagErrorMessage {
-  color: var(--color-text-danger);
-  font-size: 0.9em;
-  text-align: center;
-}
-
-/* --- TAREFA RELÂMPAGO --- */
-.microTaskContainer {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 0.75rem;
-  padding: 0.65rem 0.75rem;
-  background-color: rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  transition: background-color 0.2s ease;
-}
-
-.microTaskContainer:hover {
-  background-color: rgba(255, 255, 255, 0.15);
-}
-
-.hiddenCheckbox {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: 0 0 1.1rem;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin: 0;
-  border: 2px solid rgba(255, 255, 255, 0.8);
-  border-radius: 4px;
-  background-color: transparent;
-  cursor: pointer;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-
-.hiddenCheckbox:checked {
-  background-color: var(--color-2);
-  border-color: var(--color-2);
-}
-
-.hiddenCheckbox:checked::after {
-  content: "✓";
-  font-size: 0.8rem;
-  color: var(--color-3);
-  font-weight: bold;
-}
-
-.hiddenCheckbox:focus-visible {
-  outline: 2px solid var(--color-2);
-  outline-offset: 2px;
-}
-
-.microTaskLabel {
-  font-family: var(--font-family1);
-  font-size: 1rem;
-  flex: 0 1 auto;
-  color: var(--text-color-2) !important;
-  cursor: pointer;
-  font-weight: 600;
-  user-select: none;
-}
-
-.microTaskLabelGroup {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.infoIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 0;
-  padding: 0;
-  background-color: rgba(255, 255, 255, 0.2);
-  color: white;
-  font-size: 0.8rem;
-  font-weight: bold;
-  cursor: pointer;
-  margin-left: auto;
-  transition: background-color 0.2s;
-}
-
-.microTaskInfoIcon {
-  margin-left: 0;
-  flex: 0 0 20px;
-}
-
-.slotsToWorkHeading {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.slotsInfoIcon {
-  margin-left: 0;
-  flex: 0 0 20px;
-}
-
-.infoIcon:hover,
-.infoIcon:active {
-  background-color: rgba(255, 255, 255, 0.4);
-}
-
-.infoIcon:focus-visible {
-  background-color: rgba(255, 255, 255, 0.4);
-  outline: 2px solid var(--color-2);
-  outline-offset: 2px;
+    composes: roundButton;
 }

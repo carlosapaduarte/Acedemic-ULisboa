@@ -56,11 +56,6 @@
     margin-bottom: 0.5em;
 }
 
-.savedLevelMessage svg {
-    display: inline-block;
-    vertical-align: -0.125em;
-}
-
 .saveButton {
     composes: roundButton;
     margin-bottom: 1em;

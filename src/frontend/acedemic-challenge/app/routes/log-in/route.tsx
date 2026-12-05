@@ -1,113 +1,101 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
+import AuthenticationPage, { AuthAction } from "~/routes/log-in/AuthenticationPage/AuthenticationPage";
+import ShareProgressPage from "~/routes/log-in/ShareProgressPage/ShareProgressPage";
 import QuizPage from "~/routes/log-in/QuizPage/QuizPage";
 import SelectLevelPage from "~/routes/log-in/SelectLevelPage/SelectLevelPage";
 import AvatarSelectionPage from "~/routes/log-in/AvatarSelectionPage/AvatarSelectionPage";
-import { useNavigate, useSearchParams } from "@remix-run/react";
+import { useNavigate } from "@remix-run/react";
 import styles from "./login.module.css";
 import classNames from "classnames";
 import { useAppBar } from "~/components/AppBar/AppBarProvider";
 import { useIsLoggedIn } from "~/components/auth/Authn";
-import { Button } from "react-aria-components";
-import { useTranslation } from "react-i18next";
-import { FaTrophy } from "react-icons/fa6";
-import { markAuthenticationSucceeded, markVisitAuthenticated, returningVisitAction } from "~/components/auth/returningVisit";
 
 type Views =
     | "initial"
     | "authentication"
+    | "shareProgress"
     | "chooseLevel"
     | "quiz"
     | "selectAvatar";
 
 function CurrentView() {
-    const { t } = useTranslation(["login"]);
     const [currentView, setCurrentView] = useState<Views>("initial");
     const navigate = useNavigate();
     const isLoggedIn = useIsLoggedIn();
-    const [searchParams] = useSearchParams();
-    
-    const isSetup = searchParams.get("setup") === "true";
+
     const [userId, setUserId] = useState<number | undefined>(undefined);
-    const redirectStarted = useRef(false);
 
     useEffect(() => {
-        if (isLoggedIn === undefined) return; 
-
-        if (isLoggedIn) {
-            if (currentView === "initial" || currentView === "authentication") {
-                if (isSetup) {
-                    markAuthenticationSucceeded();
-                    const token = localStorage.getItem("token");
-                    if (token) {
-                        fetch('/api/commons/users/me', {
-                            headers: { Authorization: `Bearer ${token}` }
-                        })
-                        .then(res => res.json())
-                        .then(data => setUserId(data.id))
-                        .catch(console.error);
-                    }
-                    setCurrentView("selectAvatar");
-                } else {
-                    markVisitAuthenticated();
-                    navigate(`/`);
-                }
-            }
-        } else {
-            if (currentView === "initial") {
-                if (!redirectStarted.current && returningVisitAction() === "sso") {
-                    redirectStarted.current = true;
-                    window.location.replace("/api/auth/ulisboa/login?target=challenge");
-                } else if (!redirectStarted.current) {
-                    setCurrentView("authentication");
-                }
-            }
+        if (isLoggedIn == undefined) {
+            return;
         }
-    }, [isLoggedIn, currentView, isSetup, navigate]);
+
+        if (isLoggedIn && currentView == "initial") {
+            navigate(`/`);
+        }
+
+        if (!isLoggedIn && currentView == "initial") {
+            setCurrentView("authentication");
+        }
+    }, [isLoggedIn]);
 
     switch (currentView) {
         case "initial":
             return null;
         case "authentication":
             return (
-                <div className={styles.authContainer}>
-                    <div className={styles.authCard}>
-                        <div className={styles.trophyIcon}><FaTrophy aria-hidden="true" /></div>
-                        
-                        <h2 className={styles.title}>{t("login:challenge_title", "ACEdemic Challenge")}</h2>
-                        <p className={styles.subtitle}>
-                            {t("login:challenge_subtitle", "Liberta o teu potencial. Entra na arena para desbloqueares conquistas e elevares o teu percurso académico.")}
-                        </p>
-                        
-                        <Button
-                            className={styles.actionButton}
-                            onPress={() => window.location.href = "/api/auth/ulisboa/login?target=challenge"}
-                        >
-                            {t("login:auth_button", "Autenticação ULisboa")}
-                        </Button>
-                        
-                        <p className={styles.helperText}>
-                            {t("login:auth_helper", "A tua conta ULisboa é tudo o que precisas. Se for o teu primeiro acesso, a conta será criada automaticamente!")}
-                        </p>
-                    </div>
-                </div>
+                <AuthenticationPage
+                    onAuthDone={(action: AuthAction) => {
+                        if (action == AuthAction.CREATE_USER)
+                            setCurrentView("chooseLevel");
+                        else
+                            navigate(`/`);
+                    }}
+                />
+            );
+        case "shareProgress":
+            return (
+                <ShareProgressPage
+                    onShareSelected={() => setCurrentView("chooseLevel")}
+                />
             );
         case "chooseLevel":
-            return <SelectLevelPage onLevelSelected={() => navigate(`/`)} onStartQuizClick={() => setCurrentView("quiz")} />;
+            return (
+                <SelectLevelPage
+                    onLevelSelected={() => setCurrentView("selectAvatar")}
+                    onStartQuizClick={() => setCurrentView("quiz")}
+                />
+            );
         case "quiz":
-            return <QuizPage userId={userId!} onLevelSelected={() => navigate(`/`)} />;
+            return (
+                <QuizPage
+                    userId={userId!}
+                    onLevelSelected={() => setCurrentView("selectAvatar")}
+                />
+            );
         case "selectAvatar":
-            return <AvatarSelectionPage onComplete={() => setCurrentView("chooseLevel")} />;
+            return (
+                <AvatarSelectionPage
+                    onComplete={() => navigate(`/`)}
+                />
+            );
         default:
-            return <h1>{t("login:error_state", "Should not have arrived here!")}</h1>;
+            return <h1>Should not have arrived here!</h1>;
     }
 }
 
+/**
+ * This React component:
+ * - shows a dialogue to simulate authentication;
+ * - asks user if can share progress;
+ * - lists possible levels:
+ *  - User might choose to start quiz
+ * - redirects for calendar component.
+ */
 export default function LoginPage() {
     useAppBar("clean");
 
-    return (
-        <div className={classNames(styles.loginPage)}>
-            <CurrentView />
-        </div>
-    );
+    return <div className={classNames(styles.loginPage)}>
+        <CurrentView />
+    </div>;
 }

@@ -38,11 +38,11 @@
 }
 
 .languageButton.pt-PT {
-    background-image: url('/tracker/minimalist-ptPT.png');
+    background-image: url('../minimalist-ptPT.png');
 }
 
 .languageButton.en-GB {
-    background-image: url('/tracker/minimalist-enGB.png');
+    background-image: url('../minimalist-enGB.png');
 }
 
 .languageButton.selected {

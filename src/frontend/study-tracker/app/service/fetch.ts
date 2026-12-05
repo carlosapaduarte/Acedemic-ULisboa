@@ -4,7 +4,10 @@ import { BASE_API_URL } from "./config";
 const CONTENT_TYPE_JSON = "application/json";
 
 function toFullUrl(request: Request): string {
-  return BASE_API_URL + request.path;
+  //return BASE_API_URL + request.path;
+  const base = BASE_API_URL.replace(/\/+$/, ""); // remove barras finais
+  const path = request.path.replace(/^\/+/, ""); // remove barras iniciais
+  return `${base}/${path}`;
 }
 
 export type KeyValuePair = {
@@ -52,9 +55,11 @@ export async function doFetch(request: Request): Promise<Response> {
       headers["Content-Type"] = contentType;
     }
 
-    const jwt = localStorage.getItem("tracker_jwt") || localStorage.getItem("tracker_token");
+    // Add JWT token if is stored in local cache
+    const jwt = localStorage["jwt"];
     if (jwt) {
-      headers["Authorization"] = `Bearer ${jwt}`;
+      const auth = jwt ? `bearer ${localStorage["jwt"]}` : undefined;
+      headers["Authorization"] = auth;
     }
 
     // If body is JSON, format with {}

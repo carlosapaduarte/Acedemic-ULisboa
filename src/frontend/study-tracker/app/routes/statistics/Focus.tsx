@@ -6,14 +6,14 @@ import { utils } from "~/utils";
 import { CurWeekDate, getWeekIntervalStr, NoDataYetAvailableMessage, SeeFullHistory, Spacer } from "./Commons";
 import { useTranslation } from "react-i18next";
 
-function BarChart({ weekStudyTimeHistory, locale }: { weekStudyTimeHistory: WeekTimeStudy[]; locale: string }) {
+function BarChart({ weekStudyTimeHistory }: { weekStudyTimeHistory: WeekTimeStudy[] }) {
     return (
         <div className={styles.focusWeeksContainer}>
             {
                 weekStudyTimeHistory
                     .sort((week1: WeekTimeStudy, week2: WeekTimeStudy) => { // sorts by increasing year and week
-                        const year1 = week1.year;
-                        const year2 = week2.year;
+                        const year1 = week1.week;
+                        const year2 = week2.week;
 
                         if (year1 < year2)
                             return -1;
@@ -30,9 +30,7 @@ function BarChart({ weekStudyTimeHistory, locale }: { weekStudyTimeHistory: Week
                     .map((weekData, index) => {
                         const date = utils.getDateFromWeekNumber(weekData.year, weekData.week);
                         const weekStudyTimeTarget = weekData.target;
-                        let percentageFocusDone = weekStudyTimeTarget && weekStudyTimeTarget > 0
-                            ? weekData.total / weekStudyTimeTarget * 100
-                            : 0;
+                        let percentageFocusDone = weekData.total / weekStudyTimeTarget * 100;
 
                         // To avoid bar overflow
                         if (percentageFocusDone > 100)
@@ -42,7 +40,7 @@ function BarChart({ weekStudyTimeHistory, locale }: { weekStudyTimeHistory: Week
                             <div key={index} className={styles.focusWeekContainer}>
                                 <div className={styles.focusWeekLabel}>
                                     <span className={styles.containerHeaderDate}>
-                                        {getWeekIntervalStr(date, locale)}
+                                        {getWeekIntervalStr(date)}
                                     </span>
                                 </div>
                                 <div className={styles.focusWeekProgressBarContainer}>
@@ -60,8 +58,7 @@ function BarChart({ weekStudyTimeHistory, locale }: { weekStudyTimeHistory: Week
 
 
 function HistoryStats({ weekStudyTimeHistory }: { weekStudyTimeHistory: WeekTimeStudy[] }) {
-    const { t, i18n } = useTranslation(["statistics"]);
-    const locale = i18n.resolvedLanguage?.toLowerCase().startsWith("en") ? "en-GB" : "pt-PT";
+    const { t } = useTranslation(["statistics"]);
     return (
         weekStudyTimeHistory.length != 0 ?
             <>
@@ -73,7 +70,7 @@ function HistoryStats({ weekStudyTimeHistory }: { weekStudyTimeHistory: WeekTime
                 </div>
 
                 <div>
-                    <BarChart weekStudyTimeHistory={weekStudyTimeHistory} locale={locale} />
+                    <BarChart weekStudyTimeHistory={weekStudyTimeHistory} />
                 </div>
             </>
             :
@@ -87,7 +84,7 @@ function CurWeekFocusStats({ weekStats }: { weekStats: WeekTimeStudy }) {
     function toHoursAndMinutesStr(totalMinutes: number): string {
         const hours = Math.trunc(totalMinutes / 60);
         const minutes = totalMinutes - hours * 60;
-        return t("statistics:hours_and_minutes", { hours, minutes });
+        return `${hours} hours and ${minutes} minutes`;
     }
 
     return (
@@ -126,10 +123,8 @@ function useFocusStats() {
     function getCurrentWeekStudyTime(): WeekTimeStudy | undefined {
         const today = new Date();
         const currentWeekNumber = utils.getWeekNumber(today);
-        const weekThursday = new Date(today);
-        weekThursday.setDate(today.getDate() + 3 - ((today.getDay() + 6) % 7));
         return weekStudyTimeHistory?.find((value: WeekTimeStudy) =>
-            value.year === weekThursday.getFullYear() && value.week === currentWeekNumber
+            value.year == today.getFullYear() && value.week == currentWeekNumber
         );
     }
 

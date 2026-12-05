@@ -1,3 +1,4 @@
+
 .footer {
     display: flex;
     justify-content: space-between;
@@ -15,18 +16,5 @@
 .rightSide {
     max-width: 50%;
     max-height: 100%;
-    object-fit: contain;
-}
-
-.middleSide {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 0 15px;
-}
-
-.middleSide img {
-    max-height: 55px;
-    width: auto;
     object-fit: contain;
 }

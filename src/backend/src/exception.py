@@ -18,6 +18,3 @@ class AlreadyExistsException(Exception):
 class InvalidDate(Exception):
     def __init__(self):
         super().__init__()
-
-class InvalidInputException(Exception):
-    pass

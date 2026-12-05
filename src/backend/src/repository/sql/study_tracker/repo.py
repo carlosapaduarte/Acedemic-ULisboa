@@ -1,8 +1,7 @@
 from abc import ABC, abstractmethod
-from datetime import datetime, date
-from typing import Optional
+from datetime import datetime
 
-from domain.study_tracker import Archive, CurricularUnit, DailyEnergyStatus, Event, File, Grade, Task, UnavailableScheduleBlock, WeekAndYear, WeekTimeStudy
+from domain.study_tracker import Archive, CurricularUnit, DailyEnergyStatus, Event, Grade, Task, UnavailableScheduleBlock, WeekAndYear, WeekTimeStudy
 
 class StudyTrackerRepo(ABC):
     @abstractmethod
@@ -37,6 +36,10 @@ class StudyTrackerRepo(ABC):
         pass
 
     @abstractmethod
+    def update_user_study_tracker_use_goals(self, user_id: int, use_goals: set[int]):
+        pass
+
+    @abstractmethod
     def update_receive_notifications_pref(self, user_id: int, receive: bool):
         pass
 
@@ -49,103 +52,51 @@ class StudyTrackerRepo(ABC):
         pass
     
     @abstractmethod
-    def get_tasks(
-        self, 
-        user_id: int, 
-        order_by_deadline_and_priority: bool, 
-        filter_uncompleted_tasks: bool, 
-        filter_deadline_is_today: bool, 
-        year: int | None, 
-        week: int | None
-    ) -> list[Task]:
-        pass
-
-    @abstractmethod
-    def get_task(self, user_id: int, task_id: int) -> Task:
+    def get_tasks(self, user_id: int, order_by_deadline_and_priority: bool, filter_uncompleted_tasks: bool, filter_deadline_is_today: bool, year: int, week: int) -> list[Task]:
         pass
 
     @abstractmethod
     def create_task(self, user_id: int, task: Task, task_id: int | None) -> int:
         pass
-    
-    @abstractmethod
-    def update_task(self, user_id: int, task_id: int, task: Task):
-        pass
 
     @abstractmethod
-    def update_task_status(self, user_id: int, task_id: int, new_status: str) -> list[int]:
+    def update_task_status(self, user_id: int, task_id: int, new_status: str):
         pass
     
     @abstractmethod
-    def delete_task(self, user_id: int, task_id: int):
-        pass
-
-    @abstractmethod
-    def deactivate_future_task_events(self, user_id: int, task_id: int):
-        pass
-
-    @abstractmethod
-    def reactivate_inactive_task_events(self, user_id: int, task_id: int):
+    def create_archive(self, user_id: int, name: str):
         pass
     
-    @abstractmethod
-    def create_archive(self, user_id: int, name: str, parent_archive_id: int | None = None):
-        pass
-
-    @abstractmethod
-    def update_archive(self, user_id: int, archive_id: int, new_name: str):
-        pass
-
-    @abstractmethod
-    def delete_archive(self, user_id: int, archive_id: int):
-        pass
-
     @abstractmethod
     def get_archives(self, user_id: int) -> list[Archive]:
         pass
-
+    
     @abstractmethod
-    def get_root_files(self, user_id: int) -> list[File]:
+    def create_file(self, user_id: int, archive_name: str, name: str):
         pass
     
     @abstractmethod
-    def create_file(self, user_id: int, archive_id: Optional[int], name: str, file_type: str = "txt", text_content: str = ""):
+    def update_file_content(self, user_id: int, archive_name: str, filename: str, new_content: str):
         pass
     
     @abstractmethod
-    def update_file(self, user_id: int, file_id: int, new_name: str | None = None, new_content: str | None = None):
-        pass
-
-    @abstractmethod
-    def delete_file(self, user_id: int, file_id: int):
+    def get_curricular_units(self, user_id: int) -> list[CurricularUnit]:
         pass
     
     @abstractmethod
-    def get_curricular_units(self, user_id: int, semester: int | None = None, academic_year: str | None = None) -> list[CurricularUnit]:
+    def create_grade(self, user_id: int, curricular_unit: str, grade: Grade):
         pass
     
     @abstractmethod
-    def create_curricular_unit(self, user_id: int, name: str, ects: float, min_grade: float, semester: int, academic_year: str):
-        pass
-
-    @abstractmethod
-    def create_grade(self, user_id: int, curricular_unit: int, grade: Grade):
-        pass
-
-    @abstractmethod
-    def delete_grade(self, user_id: int, curricular_unit_id: int, grade_id: int):
+    def create_or_override_daily_energy_status(self, user_id: int, status: DailyEnergyStatus):
         pass
     
     @abstractmethod
-    def create_mood_log(self, user_id: int, value: int, label: str, emotions: list[str], impacts: list[str], date_log: datetime):
+    def is_today_energy_status_created(self, user_id: int) -> bool:
         pass
-
+    
     @abstractmethod
-    def create_daily_tags(self, user_id: int, tags: list[str], _date: date):
-        pass
-
-    @abstractmethod
-    def get_daily_tags(self, user_id: int, _date: date) -> list[str]:
+    def get_daily_energy_history(self, user_id: int) -> list[DailyEnergyStatus]:
         pass
     
     @abstractmethod
@@ -158,20 +109,4 @@ class StudyTrackerRepo(ABC):
     
     @abstractmethod
     def increment_week_study_time(self, user_id: int, week_and_year: WeekAndYear, minutes: int):
-        pass
-
-    @abstractmethod
-    def override_study_session_start_date(self, user_id: int):
-        pass
-
-    @abstractmethod
-    def get_study_session_start_date(self, user_id: int) -> datetime:
-        pass
-
-    @abstractmethod
-    def update_week_time_average_study_time(self, user_id: int, week_and_year: WeekAndYear, study_session_time: int):
-        pass
-
-    @abstractmethod
-    def delete_tag(self, session, tag_id: int) -> bool:
         pass

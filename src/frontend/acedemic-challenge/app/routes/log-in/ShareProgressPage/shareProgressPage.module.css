@@ -1,0 +1,14 @@
+@import "../login.module.css";
+
+
+.titleText {
+    color: var(--color-2)
+}
+
+.shareProgressButton {
+    height: 2rem;
+}
+
+.shareProgressButton.yes {
+    margin-bottom: 0.5rem;
+}

@@ -1,215 +1,285 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import type { CombinedBadgeStatus, League } from "~/types/Badge";
+// src\frontend\acedemic-challenge\app\routes\badges\route.tsx
+
+import React, { useState, useEffect, useMemo } from "react";
+import { CombinedBadgeStatus, League } from "~/types/badgeTypes"; // Importa League
 import classNames from "classnames";
 import styles from "./badgesPage.module.css";
-import { json, type LoaderFunctionArgs } from "@remix-run/node";
-import { useNavigate } from "@remix-run/react";
-import Confetti from "react-confetti";
-import { service } from "~/service/service";
-import { useTranslation } from "react-i18next";
-import { RiTrophyFill } from "react-icons/ri";
 
-function useWindowSize() {
-    const [size, setSize] = useState({
-        width: typeof window !== "undefined" ? window.innerWidth : 0,
-        height: typeof window !== "undefined" ? window.innerHeight : 0,
-    });
-
-    useEffect(() => {
-        if (typeof window === "undefined") return;
-        const handleResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
-        window.addEventListener("resize", handleResize);
-        return () => window.removeEventListener("resize", handleResize);
-    }, []);
-
-    return size;
-}
-
-interface GamificationProfile {
-    badges_status: CombinedBadgeStatus[];
-    current_challenge_level: number | null;
-    completed_level_ranks: number[];
-}
-
-const LevelStatusChip = ({ statusKey }: { statusKey: string }) => {
-    const { t } = useTranslation(["badges"]);
-    
-    const chipStyles: { [key: string]: string } = {
-        "IN_PROGRESS": styles.chipInProgress,
-        "COMPLETED": styles.chipCompleted,
-        "HAS_PROGRESS": styles.chipHasProgress,
-        "NOT_SELECTED": styles.chipNotSelected,
-    };
-    
-    return (
-        <div className={classNames(styles.chip, chipStyles[statusKey])}>
-            {t(`badges:status_${statusKey}`, statusKey)}
-        </div>
-    );
-};
-
-export async function loader({ request }: LoaderFunctionArgs) {
-    return json({ locale: "pt" });
-}
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const APP_BASE_PATH = import.meta.env.BASE_URL || "/";
 
 export default function BadgesPage() {
-    const { t, i18n } = useTranslation(["badges"]);
-    const navigate = useNavigate();
     const [badges, setBadges] = useState<CombinedBadgeStatus[]>([]);
-    const [currentUserChallengeLevel, setCurrentUserChallengeLevel] = useState<number | null>(null);
-    const [completedLevelRanks, setCompletedLevelRanks] = useState<number[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
-    const [expandedLevels, setExpandedLevels] = useState<Set<number>>(new Set());
-    const [animatingLevel, setAnimatingLevel] = useState<number | null>(null);
-    const { width, height } = useWindowSize(); 
-    const [confettiSource, setConfettiSource] = useState<{ x: number; y: number; } | null>(null);
-    const levelRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
-    const currentLang =
-        i18n.resolvedLanguage?.startsWith("en") || i18n.language?.startsWith("en")
-            ? "en"
-            : "pt";
+    const token = localStorage.getItem("jwt");
 
     useEffect(() => {
-        const fetchProfile = async () => {
+        const fetchBadgesData = async () => {
+            if (!token) {
+                setError(
+                    "Utilizador não autenticado. Faça login para ver as medalhas.",
+                );
+                setLoading(false);
+                return;
+            }
+
             try {
                 setLoading(true);
-                const data: GamificationProfile = await service.fetchGamificationProfile();
-                setBadges(data.badges_status);
-                setCurrentUserChallengeLevel(data.current_challenge_level);
-                setCompletedLevelRanks(data.completed_level_ranks);
-                if (data.current_challenge_level) {
-                    setExpandedLevels(new Set([data.current_challenge_level]));
+
+                const response = await fetch(
+                    `${API_BASE_URL}/gamification/badges/status`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`,
+                            "Content-Type": "application/json",
+                        },
+                    },
+                );
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(
+                        `Erro ao buscar medalhas: ${response.status} - ${errorData.detail || response.statusText}`,
+                    );
                 }
+
+                const data: CombinedBadgeStatus[] = await response.json();
+                setBadges(data);
             } catch (err: any) {
-                if (err.name === "NotAuthorizedError") {
-                    navigate("/log-in");
-                    return;
-                }
-                setError(err.message || t("badges:error_loading", "Falha ao carregar o perfil de gamificação."));
+                console.error("Erro ao carregar dados das medalhas:", err);
+                setError(err.message);
             } finally {
                 setLoading(false);
             }
         };
-        fetchProfile();
-    }, [navigate, t]);
 
-    useEffect(() => {
-        if (loading || badges.length === 0) return;
-        const completedLevel = sessionStorage.getItem("justCompletedLevel");
-        if (completedLevel) {
-            const levelRank = parseInt(completedLevel, 10);
-            const levelElement = levelRefs.current[levelRank];
-            if (levelElement) {
-                const rect = levelElement.getBoundingClientRect();
-                setConfettiSource({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-            }
-            setAnimatingLevel(levelRank);
-            sessionStorage.removeItem("justCompletedLevel");
-            const timer = setTimeout(() => {
-                setAnimatingLevel(null);
-                setConfettiSource(null);
-            }, 6000);
-            return () => clearTimeout(timer);
-        }
-    }, [loading, badges]);
+        fetchBadgesData();
+    }, [token]);
 
-    const toggleLevelExpansion = (rank: number) => {
-        setExpandedLevels((prev) => {
-            const newSet = new Set(prev);
-            if (newSet.has(rank)) newSet.delete(rank);
-            else newSet.add(rank);
-            return newSet;
-        });
-    };
+    // Agrupamento e Ordenação por Liga
+    const groupedAndSortedBadgesByLeague = useMemo(() => {
+        const grouped = new Map<
+            number,
+            { league: League; badges: CombinedBadgeStatus[] }
+        >();
 
-    const groupedAndSortedBadgesByLevel = useMemo(() => {
-        const grouped = new Map<number, { league: League; badges: CombinedBadgeStatus[] }>();
         badges.forEach((badge) => {
-            if (badge.league) {
-                const leagueId = badge.league.id;
-                if (!grouped.has(leagueId)) grouped.set(leagueId, { league: badge.league, badges: [] });
-                grouped.get(leagueId)?.badges.push(badge);
+            // Se a medalha não tiver uma liga associada, colocá-la num grupo "Sem Liga"
+            if (!badge.league) {
+                const noLeagueId = 9999; // ID arbitrário para "Sem Liga" (garante que fica no fim)
+                const noLeague: League = {
+                    id: noLeagueId,
+                    name: "Medalhas Sem Liga Atribuída", // Nome mais descritivo
+                    code: "NO_LEAGUE",
+                    rank: noLeagueId, // Rank alto para ficar no fim
+                };
+                if (!grouped.has(noLeagueId)) {
+                    grouped.set(noLeagueId, { league: noLeague, badges: [] });
+                }
+                grouped.get(noLeagueId)?.badges.push(badge);
+                return;
             }
+
+            const leagueId = badge.league.id;
+            const leagueObj = badge.league; // Objeto League completo
+
+            if (!grouped.has(leagueId)) {
+                grouped.set(leagueId, { league: leagueObj, badges: [] });
+            }
+            grouped.get(leagueId)?.badges.push(badge);
         });
-        return Array.from(grouped.values()).sort((a, b) => a.league.rank - b.league.rank);
+
+        // Converte o Map para um array de objetos { league, badges } e ordena pelo rank da liga
+        // Isso garante que a Liga Bronze (rank 1) venha primeiro, depois Liga Prata (rank 2), etc.
+        const sortedLeagues = Array.from(grouped.values()).sort(
+            (a, b) => a.league.rank - b.league.rank,
+        );
+
+        return sortedLeagues;
     }, [badges]);
 
-    if (loading) return <p className="p-4 text-gray-300">{t("badges:loading", "A carregar medalhas...")}</p>;
-    if (error) return <p className="p-4 text-red-400">{t("badges:error_prefix", "Erro:")} {error}</p>;
+    if (loading) {
+        return <p className="p-4 text-gray-300">A carregar medalhas...</p>;
+    }
+
+    if (error) {
+        return <p className="p-4 text-red-400">Erro: {error}</p>;
+    }
 
     return (
-        <div className="p-4 min-h-screen bg-purple-900 text-gray-100 relative tutorial-target-badges-header" data-tutorial-page="badges">
-            {animatingLevel !== null && confettiSource && (
-                <Confetti width={width} height={height} recycle={false} numberOfPieces={500} gravity={0.15} initialVelocityX={{ min: -10, max: 10 }} initialVelocityY={{ min: -15, max: 5 }} confettiSource={confettiSource} />
-            )}
-            {groupedAndSortedBadgesByLevel.map(({ league, badges: levelBadges }, index) => {
-                const earnedCount = levelBadges.filter((b) => b.has_earned).length;
-                const totalCount = levelBadges.length;
-                const allBadgesInLevelEarned = totalCount > 0 && earnedCount === totalCount;
-                const isCompletedByRank = completedLevelRanks.includes(league.rank);
-                const isCompleted = isCompletedByRank || allBadgesInLevelEarned;
-                const isCurrent = league.rank === currentUserChallengeLevel;
-                const hasProgress = earnedCount > 0;
-                const isAccessible = isCurrent || isCompleted || hasProgress;
-                
-                let statusKey = isCompleted ? "COMPLETED" : isCurrent ? "IN_PROGRESS" : hasProgress ? "HAS_PROGRESS" : "NOT_SELECTED";
-                const isExpanded = expandedLevels.has(league.rank);
+        <div className="p-4 min-h-screen bg-purple-900 text-gray-100">
+            <h1 className="text-3xl font-bold mb-6 text-center text-gray-50">
+                Medalhas
+            </h1>
 
-                return (
-                    <div key={league.id} ref={(el) => (levelRefs.current[league.rank] = el)} className={classNames(styles.levelContainer, { [styles.levelLocked]: !isAccessible, [styles.firstLevelContainer]: index === 0, "tutorial-target-level-container": index === 0, })}>
-                        <div className={styles.levelHeaderContainer} onClick={() => toggleLevelExpansion(league.rank)}>
-                            <h2 className={styles.levelHeader}>
-                                {t(`badges:${league.code}_name`, { defaultValue: league.name })}
+            {groupedAndSortedBadgesByLeague.length === 0 &&
+            !loading &&
+            !error ? (
+                <p className="text-center text-gray-400">
+                    Não há medalhas para exibir.
+                </p>
+            ) : (
+                groupedAndSortedBadgesByLeague.map(
+                    ({ league, badges: leagueBadges }) => (
+                        <div key={league.id} className="mb-8">
+                            {/* Título da Liga */}
+                            <h2 className="text-2xl font-bold mb-4 text-gray-100 border-b-2 border-gray-700 pb-2">
+                                {league.name}
                             </h2>
-                            <div className={styles.headerRight}>
-                                <span className={styles.badgeCounter}><RiTrophyFill aria-hidden="true" /> {earnedCount} / {totalCount}</span>
-                                <div className={classNames({ [styles.chipAnimate]: animatingLevel === league.rank, })}>
-                                    <LevelStatusChip statusKey={statusKey} />
-                                </div>
-                                <span className={classNames(styles.arrowIcon, { [styles.arrowExpanded]: isExpanded, })}>▼</span>
-                            </div>
-                        </div>
 
-                        {isExpanded && (
-                            <div className={styles.levelContent}>
-                                {!isAccessible && (
-                                    <div className={styles.lockedOverlay}>
-                                        <div className={styles.lockIconContainer}>
-                                            <img
-                                                src={`/challenge/icons/padlock.svg`}
-                                                alt={t("badges:locked_alt", "Nível Bloqueado")}
-                                                className={styles.lockIconSvg}
-                                            />
-                                        </div>
-                                    </div>
+                            {/* Informação sobre os critérios de passagem (Nota do utilizador) */}
+                            <p className="text-sm text-gray-300 mb-4">
+                                Para avançar para a próxima Liga, é necessário
+                                cumprir 70% das medalhas **conquistadas** nesta
+                                liga.
+                            </p>
+                            {/* Exemplo de barra de progresso para a liga */}
+                            {leagueBadges.length > 0 && (
+                                <div className="w-full bg-gray-700 rounded-full h-2.5 mb-4">
+                                    <div
+                                        className="bg-blue-600 h-2.5 rounded-full"
+                                        style={{
+                                            width: `${(leagueBadges.filter((b) => b.has_earned).length / leagueBadges.length) * 100}%`,
+                                        }}
+                                    ></div>
+                                    <span className="text-sm text-gray-400 block text-right mt-1">
+                                        {
+                                            leagueBadges.filter(
+                                                (b) => b.has_earned,
+                                            ).length
+                                        }{" "}
+                                        / {leagueBadges.length} medalhas
+                                        conquistadas
+                                    </span>
+                                </div>
+                            )}
+
+                            {/* Grid de Medalhas para esta liga */}
+                            <ul className={styles.badgesGrid}>
+                                {leagueBadges.map(
+                                    (badge: CombinedBadgeStatus) => {
+                                        const imageUrl = `${APP_BASE_PATH}${badge.icon_url?.startsWith("/") ? badge.icon_url.substring(1) : badge.icon_url}`;
+
+                                        return (
+                                            <li
+                                                key={badge.id}
+                                                className={classNames(
+                                                    styles.badgeItem,
+                                                    {
+                                                        [styles.badgeEarned]:
+                                                            badge.has_earned,
+                                                        [styles.badgeLocked]:
+                                                            !badge.has_earned,
+                                                    },
+                                                )}
+                                            >
+                                                <img
+                                                    src={
+                                                        imageUrl ||
+                                                        `${APP_BASE_PATH}assets/default-badge.png`
+                                                    }
+                                                    alt={badge.title}
+                                                    className={classNames(
+                                                        styles.badgeImage,
+                                                        {
+                                                            [styles.badgeImageLocked]:
+                                                                !badge.has_earned,
+                                                        },
+                                                    )}
+                                                />
+
+                                                <h2
+                                                    className={classNames(
+                                                        styles.badgeTitle,
+                                                        {
+                                                            [styles.badgeTitleEarned]:
+                                                                badge.has_earned,
+                                                            [styles.badgeTitleLocked]:
+                                                                !badge.has_earned,
+                                                        },
+                                                    )}
+                                                >
+                                                    {badge.title}
+                                                </h2>
+
+                                                <p
+                                                    className={classNames(
+                                                        styles.badgeDescription,
+                                                        {},
+                                                    )}
+                                                >
+                                                    {badge.description}
+                                                </p>
+
+                                                <div
+                                                    className={classNames(
+                                                        styles.badgeStatusText,
+                                                        {
+                                                            [styles.badgeStatusEarned]:
+                                                                badge.has_earned,
+                                                            [styles.badgeStatusLocked]:
+                                                                !badge.has_earned,
+                                                        },
+                                                    )}
+                                                >
+                                                    {badge.has_earned ? (
+                                                        <>
+                                                            <span
+                                                                role="img"
+                                                                aria-label="earned"
+                                                                className="mr-1"
+                                                            >
+                                                                ✅
+                                                            </span>{" "}
+                                                            Conquistada
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <img
+                                                                src={`${APP_BASE_PATH}icons/lock_icon.svg`}
+                                                                alt="Bloqueado"
+                                                                className={
+                                                                    styles.lockIcon
+                                                                }
+                                                            />
+                                                            Bloqueada
+                                                        </>
+                                                    )}
+                                                </div>
+
+                                                {badge.has_earned &&
+                                                    badge.metadata_json &&
+                                                    Object.keys(
+                                                        badge.metadata_json,
+                                                    ).length > 0 && (
+                                                        <div className="mt-2 text-xs text-gray-700 bg-green-200 p-1 rounded">
+                                                            <p>
+                                                                Contexto:{" "}
+                                                                {badge
+                                                                    .metadata_json
+                                                                    .awarded_context ||
+                                                                    "N/A"}
+                                                            </p>
+                                                            <p>
+                                                                Quando:{" "}
+                                                                {new Date(
+                                                                    badge.metadata_json.event_timestamp_utc,
+                                                                ).toLocaleDateString()}
+                                                            </p>
+                                                        </div>
+                                                    )}
+                                            </li>
+                                        );
+                                    },
                                 )}
-                                <ul className={styles.badgesGrid}>
-                                    {levelBadges.map((badge: CombinedBadgeStatus, badgeIndex) => (
-                                        <li key={badge.id} className={classNames(styles.badgeItem, { [styles.badgeEarned]: badge.has_earned, [styles.badgeLocked]: !badge.has_earned, "tutorial-target-badge-item": index === 0 && badgeIndex === 0, })}>
-                                            <img
-                                                src={`/challenge/badges/${badge.code}_${currentLang}.png`}
-                                                alt={t(`badges:${badge.code}_title`, { defaultValue: badge.title })}
-                                                className={classNames(styles.badgeImage, {
-                                                    [styles.badgeImageLocked]: !badge.has_earned,
-                                                })}
-                                            />
-                                            <h3 className={styles.badgeTitle}>
-                                                {t(`badges:${badge.code}_title`, { defaultValue: badge.title })}
-                                            </h3>
-                                            
-                                            <p className={styles.badgeDescription}>
-                                                {t(`badges:${badge.code}_desc`, { defaultValue: badge.description })}
-                                            </p>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
-                    </div>
-                );
-            })}
+                            </ul>
+                        </div>
+                    ),
+                )
+            )}
         </div>
     );
 }

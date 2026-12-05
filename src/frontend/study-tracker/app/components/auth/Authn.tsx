@@ -2,7 +2,6 @@ import * as React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Logger } from "tslog";
 import { service } from "~/service/service";
-import { markExplicitLogout } from "./returningVisit";
 
 const logger = new Logger({ name: "Authn" });
 
@@ -13,8 +12,10 @@ type ContextType = {
 };
 const LoggedInContext = createContext<ContextType>({
     isLoggedIn: false,
-    logIn: () => {},
-    logOut: () => {}
+    logIn: () => {
+    },
+    logOut: () => {
+    }
 });
 
 export function AuthnContainer({ children }: { children: React.ReactNode }) {
@@ -25,37 +26,22 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
     }
 
     function logOut() {
-        console.log("Logging out Tracker...");
-        markExplicitLogout();
-        
-        // 1. Limpar as chaves do Tracker
-        const keysToRemove = [
-            "jwt", "token", "user",
-            "tracker_jwt", "tracker_token", "tracker_user"
-        ];
-        keysToRemove.forEach(key => localStorage.removeItem(key));
-
-        document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/tracker/; SameSite=Lax;";
-        document.cookie = "access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/tracker/; SameSite=Lax;";
-        document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
-        document.cookie = "access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
-
+        console.log("Logging out...");
+        localStorage.removeItem("jwt");
         setIsLoggedIn(false);
-        window.location.href = "/tracker/log-in";
     }
 
     useEffect(() => {
         async function fetchUser() {
-            // LÊ DA GAVETA CERTA DO TRACKER
-            const jwt = localStorage.getItem("tracker_jwt") || localStorage.getItem("tracker_token");
+            const jtw = localStorage["jwt"];
 
-            if (!jwt) {
+            if (jtw == undefined) {
                 logger.debug("User is not logged in");
                 setIsLoggedIn(false);
                 return;
             }
 
-            logger.debug("User has tracker_jwt stored");
+            logger.debug("User has jtw stored");
 
             service.testTokenValidity()
                 .then(() => {
