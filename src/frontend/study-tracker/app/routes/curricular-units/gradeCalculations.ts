@@ -30,6 +30,20 @@ export function calculateGradeState(grades: Grade[], previews: GradePreviews = {
   };
 }
 
+export function roundGradeUp(value: number) {
+  return Math.ceil(value * 10 - 1e-9) / 10;
+}
+
+export function neededGrade(target: number, fixedPoints: number, weight: number) {
+  return (target - fixedPoints) / (weight / 100);
+}
+
+export function gradeScenarios(fixedPoints: number, weight: number, finalGrades = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+  return finalGrades
+    .map(finalGrade => ({ finalGrade, needed: neededGrade(finalGrade, fixedPoints, weight) }))
+    .filter(scenario => scenario.needed >= 0 && scenario.needed <= 20);
+}
+
 export function calculateAverage(units: CurricularUnit[], previews: Record<string, GradePreviews> = {}) {
   let weighted = 0;
   let ects = 0;

@@ -103,6 +103,12 @@ typing. Writes for each grade are serialized; failed saves display an error and
 leave the values as unconfirmed simulations. Creating/deleting assessments
 reloads the data automatically, without a browser refresh.
 
+The padlock marks a grade as final (locked, counted as guaranteed and not
+editable) or as a simulation (unlocked). When only one component remains
+unlocked, the UC card shows a single summary with the grade needed in it to
+reach the target (or the minimum grade if no target is set), rounded up to one
+decimal. **See other scenarios** expands the list of final grades from 10 to 20.
+
 ```powershell
 node --experimental-strip-types --test .\tests\grade-editor.test.mjs
 ```
@@ -110,10 +116,14 @@ node --experimental-strip-types --test .\tests\grade-editor.test.mjs
 ### Curricular units by academic period
 
 The period selector is available even before creating the first UC. Select a
-semester and consecutive academic year (for example `2026/2027`), then save to
-consult that period. Year suggestions include historical records but do not
-restrict valid manual input. Failed saves retain the previous view and the
-entered draft, with a local error rather than replacing the page.
+semester and an academic year, then save to consult that period. The academic
+year field is a combobox: open the list of suggestions (recent years plus
+historical records) or type the year. Input is always kept in the `20XX/20YY`
+format with consecutive years; typing the first year completes the second one.
+When no year is set, the current academic year is prefilled. A new academic
+year starts in September (September 2026 – July 2027 is `2026/2027`; August
+still belongs to the year that is ending). Failed saves retain the previous view
+and the entered draft, with a local error rather than replacing the page.
 
 The UC list, count, ECTS and weighted average use only the selected period.
 New UCs inherit it; editing a UC can move it to another period without moving
@@ -126,7 +136,7 @@ Deploy with backend migration `d5e6f7a8b9c0` and its matching ID-based API.
 UC tags remain name-based and shared across periods.
 
 ```powershell
-node --test .\tests\academic-periods.test.mjs .\tests\academic-period-page.test.mjs .\tests\grade-editor.test.mjs
+node --test .\tests\academic-periods.test.mjs .\tests\academic-period-page.test.mjs .\tests\academic-year-combobox.test.mjs .\tests\grade-editor.test.mjs
 ```
 
 ### Statistics and Pomodoro accounting

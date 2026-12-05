@@ -90,8 +90,8 @@ for (const language of ["pt", "en"]) {
     await i18n.init({ lng: language, resources: { [language]: { tutorial } } });
     const markup = renderToStaticMarkup(React.createElement(Trans, {
       i18n,
-      i18nKey: "tutorial:uc_sim_step3",
-      components: { lockIcon: React.createElement(FaLock, { "aria-hidden": true }) },
+      i18nKey: "tutorial:uc_lock_closed",
+      components: { lockIcon: React.createElement(FaLock, { "aria-hidden": true }), b: React.createElement("strong") },
     }));
     assert.match(markup, /<svg/);
     assert.doesNotMatch(markup, /lockIcon|[\p{Extended_Pictographic}\p{Regional_Indicator}]/u);

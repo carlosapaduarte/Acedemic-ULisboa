@@ -217,3 +217,38 @@ test("an invalid historical preference shows an error without hiding legacy assi
   assert.ok(descendants(tree).some(element => element.props.role === "alert"));
   assert.ok(descendants(tree).some(element => element.type.name === "AssignCurricularUnitPeriod"));
 });
+
+test("the academic year is prefilled with the current one when no period is saved", async () => {
+  const h = harness([{ id: 1, name: "Legacy", semester: null, academic_year: null, grades: [] }]);
+  h.render(); await tick();
+  const tree = h.render();
+  assert.equal(h.fields(tree).props.value.academic_year, periods.currentAcademicYear());
+  const assignment = descendants(tree).find(element => element.type.name === "AssignCurricularUnitPeriod");
+  const assignTree = h.renderElement(assignment);
+  assert.equal(h.fields(assignTree).props.value.academic_year, periods.currentAcademicYear());
+});
+
+test("scenarios show only the grade needed for the target until expanded", async () => {
+  const unit = {
+    id: 1, name: "Math", ects: 6, min_grade: 9.5, target_grade: 14, semester: 1, academic_year: "2026/2027",
+    grades: [
+      { id: 1, name: "Test", weight: 50, value: 12, is_locked: true },
+      { id: 2, name: "Exam", weight: 50, value: null, is_locked: false },
+    ],
+  };
+  const h = harness([unit], { semester: 1, academic_year: "2026/2027" });
+  h.render(); await tick();
+  const card = descendants(h.render()).find(element => element.type.name === "CurricularUnitCard");
+  let tree = h.renderElement(React.cloneElement(card, { onRefresh() {} }));
+  const text = tree => descendants(tree).flatMap(element => React.Children.toArray(element.props.children))
+    .filter(child => typeof child === "string").join(" ");
+  assert.match(text(tree), /If you score 16\.0 in Exam, you will reach your target of 14\./);
+  assert.doesNotMatch(text(tree), /you finish with/);
+  const toggle = descendants(tree).find(element => element.type === "button" && element.props["aria-expanded"] === false);
+  assert.ok(toggle);
+  toggle.props.onClick();
+  tree = h.render();
+  assert.match(text(tree), /If you score 8\.0 you finish with 10/);
+  assert.match(text(tree), /If you score 20\.0 you finish with 16/);
+  assert.ok(descendants(tree).some(element => element.type === "button" && element.props["aria-expanded"] === true));
+});

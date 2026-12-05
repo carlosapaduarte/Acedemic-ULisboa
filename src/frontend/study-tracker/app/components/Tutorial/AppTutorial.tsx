@@ -6,6 +6,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { IconContext } from "react-icons";
 import {
   FaBolt,
+  FaBullseye,
   FaCalendarDays,
   FaChartColumn,
   FaClock,
@@ -15,9 +16,11 @@ import {
   FaLock,
   FaMagnifyingGlass,
   FaPalette,
+  FaPen,
   FaPenToSquare,
   FaRocket,
   FaStopwatch,
+  FaUnlock,
 } from "react-icons/fa6";
 import { service, UserInfo } from "~/service/service";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
@@ -31,6 +34,8 @@ interface AppTutorialProps {
   user: UserInfo | null;
   refreshUser: () => void;
 }
+
+const tutorialListStyle = { paddingLeft: "20px", marginTop: "10px" };
 
 export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const [run, setRun] = useState(false);
@@ -259,11 +264,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <strong>Gestão Académica <FaGraduationCap aria-hidden="true" /></strong>
-            <p>
-              Aqui podes gerir as tuas Unidades Curriculares, acompanhar as tuas
-              notas e simular o que precisas para atingir a tua meta!
-            </p>
+            <strong>{t("tutorial:uc_intro_title")} <FaGraduationCap aria-hidden="true" /></strong>
+            <p>{t("tutorial:uc_intro")}</p>
           </div>
         ),
         disableBeacon: true,
@@ -271,30 +273,44 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-uc-period",
         placement: "top" as const,
-        content: t("tutorial:uc_period"),
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:uc_period_title")}</strong>
+            <ul style={tutorialListStyle}>
+              <li>{t("tutorial:uc_period_year")}</li>
+              <li>{t("tutorial:uc_period_semester")}</li>
+            </ul>
+          </div>
+        ),
         spotlightClicks: true,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-uc-empty-form",
         placement: "top" as const,
-        content:
-          "Começa por aqui! Introduz o nome e os ECTS da tua primeira disciplina. Podes escrever agora mesmo!",
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:uc_create_title")}</strong>
+            <ul style={tutorialListStyle}>
+              <li>{t("tutorial:uc_create_name")}</li>
+              <li>{t("tutorial:uc_create_ects")}</li>
+              <li>{t("tutorial:uc_create_min")}</li>
+            </ul>
+          </div>
+        ),
         spotlightClicks: true,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-uc-stats",
         placement: "bottom" as const,
-        content:
-          "Boa! Agora que tens a tua primeira UC, aqui podes ver o resumo do teu desempenho: média e créditos.",
+        content: t("tutorial:uc_stats"),
         disableBeacon: true,
       },
       {
         target: ".tutorial-target-uc-create-more",
         placement: "left" as const,
-        content:
-          "Precisas de adicionar mais disciplinas? Usa este botão sempre que quiseres.",
+        content: <Trans i18nKey="tutorial:uc_create_more" components={{ editIcon: <FaPen aria-hidden="true" /> }} />,
         disableBeacon: true,
       },
       {
@@ -302,14 +318,41 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "top" as const,
         disableBeacon: true,
         content: (
-          <div>
-            <strong>{t("tutorial:uc_sim_title")} <FaRocket aria-hidden="true" /></strong>
-            <ul style={{ paddingLeft: "20px", marginTop: "10px" }}>
-              <li>{t("tutorial:uc_sim_step1")}</li>
-              <li>{t("tutorial:uc_sim_step2")}</li>
-              <li>
-                <Trans i18nKey="tutorial:uc_sim_step3" components={{ lockIcon: <FaLock aria-hidden="true" /> }} />
-              </li>
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:uc_components_title")}</strong>
+            <ul style={tutorialListStyle}>
+              <li>{t("tutorial:uc_components_weights")}</li>
+              <li>{t("tutorial:uc_components_values")}</li>
+            </ul>
+          </div>
+        ),
+      },
+      {
+        target: ".tutorial-target-uc-simulator-first",
+        placement: "top" as const,
+        disableBeacon: true,
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:uc_lock_title")} <FaLock aria-hidden="true" /></strong>
+            <ul style={tutorialListStyle}>
+              <li><Trans i18nKey="tutorial:uc_lock_open" components={{ unlockIcon: <FaUnlock aria-hidden="true" />, b: <strong /> }} /></li>
+              <li><Trans i18nKey="tutorial:uc_lock_closed" components={{ lockIcon: <FaLock aria-hidden="true" />, b: <strong /> }} /></li>
+              <li>{t("tutorial:uc_lock_undo")}</li>
+            </ul>
+          </div>
+        ),
+      },
+      {
+        target: ".tutorial-target-uc-simulator-first",
+        placement: "top" as const,
+        disableBeacon: true,
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:uc_target_title")} <FaBullseye aria-hidden="true" /></strong>
+            <ul style={tutorialListStyle}>
+              <li>{t("tutorial:uc_target_set")}</li>
+              <li>{t("tutorial:uc_target_bar")}</li>
+              <li>{t("tutorial:uc_target_scenarios")}</li>
             </ul>
           </div>
         ),
