@@ -5,12 +5,10 @@ import styles from "./avatarSelectionPage.module.css";
 import { useTranslation } from "react-i18next";
 import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 
+const AVATAR_COUNT = 12;
+
 function createAvatars(): string[] {
-    const avatars: string[] = [];
-    for (let u = 0; u < 30; u++) {
-        avatars.push(`./avatars/avatar${u % 12}.png`); // filename
-    }
-    return avatars;
+    return Array.from({ length: AVATAR_COUNT }, (_, u) => `./avatars/avatar${u}.png`);
 }
 
 function useAvatarSelection({ onComplete }: { onComplete: () => void }) {
