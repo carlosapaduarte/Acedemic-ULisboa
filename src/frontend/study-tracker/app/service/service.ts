@@ -539,7 +539,7 @@ export type TaskDto = {
 };
 
 function fromTaskDtoToTask(dto: TaskDto): Task {
-  const subTasks = dto.subTasks.map((dto: TaskDto) => fromTaskDtoToTask(dto));
+  const subTasks = (dto.subTasks ?? []).map((dto: TaskDto) => fromTaskDtoToTask(dto));
   return {
     id: dto.id,
     data: {
@@ -547,7 +547,7 @@ function fromTaskDtoToTask(dto: TaskDto): Task {
       description: dto.description,
       deadline: dto.deadline ? new Date(dto.deadline * 1000) : undefined,
       priority: dto.priority,
-      tags: dto.tags,
+      tags: dto.tags ?? [],
       status: dto.status,
       is_micro_task: dto.is_micro_task,
       completed_at: dto.completed_at

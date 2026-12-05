@@ -12,6 +12,7 @@ import { CreateTaskInputDto, SlotToWorkDto } from "~/service/output_dtos";
 import { SecondModalContext } from "../tasks/CreateTask/SecondModalContext";
 import { hasInvalidSlotRanges } from "~/routes/tasks/CreateTask/slotValidation";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
+import { NotAuthorizedError } from "~/service/error";
 import { FaXmark } from "react-icons/fa6";
 import { CreateTagModal } from "~/components/TagsModal/CreateTagModal";
 import calendarStyles from "~/routes/calendar/CreateEvent/EventModal.module.css";
@@ -72,10 +73,12 @@ function useEditTask(task: Task) {
           setSlotsLoaded(true);
         })
         .catch((error) => {
-          if (active) {
-            setGlobalError(
-              error instanceof Error ? error : new Error(String(error)),
-            );
+          if (!active) return;
+          // Editing stays disabled (slotsLoaded=false); only auth errors are global.
+          if (error instanceof NotAuthorizedError) {
+            setGlobalError(error);
+          } else {
+            console.error("Failed to load task work slots:", error);
           }
         });
     }

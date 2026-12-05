@@ -73,6 +73,14 @@ and personal growth.
 
 ## Technical Notes
 
+### Error handling on navigation
+
+The root error boundary and the global error state reset whenever the route
+changes, so a transient failure never stays stuck on other pages. Task pages
+only escalate `NotAuthorizedError` to the global error; other failures show a
+toast or a "task not found" state, and stale responses are ignored after
+leaving the page (`routes/tasks/requestGuard.ts`).
+
 ### Note persistence
 
 Notes use Tiptap HTML, including formatting, and autosave via
