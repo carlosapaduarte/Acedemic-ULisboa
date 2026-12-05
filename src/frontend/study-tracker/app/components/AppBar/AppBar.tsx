@@ -331,9 +331,8 @@ function AppSwitcher() {
             <div className={classNames(styles.pill, visualState ? styles.pillTracker : styles.pillChallenge)} />
             
             <div className={styles.switcherIconContainer}>
-                <img 
-                    src="assets/logos/logo_tracker.png" 
-                    alt="Tracker" 
+                <span
+                    aria-hidden="true"
                     className={classNames(styles.switcherLogo, styles.trackerLogo, visualState ? styles.iconActive : styles.iconInactive)}
                 />
             </div>

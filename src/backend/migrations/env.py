@@ -3,12 +3,18 @@ import sys
 from pathlib import Path
 from logging.config import fileConfig
 from sqlmodel import SQLModel
-from src.repository.sql.models import models
 from sqlalchemy import create_engine, pool
 from alembic import context
 from dotenv import load_dotenv
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+backend_root = Path(__file__).resolve().parent.parent
+source_root = backend_root / "src"
+if not source_root.exists():
+    # In the Docker image the source directory is copied to /code/app.
+    source_root = backend_root / "app"
+sys.path.insert(0, str(source_root))
+
+from repository.sql.models import models
 
 dotenv_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=dotenv_path)

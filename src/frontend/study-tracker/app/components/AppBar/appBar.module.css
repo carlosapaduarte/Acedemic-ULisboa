@@ -370,6 +370,24 @@
 .trackerLogo,
 .trackerLogo:hover,
 .trackerLogo.iconActive {
+  filter: none;
+}
+
+.trackerLogo {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  border-color: var(--color-3);
+}
+
+.trackerLogo::after {
+  position: absolute;
+  inset: 0px;
+  background: url("/tracker/tracker-checkmark.png") center / 90% 90% no-repeat;
+  content: "";
   filter: brightness(0) saturate(100%) invert(48%) sepia(74%) saturate(2971%) hue-rotate(304deg) brightness(101%) contrast(102%);
 }
 

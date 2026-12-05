@@ -3,6 +3,7 @@ import Joyride from "react-joyride";
 import { ACTIONS, CallBackProps, EVENTS, STATUS, Step } from "react-joyride";
 import { useLocation } from "@remix-run/react";
 import { Trans, useTranslation } from "react-i18next";
+import styles from "./appTutorial.module.css";
 import { IconContext } from "react-icons";
 import {
   FaBolt,
@@ -38,6 +39,7 @@ interface AppTutorialProps {
 const tutorialListStyle = { paddingLeft: "20px", marginTop: "10px" };
 
 export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
+  const [mounted, setMounted] = useState(false);
   const [run, setRun] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [tutorialKey, setTutorialKey] = useState("");
@@ -49,6 +51,10 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const { t, i18n } = useTranslation(["tutorial", "settings"]);
   const { notify } = useAppFeedback();
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Movido para dentro para aceder ao t() de forma limpa!
   const TUTORIAL_STEPS = {
     general: [
@@ -57,32 +63,47 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <h3>Bem-vindo ao Acedemic Tracker! <FaGraduationCap aria-hidden="true" /></h3>
+            <h3>{t("tutorial:welcome_title")} <FaGraduationCap aria-hidden="true" /></h3>
             <p>
-              Esta aplicação vai ajudar-te a organizar o teu estudo e a manter o
-              foco.
+              {t("tutorial:welcome_description")}
             </p>
+            <div className={styles.languageButtons} aria-label={t("tutorial:choose_language")}>
+              <button
+                type="button"
+                className={styles.languageButton}
+                data-language="pt"
+                aria-pressed={i18n.language.startsWith("pt")}
+                aria-label="Português"
+                onClick={() => i18n.changeLanguage("pt-PT")}
+              />
+              <button
+                type="button"
+                className={styles.languageButton}
+                data-language="en"
+                aria-pressed={i18n.language.startsWith("en")}
+                aria-label="English"
+                onClick={() => i18n.changeLanguage("en-GB")}
+              />
+            </div>
           </div>
         ),
         disableBeacon: true,
       },
       {
         target: ".tutorial-target-dashboard-container",
-        content:
-          "Este é o teu Dashboard. O teu ponto de partida para veres o resumo do dia.",
+        content: t("tutorial:dashboard"),
         placement: "bottom" as const,
       },
       {
         target: ".tutorial-target-mood-tracker",
-        content:
-          "Monitoriza a tua energia! Usa isto diariamente para perceberes padrões de foco.",
+        content: t("tutorial:mood"),
       },
       {
         target: ".tutorial-target-hamburger",
         content: (
           <div>
-            <strong>Menu de Navegação</strong>
-            <p>Clica aqui para abrir o menu e continuar.</p>
+            <strong>{t("tutorial:menu_title")}</strong>
+            <p>{t("tutorial:menu_description")}</p>
           </div>
         ),
         spotlightClicks: true,
@@ -92,49 +113,44 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       },
       {
         target: ".tutorial-target-nav-calendar",
-        content: "No Calendário visualizas e crias os teus eventos.",
+        content: t("tutorial:calendar"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-nav-tasks",
-        content:
-          "A tua lista de afazeres. Cria tarefas, define prioridades e nunca falhas um prazo.",
+        content: t("tutorial:tasks"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-nav-study",
-        content:
-          "Esta é a tua Zona de Estudo. Aqui ativas o cronómetro Pomodoro, geres os teus apontamentos e Unidades Curriculares.",
+        content: t("tutorial:study"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: ".tutorial-target-nav-statistics",
-        content:
-          "Analisa a tua performance. Vê gráficos sobre o teu foco, energia e tarefas concluídas.",
+        content: t("tutorial:statistics"),
         placement: "right" as const,
         disableOverlayClose: true,
       },
       {
         target: "body",
         placement: "center" as const,
-        content: "Tudo pronto! Explora a app ao teu ritmo.",
+        content: t("tutorial:done"),
       },
     ],
 
     tasks_page: [
       {
         target: ".tutorial-target-tasks-header",
-        content:
-          "Bem-vindo às tuas Tarefas! Aqui geres TPCs, projetos e entregas.",
+        content: t("tutorial:tasks_welcome"),
         disableBeacon: true,
       },
       {
         target: ".tutorial-target-tasks-list",
-        content:
-          "Aqui aparecem as tuas tarefas. Podes organizá-las e marcar como concluídas.",
+        content: t("tutorial:tasks_list"),
       },
     ],
 
@@ -144,10 +160,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div style={{ textAlign: "center" }}>
-            <strong>As tuas Estatísticas <FaChartColumn aria-hidden="true" /></strong>
-            <p>
-              Vamos fazer uma visita rápida para entenderes os teus resultados.
-            </p>
+            <strong>{t("tutorial:stats_title")} <FaChartColumn aria-hidden="true" /></strong>
+            <p>{t("tutorial:stats_intro")}</p>
           </div>
         ),
         disableBeacon: true,
@@ -155,28 +169,27 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-stats-summary",
         placement: "bottom" as const,
-        content:
-          "Aqui no topo tens um resumo rápido da semana: tempo de foco total, tarefas concluídas e apontamentos.",
+        content: t("tutorial:stats_summary"),
       },
       {
         target: ".tutorial-target-stats-energy",
         placement: "top" as const,
-        content: <>A tua Vitalidade <FaBolt aria-hidden="true" />: Vê como a tua energia flutua ao longo dos dias, baseado no teu Mood Tracker.</>,
+        content: <>{t("tutorial:stats_energy")} <FaBolt aria-hidden="true" />: {t("tutorial:stats_energy_description")}</>,
       },
       {
         target: ".tutorial-target-stats-tasks",
         placement: "top" as const,
-        content: <>O teu Trabalho <FaListCheck aria-hidden="true" />: Analisa rapidamente o volume de tarefas feitas em comparação com as que ainda faltam.</>,
+        content: <>{t("tutorial:stats_tasks")} <FaListCheck aria-hidden="true" />: {t("tutorial:stats_tasks_description")}</>,
       },
       {
         target: ".tutorial-target-stats-focus",
         placement: "top" as const,
-        content: <>Performance Pomodoro <FaStopwatch aria-hidden="true" />: Descobre os teus padrões de foco, a tua média de tempo e as interrupções.</>,
+        content: <>{t("tutorial:stats_focus")} <FaStopwatch aria-hidden="true" />: {t("tutorial:stats_focus_description")}</>,
       },
       {
         target: ".tutorial-target-stats-drilldown",
         placement: "top" as const,
-        content: <>Análise Detalhada <FaMagnifyingGlass aria-hidden="true" />: Por fim, usa esta zona para explorares dados mais específicos do teu histórico. Tudo pronto!</>,
+        content: <>{t("tutorial:stats_detail")} <FaMagnifyingGlass aria-hidden="true" />: {t("tutorial:stats_detail_description")}</>,
       },
     ],
 
@@ -186,12 +199,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div style={{ textAlign: "center", maxWidth: "500px" }}>
-            <strong>A técnica Pomodoro <FaClock aria-hidden="true" /></strong>
-            <p>
-              Esta página foi desenhada para te ajudar a manter o foco! O método
-              Pomodoro consiste em estudar intensamente por um período de tempo,
-              seguido de uma pausa curta.
-            </p>
+            <strong>{t("tutorial:pomodoro_title")} <FaClock aria-hidden="true" /></strong>
+            <p>{t("tutorial:pomodoro_intro")}</p>
           </div>
         ),
         disableBeacon: true,
@@ -199,33 +208,27 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-pomodoro-timer",
         placement: "bottom" as const,
-        content:
-          "Aqui podes personalizar os teus tempos de Foco e de Pausa para a sessão que vais iniciar.",
+        content: t("tutorial:pomodoro_timer"),
       },
       {
         target: ".tutorial-target-pomodoro-events",
         placement: "right" as const,
         content: (
           <div style={{ textAlign: "left" }}>
-            <strong>A tua Agenda <FaCalendarDays aria-hidden="true" /></strong>
-            <p>
-              Este painel é de visualização. Serve para teres a certeza que não
-              inicias um bloco de estudo longo em cima de uma Aula ou Reunião
-              iminente!
-            </p>
+            <strong>{t("tutorial:pomodoro_agenda")} <FaCalendarDays aria-hidden="true" /></strong>
+            <p>{t("tutorial:pomodoro_agenda_description")}</p>
           </div>
         ),
       },
       {
         target: ".tutorial-target-pomodoro-tasks",
         placement: "left" as const,
-        content:
-          "Seleciona as tarefas da tua lista nas quais te queres focar durante este bloco. Quando terminares, podes marcá-las como concluídas!",
+        content: t("tutorial:pomodoro_tasks"),
       },
       {
         target: ".tutorial-target-pomodoro-start",
         placement: "bottom" as const,
-        content: <>Tudo pronto? Clica em Confirmar para o teu cronómetro começar a contar. Bom estudo! <FaRocket aria-hidden="true" /></>,
+        content: <>{t("tutorial:pomodoro_start")} <FaRocket aria-hidden="true" /></>,
       },
     ],
 
@@ -235,11 +238,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <strong>Apontamentos <FaFolderOpen aria-hidden="true" /></strong>
-            <p>
-              Organiza os teus materiais de estudo. Cada UC que criares terá a
-              sua própria pasta automática aqui.
-            </p>
+            <strong>{t("tutorial:notes_title")} <FaFolderOpen aria-hidden="true" /></strong>
+            <p>{t("tutorial:notes_intro")}</p>
           </div>
         ),
         disableBeacon: true,
@@ -247,14 +247,12 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-notes-search",
         placement: "bottom" as const,
-        content:
-          "Procura ficheiros pelo nome em todas as pastas de uma só vez.",
+        content: t("tutorial:notes_search"),
       },
       {
         target: ".tutorial-target-notes-list",
         placement: "top" as const,
-        content:
-          "Clica numa pasta para gerir os ficheiros dessa disciplina ou carregar novos documentos.",
+        content: t("tutorial:notes_list"),
       },
     ],
 
@@ -264,7 +262,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center" as const,
         content: (
           <div>
-            <strong>{t("tutorial:uc_intro_title")} <FaGraduationCap aria-hidden="true" /></strong>
+            <strong>{t("tutorial:uc_title")} <FaGraduationCap aria-hidden="true" /></strong>
             <p>{t("tutorial:uc_intro")}</p>
           </div>
         ),
@@ -288,16 +286,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-uc-empty-form",
         placement: "top" as const,
-        content: (
-          <div style={{ textAlign: "left" }}>
-            <strong>{t("tutorial:uc_create_title")}</strong>
-            <ul style={tutorialListStyle}>
-              <li>{t("tutorial:uc_create_name")}</li>
-              <li>{t("tutorial:uc_create_ects")}</li>
-              <li>{t("tutorial:uc_create_min")}</li>
-            </ul>
-          </div>
-        ),
+        content: t("tutorial:uc_create_first"),
         spotlightClicks: true,
         disableOverlayClose: true,
       },
@@ -310,7 +299,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       {
         target: ".tutorial-target-uc-create-more",
         placement: "left" as const,
-        content: <Trans i18nKey="tutorial:uc_create_more" components={{ editIcon: <FaPen aria-hidden="true" /> }} />,
+        content: t("tutorial:uc_create_more"),
         disableBeacon: true,
       },
       {
@@ -380,11 +369,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         target: ".rbc-calendar",
         content: (
           <div>
-            <strong>Calendário <FaCalendarDays aria-hidden="true" /></strong>
-            <p>
-              Para criares um evento, podes clicar no botão "Criar" ou arrastar
-              diretamente na grelha.
-            </p>
+            <strong>{t("tutorial:calendar_title")} <FaCalendarDays aria-hidden="true" /></strong>
+            <p>{t("tutorial:calendar_intro")}</p>
           </div>
         ),
         placement: "auto",
@@ -395,10 +381,10 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center",
         content: (
           <div style={{ textAlign: "center", maxWidth: "800px" }}>
-            <strong>O Formulário: Datas e Detalhes <FaPenToSquare aria-hidden="true" /></strong>
+            <strong>{t("tutorial:calendar_form_dates")} <FaPenToSquare aria-hidden="true" /></strong>
             <img
               src={image1}
-              alt="Topo do Formulário"
+              alt={t("tutorial:calendar_form_dates_image")}
               style={{ width: "100%", borderRadius: "8px", margin: "15px 0" }}
             />
           </div>
@@ -409,10 +395,10 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         placement: "center",
         content: (
           <div style={{ textAlign: "center", maxWidth: "800px" }}>
-            <strong>O Formulário: Personalização e Etiquetas <FaPalette aria-hidden="true" /></strong>
+            <strong>{t("tutorial:calendar_form_customization")} <FaPalette aria-hidden="true" /></strong>
             <img
               src={image2}
-              alt="Fundo do Formulário"
+              alt={t("tutorial:calendar_form_customization_image")}
               style={{ width: "100%", borderRadius: "8px", margin: "15px 0" }}
             />
           </div>
@@ -422,11 +408,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         target: ".tutorial-target-calendar-create",
         content: (
           <div>
-            <strong>Agora é a tua vez! <FaRocket aria-hidden="true" /></strong>
-            <p>
-              Clica em "Criar" (ou arrasta no calendário) e faz um evento de
-              teste. O tutorial fica por aqui, explora à vontade!
-            </p>
+            <strong>{t("tutorial:calendar_your_turn")} <FaRocket aria-hidden="true" /></strong>
+            <p>{t("tutorial:calendar_finish")}</p>
           </div>
         ),
         placement: "bottom",
@@ -479,8 +462,10 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       setTutorialKey(key);
       setStepIndex(0);
       setTimeout(() => setRun(true), 500);
+    } else if (key && key === tutorialKey && run) {
+      setSteps(stepsToRun);
     }
-  }, [user, location.pathname, i18n.language, tutorialKey]);
+  }, [user, location.pathname, i18n.language, tutorialKey, run]);
 
   useEffect(() => {
     if (!run || tutorialKey !== "onboarding_general") {
@@ -535,8 +520,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
     const { status, action, type, index } = data;
 
     if (type === EVENTS.TARGET_NOT_FOUND) {
+      const target = steps[index]?.target;
       if (tutorialKey === "onboarding_general") {
-        const target = steps[index]?.target;
         if (
           typeof target === "string" &&
           target.startsWith(".tutorial-target-nav")
@@ -554,6 +539,29 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       }
       if (tutorialKey === "page_curricular_units") {
         setStepIndex(index + 1);
+        return;
+      }
+
+      // Joyride can report a target missing during route transitions or while
+      // conditional content is mounting. Pause the tour before Popper measures
+      // the missing node, then retry briefly and skip only if it never appears.
+      if (typeof target === "string") {
+        const retries = targetRetryRef.current[index] ?? 0;
+        targetRetryRef.current[index] = retries + 1;
+        setRun(false);
+        window.setTimeout(() => {
+          if (document.querySelector(target)) {
+            setStepIndex(index);
+            setRun(true);
+          } else if (retries < 4) {
+            setStepIndex(index);
+            setRun(true);
+          } else {
+            setStepIndex(index + 1);
+            setRun(true);
+          }
+        }, 250);
+        return;
       }
     }
 
@@ -575,6 +583,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       }
     }
   };
+
+  if (!mounted) return null;
 
   return (
     <IconContext.Provider value={{ style: { display: "inline-block", verticalAlign: "-0.125em" } }}>

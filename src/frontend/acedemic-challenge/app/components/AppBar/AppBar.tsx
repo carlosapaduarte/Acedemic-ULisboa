@@ -56,9 +56,9 @@ function AppSwitcher() {
         className={styles.switcherIconContainer}
         title={visualState ? t("appbar:already_in_tracker") : t("appbar:switch_to_tracker")}
       >
-        <img 
-          src="assets/logos/logo_tracker.png"
-          alt={t("appbar:switch_to_tracker")}
+        <span
+          role="img"
+          aria-label={t("appbar:switch_to_tracker")}
           className={classNames(
             styles.switcherLogo, 
             styles.trackerLogo,
