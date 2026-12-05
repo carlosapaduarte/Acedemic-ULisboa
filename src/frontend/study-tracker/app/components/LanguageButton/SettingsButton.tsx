@@ -1,78 +1,81 @@
-import { useNavigate } from "@remix-run/react";
+import { Link } from "@remix-run/react";
 import { IconContext } from "react-icons";
 import classNames from "classnames";
 import styles from "./settingsButton.module.css";
-import { RiSettings5Fill } from "react-icons/ri";
-import React, { useTransition } from "react";
+import { RiCustomerService2Line, RiHome4Line, RiLogoutBoxRLine, RiSettings5Fill, RiSettings5Line } from "react-icons/ri";
+import React, { useEffect, useState, useTransition } from "react";
 import { AppBarVariant } from "~/components/AppBar/AppBarProvider";
 import { useTranslation } from "react-i18next";
 import { useLogOut } from "~/components/auth/Authn";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import dropdownStyles from "~/components/AppBar/HomeAppBar/dropdown.module.css";
+import { service } from "~/service/service";
 
 function Dropdown({ trigger }: { trigger: JSX.Element }) {
-    const logout = useLogOut();
+  const { t } = useTranslation("appbar");
+  const logout = useLogOut();
+  const [, startTransition] = useTransition();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-    const [isPending, startTransition] = useTransition();
+  useEffect(() => {
+    service.fetchUserInfoFromApi()
+      .then((info) => setIsLoggedIn(Boolean(info)))
+      .catch(() => setIsLoggedIn(false));
+  }, []);
 
-
-    if (typeof window !== "undefined") {
-        console.log("window.location.origin: ", window?.location.origin);
-    }
-
-    return (<DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-                {trigger}
-            </DropdownMenu.Trigger>
-
-            <DropdownMenu.Portal>
-                <DropdownMenu.Content className={dropdownStyles.Content} sideOffset={5}>
-                    {/*<DropdownMenu.Item className={dropdownStyles.Item}>
-                        <a href="/settings"
-                           aria-label={t("appbar:settings")}
-                           className={classNames(styles.settingsButton)}
-                           onClick={(e) => {
-                               e.preventDefault();
-                               navigate("/settings");
-                           }}>
-                            Settings
-                        </a>
-                    </DropdownMenu.Item>*/}
-                    <DropdownMenu.Item className={dropdownStyles.Item}>
-                        <a href={"/"}
-                           aria-label={"Acedemic Home"}
-                           className={classNames(dropdownStyles.acedemicHomeItem)}>
-                            Acedemic Home
-                        </a>
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Item className={dropdownStyles.Item}
-                                       onClick={() => startTransition(logout)}>
-                        Logout
-                    </DropdownMenu.Item>
-
-                    <DropdownMenu.Arrow className={dropdownStyles.Arrow} />
-                </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-    );
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content className={styles.menu} align="end" sideOffset={10} collisionPadding={12}>
+          <DropdownMenu.Label className={styles.menuLabel}>{t("appbar:settings")}</DropdownMenu.Label>
+          <DropdownMenu.Item asChild>
+            <a href="/" className={styles.menuItem}>
+              <RiHome4Line aria-hidden="true" />
+              <span>{t("appbar:acedemic_home")}</span>
+            </a>
+          </DropdownMenu.Item>
+          {isLoggedIn && (
+            <DropdownMenu.Item asChild>
+              <Link to="/settings" className={styles.menuItem}>
+                <RiSettings5Line aria-hidden="true" />
+                <span>{t("appbar:settings")}</span>
+              </Link>
+            </DropdownMenu.Item>
+          )}
+          <DropdownMenu.Item asChild>
+            <a href="mailto:ateixeira@lasige.di.fc.ul.pt?subject=Suporte%20Study%20Tracker" className={styles.menuItem}>
+              <RiCustomerService2Line aria-hidden="true" />
+              <span>{t("appbar:contact_support")}</span>
+            </a>
+          </DropdownMenu.Item>
+          {isLoggedIn && (
+            <>
+              <DropdownMenu.Separator className={styles.separator} />
+              <DropdownMenu.Item className={classNames(styles.menuItem, styles.logoutItem)} onSelect={() => startTransition(() => {
+                // Explicit logout: the "start your next session" warning must not survive it.
+                localStorage.removeItem("streak_deadline");
+                logout();
+              })}>
+                <RiLogoutBoxRLine aria-hidden="true" />
+                <span>{t("appbar:logout")}</span>
+              </DropdownMenu.Item>
+            </>
+          )}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
 }
 
 export function SettingsButton({ variant = "default" }: { variant?: AppBarVariant }) {
-    const navigate = useNavigate();
-
-    const { t } = useTranslation("appbar");
-
-    return (
-        <Dropdown trigger={
-            <button
-                aria-label={t("appbar:settings")}
-                className={classNames(styles.settingsButton)}>
-                <IconContext.Provider value={{
-                    className: classNames(styles.settingsButtonIcon, styles[variant])
-                }}>
-                    <RiSettings5Fill />
-                </IconContext.Provider>
-            </button>
-        } />
-    );
+  const { t } = useTranslation("appbar");
+  return (
+    <Dropdown trigger={
+      <button type="button" aria-label={t("appbar:settings")} className={styles.settingsButton}>
+        <IconContext.Provider value={{ className: classNames(styles.settingsButtonIcon, styles[variant]) }}>
+          <RiSettings5Fill />
+        </IconContext.Provider>
+      </button>
+    } />
+  );
 }

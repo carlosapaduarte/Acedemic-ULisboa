@@ -2,141 +2,218 @@
 @import "../../../../components/FormModal/formModal.module.css";
 
 .slotsToWorkContainer {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    grid-auto-rows: 1fr;
-    gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
 }
 
 .slotFormContainer {
-    padding: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+  width: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
 
-    flex-grow: 0;
-    flex-shrink: 1;
-    flex-basis: 90%;
-    width: 100%;
-
-    overflow: auto;
-
-    box-shadow: inset 0 4px 4px 0 rgba(0, 0, 0, 0.2),
-    inset 0 -4px 4px 0 rgba(0, 0, 0, 0.2);
-
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+.formSectionTitle {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--text-color-2);
+  font-weight: 500;
 }
 
 .closeButton {
-    composes: roundButton formCloseButton;
+  composes: formCloseButton;
 }
 
 .slotToWorkButton {
-    width: 100%;
+  width: 100%;
+  border-radius: 0.5rem;
+  background-color: var(--color-2);
+  color: var(--color-3) !important;
 
-    border-radius: 0.5rem;
-    background-color: var(--color-2);
+  &[data-newly-added="true"] {
+    animation: slot-entering-zoom 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
 
-    &[data-newly-added="true"] {
-        animation: slot-entering-zoom 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-2-hover);
     }
+  }
 
-    &:disabled {
-        opacity: 0.5;
-    }
-
-    @media (hover: hover) {
-        &:hover {
-            background-color: var(--color-2-hover);
-        }
-    }
+  &:focus-visible {
+    outline: 2px solid var(--color-2);
+    outline-offset: 2px;
+  }
 }
 
 @keyframes slot-entering-zoom {
-    from {
-        transform: scale(0.8);
-    }
-
-    to {
-        transform: scale(1);
-    }
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 .slotToWorkText {
-    width: 100%;
-    height: 100%;
-
-    padding: 0.25rem 0.5rem;
-
-    color: var(--text-color-2);
-    font-size: 1rem;
-    text-align: left;
-
-    display: grid;
-    grid-template-rows: 1fr;
+  width: 100%;
+  height: 100%;
+  padding: 0.25rem 0.5rem;
+  color: var(--color-3);
+  font-size: 1rem;
+  text-align: left;
+  display: grid;
+  grid-template-rows: 1fr;
 }
 
 .slotToWorkModal {
-    --min-viewport-width: 320px;
+  --min-viewport-width: 320px;
 
-    box-shadow: 0 8px 20px rgba(0 0 0 / 0.1);
-    border-radius: 6px;
-    background: var(--color-3);
-    color: var(--text-color);
-    border: 1px solid var(--gray-400);
-    outline: none;
+  box-shadow: 0 8px 20px rgba(0 0 0 / 0.1);
+  border-radius: 6px;
+  background: var(--color-3);
+  color: var(--text-color);
+  border: 1px solid var(--gray-400);
+  outline: none;
 
-    width: clamp(calc(var(--min-viewport-width) * 0.80), calc(80% - 25vw + 2rem), 80%);
-    height: 70%;
+  width: clamp(
+    calc(var(--min-viewport-width) * 0.8),
+    calc(80% - 25vw + 2rem),
+    350px 
+  );
+  
+  height: fit-content;
+  max-height: 90vh;
 
-    overflow: auto;
+  overflow: auto;
 
-    &[data-entering] {
-        animation: modal-zoom 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
+  &[data-entering] {
+    animation: modal-zoom 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
 
-    .react-aria-TextField {
-        margin-bottom: 8px;
-    }
+  .react-aria-TextField {
+    margin-bottom: 8px;
+  }
 }
 
 @keyframes modal-fade {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modal-zoom {
-    from {
-        transform: scale(0.8);
-    }
-
-    to {
-        transform: scale(1);
-    }
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
-.slotToWorkTextField {
-}
+.slotToWorkTextField {}
 
 .slotToWorkDateTextField {
-    width: 50%;
-    font-size: 0.9rem;
+  width: 50%;
+  font-size: 0.9rem;
 }
 
-.slotToWorkTimeTextField {
-}
+.slotToWorkTimeTextField {}
 
 .addSlotToWorkButton {
-    composes: roundButton;
-    height: unset;
-    width: unset;
-    padding: 0.5rem 0.5rem;
+  composes: roundButton;
+  height: unset;
+  width: unset;
+  padding: 0.5rem 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+  color: var(--color-3);
 
-    margin-top: 0.25rem;
-    font-size: 1rem;
-    text-align: center;
+  &:focus-visible {
+    outline: 2px solid var(--color-2);
+    outline-offset: 2px;
+  }
+}
+
+.inputError {
+  border: 2px solid #ff4d4d !important;
+  background-color: #fff0f0;
+}
+
+.errorText {
+  color: #ff4d4d;
+  font-size: 0.9rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+  text-align: center;
+  background-color: rgba(255, 77, 77, 0.1);
+  padding: 0.5rem;
+  border-radius: 4px;
+}
+
+.confirmButton {
+  composes: roundButton;
+  width: min(100%, 18rem);
+  height: 2.8rem;
+  background-color: var(--color-2);
+  color: var(--color-3);
+  font-weight: 700;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background-color: var(--color-2-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-2);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.dateInput,
+.timeInput {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-1);
+  border-radius: 8px;
+  background-color: var(--color-1);
+  color: var(--text-color-2);
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.dateInput:focus,
+.timeInput:focus {
+  border-color: var(--color-2);
+  outline: 2px solid var(--color-2);
+  outline-offset: 1px;
+}
+
+.dateInput::-webkit-calendar-picker-indicator,
+.timeInput::-webkit-calendar-picker-indicator {
+  filter: invert(79%) sepia(50%) saturate(600%) hue-rotate(33deg) brightness(100%) contrast(100%);
+  cursor: pointer;
 }

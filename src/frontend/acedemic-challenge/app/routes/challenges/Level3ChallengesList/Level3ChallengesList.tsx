@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import classNames from "classnames";
 import { NotesModal } from "~/components/NotesModal/NotesModal";
 import styles from "./lvl3ChallengesList.module.css";
-
+import { ReflectionEditor } from "~/components/ReflectionEditor/ReflectionEditor";
 
 function Level3ChallengeListItem(
     {
@@ -14,6 +14,10 @@ function Level3ChallengeListItem(
         completedIdCount,
         challengeTitle,
         challengeDescription,
+        challenge,
+        batchId,
+        dayId,
+        onReflectionSaved,
         onMarkComplete
     }: {
         completed: boolean,
@@ -21,6 +25,10 @@ function Level3ChallengeListItem(
         completedIdCount: number,
         challengeTitle: string,
         challengeDescription: string,
+        challenge: Challenge,
+        batchId: number,
+        dayId: number,
+        onReflectionSaved: () => void,
         onMarkComplete: () => void
     }) {
     const { t } = useTranslation(["dashboard", "challenge_overview"]);
@@ -59,6 +67,7 @@ function Level3ChallengeListItem(
             <div className={`${styles.challengeDescription}`}>
                 {challengeDescription}
             </div>
+            <ReflectionEditor challenge={challenge} batchId={batchId} dayId={dayId} onSaved={onReflectionSaved} />
             {
                 !completed &&
                 <div className={styles.completeChallengeButtonContainer}>
@@ -79,12 +88,14 @@ export function Level3ChallengesList(
         batchDays,
         listedBatchDays,
         onMarkCompleteClickHandler,
+        onReflectionSaved,
         onNoteAddClick
     }: {
         batch: Batch,
         batchDays: BatchDay[],
         listedBatchDays: BatchDay[],
         onMarkCompleteClickHandler: (challenge: Challenge, batchDay: BatchDay, batch: Batch) => void,
+        onReflectionSaved: () => void,
         onNoteAddClick: (batchDayNumber: number, notesText: string) => void
     }
 ) {
@@ -133,6 +144,10 @@ export function Level3ChallengesList(
                             completedIdCount={completedIdCount}
                             challengeTitle={challenge.title}
                             challengeDescription={challenge.description}
+                            challenge={challenge}
+                            batchId={batch.id}
+                            dayId={listedBatchDays[currentBatchDayNumber - 1].id}
+                            onReflectionSaved={onReflectionSaved}
                             onMarkComplete={() => {
                                 onMarkCompleteClickHandler(challenge, listedBatchDays[currentBatchDayNumber - 1], batch);
                             }}

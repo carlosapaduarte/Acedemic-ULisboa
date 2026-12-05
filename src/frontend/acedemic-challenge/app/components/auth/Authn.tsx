@@ -1,68 +1,144 @@
 import * as React from "react";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useState,
+    useCallback,
+} from "react";
 import { Logger } from "tslog";
-import { service } from "~/service/service";
+import { service, UserInfo } from "~/service/service";
+import { markExplicitLogout } from "./returningVisit";
+import { CHALLENGE_TUTORIAL_KEYS } from "~/components/Tutorial/tutorialKeys";
 
 const logger = new Logger({ name: "Authn" });
 
 type ContextType = {
     isLoggedIn: boolean | undefined;
+    user: UserInfo | null;
+    refreshUser: () => void;
+    resetChallengeTutorialProgress: () => void;
+    tutorialResetVersion: number;
     logIn: () => void;
     logOut: () => void;
 };
+
 const LoggedInContext = createContext<ContextType>({
     isLoggedIn: false,
-    logIn: () => {
-    },
-    logOut: () => {
-    }
+    user: null,
+    refreshUser: () => {},
+    resetChallengeTutorialProgress: () => {},
+    tutorialResetVersion: 0,
+    logIn: () => {},
+    logOut: () => {},
 });
 
 export function AuthnContainer({ children }: { children: React.ReactNode }) {
-    const [isLoggedIn, setIsLoggedIn] = useState<boolean | undefined>(undefined);
+    const [isLoggedIn, setIsLoggedIn] = useState<boolean | undefined>(
+        undefined,
+    );
+    const [user, setUser] = useState<UserInfo | null>(null);
+    const [tutorialResetVersion, setTutorialResetVersion] = useState(0);
+
+    const fetchUserData = useCallback(async () => {
+        try {
+            const userData = await service.fetchUserInfo();
+            setUser(userData as UserInfo);
+            setIsLoggedIn(true);
+            logger.debug("Dados do utilizador carregados com sucesso");
+        } catch (error) {
+            logger.error("Erro ao carregar utilizador:", error);
+            clearSession();
+        }
+    }, []);
 
     function logIn() {
         setIsLoggedIn(true);
+        fetchUserData();
     }
 
     function logOut() {
+        markExplicitLogout();
+        clearSession();
+        ["justCompletedLevel", "pendingBadgeAnimation", "show_novato_badge"]
+            .forEach((key) => sessionStorage.removeItem(key));
+        window.location.href = "/challenge/log-in";
+    }
+
+    function clearSession() {
         console.log("Logging out...");
-        localStorage.removeItem("jwt");
+        
+        const keysToRemove = [
+            "jwt", "token", "user",
+            "challenge_jwt", "challenge_token", "challenge_user"
+        ];
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+
+        document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/challenge/; SameSite=Lax;";
+        document.cookie = "access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/challenge/; SameSite=Lax;";
+        document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
+        document.cookie = "access_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax;";
+
         setIsLoggedIn(false);
+        setUser(null);
+
     }
 
     useEffect(() => {
-        async function fetchUser() {
-            const jtw = localStorage["jwt"];
+        async function initAuth() {
+            //const jwt = localStorage.getItem("jwt");
+            const jwt = localStorage.getItem("challenge_jwt");
 
-            if (jtw == undefined) {
-                logger.debug("User is not logged in");
+            if (!jwt) {
+                logger.debug("User is not logged in (no token)");
                 setIsLoggedIn(false);
                 return;
             }
 
-            logger.debug("User has jtw stored");
-            setIsLoggedIn(true);
+            logger.debug("User has token, validating...");
 
-            // TODO: check if jwt is valid!
+            // Tenta validar o token e buscar o user
+            try {
+                await service.testTokenValidity();
 
-            service.testTokenValidity()
-                .then(() => {
-                    logger.debug("User is logged in");
-                    setIsLoggedIn(true);
-                });
+                // Se válido, buscamos os dados completos
+                await fetchUserData();
+            } catch (e) {
+                logger.warn("Token invalid or validation failed", e);
+                clearSession();
+            }
         }
 
-        fetchUser();
-    }, []);
+        initAuth();
+    }, [fetchUserData]);
 
     return (
         <LoggedInContext.Provider
-            value={{ isLoggedIn: isLoggedIn, logIn: logIn, logOut: logOut }}
+            value={{
+                isLoggedIn,
+                user,
+                refreshUser: fetchUserData,
+                resetChallengeTutorialProgress: () => {
+                    setUser((current) => current && ({
+                        ...current,
+                        tutorial_progress: (current.tutorial_progress || []).filter(
+                            (key) => !CHALLENGE_TUTORIAL_KEYS.some((tutorialKey) => tutorialKey === key),
+                        ),
+                    }));
+                    setTutorialResetVersion((version) => version + 1);
+                },
+                tutorialResetVersion,
+                logIn,
+                logOut,
+            }}
         >
             {children}
         </LoggedInContext.Provider>
     );
+}
+
+export function useAuthn() {
+    return useContext(LoggedInContext);
 }
 
 export function useIsLoggedIn() {

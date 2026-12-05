@@ -3,6 +3,7 @@ import { useGlobalError, useSetGlobalError } from "./GlobalErrorContainer";
 import { useTranslation } from "react-i18next";
 import { NotAuthorizedError } from "~/service/error";
 import { useLogOut } from "../auth/Authn";
+import { useLocation } from "@remix-run/react";
 
 
 export function GlobalErrorController({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -12,6 +13,12 @@ export function GlobalErrorController({ children }: { children: React.ReactNode 
     const setGlobalError = useSetGlobalError();
 
     const logout = useLogOut();
+    const { pathname } = useLocation();
+
+    // A transient error must not stay stuck on every page after navigating.
+    React.useEffect(() => {
+        setGlobalError(undefined);
+    }, [pathname, setGlobalError]);
 
     // NotAuthorizedError is an error that is thrown by the fetch function, when token is invalid.
     // In this case, delete local authentication information.
