@@ -6,6 +6,7 @@ import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 import React, { useEffect, useState, useRef, startTransition } from "react";
 import { RichTextEditor } from "~/components/RichTextEditor/RichTextEditor";
 import { createNoteAutosave, NoteSaveStatus } from "./noteAutosave";
+import { searchNotes } from "./notesSearch";
 
 import {
   FaFolder,
@@ -160,7 +161,7 @@ function NotesPage() {
     };
   }, []);
 
-  const openTextEditor = (file: FileItem) => {
+  const openTextEditor = (file: FileItem, folder: ArchiveItem | null = currentFolder) => {
     const controller = createNoteAutosave(
       file.text || "",
       content => service.updateFileText(file.id, content),
@@ -178,13 +179,13 @@ function NotesPage() {
     try {
       const recent = JSON.parse(localStorage.getItem("recent_notes") || "[]");
       const updated = recent.filter((n: any) => n.id !== file.id);
-      const folderName = currentFolder ? currentFolder.name : "";
+      const folderName = folder ? folder.name : "";
 
       updated.unshift({
         id: file.id,
         fileName: file.name,
         folderName: folderName,
-        isRootFolder: currentFolder === null,
+        isRootFolder: folder === null,
       });
 
       localStorage.setItem("recent_notes", JSON.stringify(updated.slice(0, 3)));
@@ -351,59 +352,27 @@ function NotesPage() {
 
   const isSearching = searchQuery.trim().length > 0;
   
-  const handleFolderClick = (clickedFolder: ArchiveItem) => {
+  const handleFolderClick = (clickedFolder: ArchiveItem, searchPath?: ArchiveItem[]) => {
     if (isSearching) {
-      const findPath = (targetId: number, list: ArchiveItem[], currentPath: ArchiveItem[] = []): ArchiveItem[] | null => {
-        for (const item of list) {
-          const path = [...currentPath, item];
-          if (item.id === targetId) return path;
-          const found = findPath(targetId, item.sub_archives, path);
-          if (found) return found;
-        }
-        return null;
-      };
-
-      const fullPath = findPath(clickedFolder.id, rootArchives);
-      if (fullPath) {
-        setFolderPath(fullPath);
-      } else {
-        setFolderPath([clickedFolder]);
-      }
+      setFolderPath(searchPath && searchPath.length > 0 ? searchPath : [clickedFolder]);
       setSearchQuery(""); 
     } else {
       setFolderPath([...folderPath, clickedFolder]);
     }
   };
-  
-  const getAllArchives = (list: ArchiveItem[]): ArchiveItem[] => {
-    let res: ArchiveItem[] = [];
-    list.forEach((a) => {
-      res.push(a);
-      res = res.concat(getAllArchives(a.sub_archives));
-    });
-    return res;
-  };
 
-  const getAllFiles = (list: ArchiveItem[]): FileItem[] => {
-    let res: FileItem[] = [];
-    list.forEach((a) => {
-      res = res.concat(a.files);
-      res = res.concat(getAllFiles(a.sub_archives));
-    });
-    return res;
-  };
+  const searchResults = isSearching ? searchNotes(rootArchives, rootFiles, searchQuery) : null;
 
-  const archivesToShow = isSearching
-    ? getAllArchives(rootArchives)
-    : currentFolder
-    ? currentFolder.sub_archives
-    : rootArchives;
+  const archivesToShow = searchResults
+    ? searchResults.archives
+    : (currentFolder ? currentFolder.sub_archives : rootArchives).map((archive) => ({ archive, path: [] as ArchiveItem[] }));
 
-  const filesToShow = isSearching
-    ? getAllFiles(rootArchives)
-    : currentFolder
-    ? currentFolder.files
-    : rootFiles;
+  const filesToShow = searchResults
+    ? searchResults.files
+    : (currentFolder ? currentFolder.files : rootFiles).map((file) => ({ file, path: [] as ArchiveItem[] }));
+
+  const searchLocation = (path: ArchiveItem[]) =>
+    path.length === 0 ? t("notes:root") : path.map((folder) => folder.name).join(" > ");
 
   const getFileIcon = (file: FileItem) => {
     const isLink = file.file_type === "link" || (file.text && file.text.startsWith("http"));
@@ -496,24 +465,24 @@ function NotesPage() {
       </header>
 
       <div className={styles.toolbar}>
-        {currentFolder && !isSearching ? (
+        {currentFolder && !isSearching && (
           <button
             className={styles.backButton}
             onClick={() => setFolderPath((prev) => prev.slice(0, -1))}
           >
             <FaArrowLeft aria-hidden="true" /> {t("notes:back")}
           </button>
-        ) : (
-          <div className={styles.searchBar}>
-            <FaMagnifyingGlass className={styles.searchIcon} />
-            <input
-              placeholder={t("notes:search_placeholder")}
-              className={styles.searchInput}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
         )}
+        <div className={styles.searchBar}>
+          <FaMagnifyingGlass className={styles.searchIcon} />
+          <input
+            placeholder={t("notes:search_placeholder")}
+            aria-label={t("notes:search_placeholder")}
+            className={styles.searchInput}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
         <div style={{ flex: 1 }} />
         
         <div className={styles.actions}>
@@ -532,9 +501,8 @@ function NotesPage() {
       <div className={styles.contentArea}>
         <div className={styles.gridContainer}>
           {archivesToShow
-            .filter((a) => a.name.toLowerCase().includes(searchQuery.toLowerCase()))
-            .map((archive) => (
-              <div key={archive.id} className={styles.folderCard} onClick={() => handleFolderClick(archive)}>
+            .map(({ archive, path }) => (
+              <div key={archive.id} className={styles.folderCard} onClick={() => handleFolderClick(archive, path)}>
                 <div style={{ position: "absolute", top: "10px", right: "10px", display: "flex", gap: "8px" }}>
                   <button
                     type="button"
@@ -562,14 +530,16 @@ function NotesPage() {
                 </div>
                 <FaFolder className={styles.folderIcon} />
                 <span className={styles.folderName}>{archive.name}</span>
+                {isSearching && path.length > 1 && (
+                  <span className={styles.searchPath}>{searchLocation(path.slice(0, -1))}</span>
+                )}
               </div>
             ))}
         </div>
 
         <div className={styles.fileList} style={{ marginTop: "20px" }}>
           {filesToShow
-            .filter((f) => f.name.toLowerCase().includes(searchQuery.toLowerCase()))
-            .map((file) => (
+            .map(({ file, path }) => (
               <div
                 key={file.id}
                 className={styles.fileRow}
@@ -578,12 +548,19 @@ function NotesPage() {
                   if (isLink) {
                     window.open(file.text, "_blank"); 
                   } else {
-                    openTextEditor(file);
+                    if (isSearching) {
+                      setFolderPath(path);
+                      setSearchQuery("");
+                    }
+                    openTextEditor(file, isSearching ? path[path.length - 1] ?? null : currentFolder);
                   }
                 }}
               >
                 {getFileIcon(file)}
-                <span className={styles.fileName} style={{ flex: 1 }}>{file.name}</span>
+                <span className={styles.fileName} style={{ flex: 1 }}>
+                  {file.name}
+                  {isSearching && <span className={styles.searchPath}>{searchLocation(path)}</span>}
+                </span>
                 <MenuTrigger>
                   <Button className={styles.iconButton} style={{ opacity: 1, padding: "8px" }} aria-label={t("notes:file_actions", { name: file.name })}>
                     <FaEllipsisVertical aria-hidden="true" />

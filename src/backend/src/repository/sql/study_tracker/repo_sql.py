@@ -9,6 +9,7 @@ from repository.sql.models import database
 from repository.sql.models.models import STMoodLogModel, DailyTagModel, STArchiveModel, STCurricularUnitModel, STFileModel, STGradeModel, STScheduleBlockNotAvailableModel, STEventModel, STEventTagModel, STTaskModel, STTaskTagModel, STWeekDayPlanningModel, TagModel, UserModel, UserTagLink, WeekStudyTimeModel
 from datetime import datetime, date, timedelta, timezone
 from repository.sql.study_tracker.repo import StudyTrackerRepo
+from repository.sql.study_tracker.uc_archives import ensure_uc_archive, move_uc_archive
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -887,6 +888,7 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                 grades=[]
             ))
             self._ensure_uc_tag(session, user_id, name)
+            ensure_uc_archive(session, user_id, name, semester, academic_year)
             self._commit_curricular_unit(session)
 
     def delete_curricular_unit(self, user_id: int, curricular_unit_id: int):
@@ -973,6 +975,11 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
                             session.add(uc_tag)
                         else:
                             self._ensure_uc_tag(session, user_id, new_name, uc_tag.color if uc_tag else "#5DADE2")
+                    move_uc_archive(
+                        session, user_id,
+                        (old_name, uc.semester, uc.academic_year),
+                        (new_name, semester, academic_year),
+                    )
                     uc.name = new_name
                     uc.ects = ects
                     uc.min_grade = min_grade

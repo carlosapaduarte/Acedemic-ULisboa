@@ -97,6 +97,22 @@ This procedure must not be reported as verified by isolated tests alone.
 node --experimental-strip-types --test .\tests\note-autosave.test.mjs
 ```
 
+### Curricular unit folders and search
+
+Creating a curricular unit also creates its Notes folder at
+`<academic year> > <n>.º Semestre > <UC name>` (e.g. `2026/2027 > 1.º Semestre > Cálculo`).
+Folders are reused, never duplicated. Editing the UC name or period, or renaming
+its UC tag, moves or renames the folder together with its notes. Deleting a UC
+keeps its folder. Migration `e7f8a9b0c1d2` creates the folders for existing UCs.
+
+The Notes search is available at every level. It searches all folders and
+subfolders, including root files, ignores case and accents, and shows each
+result's location.
+
+```powershell
+node --experimental-strip-types --test .\tests\notes-search.test.mjs
+```
+
 The new-event form loads the predefined Study, Class, Self-care, Leisure and
 Project tags alongside personal and UC tags. The backend restores missing
 default associations for existing accounts. A failed tag request displays a

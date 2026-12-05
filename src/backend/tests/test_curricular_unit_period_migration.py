@@ -15,6 +15,12 @@ spec = importlib.util.spec_from_file_location(
 )
 migration = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(migration)
+folder_spec = importlib.util.spec_from_file_location(
+    "curricular_unit_folders",
+    BACKEND / "migrations" / "versions" / "e7f8a9b0c1d2_curricular_unit_folders.py",
+)
+folder_migration = importlib.util.module_from_spec(folder_spec)
+folder_spec.loader.exec_module(folder_migration)
 
 
 def migration_sql(operation):
@@ -47,7 +53,15 @@ class CurricularUnitPeriodMigrationTests(unittest.TestCase):
         self.assertLess(sql.index("RAISE EXCEPTION"), sql.index("DROP COLUMN"))
         self.assertLess(sql.index("SET curricular_unit_name = cu.name"), sql.index("DROP COLUMN curricular_unit_id"))
 
-    def test_revision_is_the_single_head(self):
+    def test_revision_is_followed_by_the_folder_backfill_head(self):
         script = ScriptDirectory(str(BACKEND / "migrations"))
-        self.assertEqual(script.get_heads(), [migration.revision])
+        self.assertEqual(script.get_heads(), [folder_migration.revision])
+        self.assertEqual(folder_migration.down_revision, migration.revision)
         self.assertEqual(migration.down_revision, "c4d5e6f7a8b9")
+
+    def test_folder_backfill_creates_year_semester_and_uc_folders_idempotently(self):
+        sql = migration_sql(folder_migration.upgrade)
+        self.assertEqual(sql.count("INSERT INTO st_archive"), 3)
+        self.assertEqual(sql.count("NOT EXISTS"), 3)
+        self.assertIn("cu.semester || '.º Semestre'", sql)
+        self.assertLess(sql.index("cu.academic_year, cu.user_id"), sql.index("cu.name, cu.user_id"))
