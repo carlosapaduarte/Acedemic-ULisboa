@@ -1,0 +1,45 @@
+.languageButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.languageButton {
+  width: 2.5rem;
+  height: calc(2.5rem / 1.5);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background-color: #000;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 150ms ease, outline-color 150ms ease;
+}
+
+.languageButton:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.languageButton[aria-pressed="true"] {
+  border: 3px solid var(--color-2);
+  opacity: 1;
+}
+
+.languageButton[data-language="pt"] {
+  background-image: url('/tracker/minimalist-ptPT.png');
+}
+
+.languageButton[data-language="en"] {
+  background-image: url('/tracker/minimalist-enGB.png');
+}
+
+.languageButton:focus-visible {
+  outline: 30px solid var(--color-2);
+  outline-offset: 3px;
+}

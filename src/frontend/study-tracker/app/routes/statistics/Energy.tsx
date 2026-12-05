@@ -1,188 +1,268 @@
-import classNames from "classnames";
 import styles from "./statistics.module.css";
-import { useEffect, useState } from "react";
-import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
+import { useEffect, useRef, useState } from "react";
 import { DailyEnergyStatus, service } from "~/service/service";
-import { utils } from "~/utils";
-import { NoDataYetAvailableMessage, SeeFullHistory, Spacer } from "./Commons";
 import { useTranslation } from "react-i18next";
+import { FaTrophy, FaDumbbell, FaWandMagicSparkles } from "react-icons/fa6";
+import { energyTimeline, energyInsights } from "./calculations";
 
-export function getEnergyIconByEnergyLevel(energyLevel: number): string {
-    const prefix = "icons/";
-    let filename = "";
-    if (energyLevel >= 4) filename = "energy_very_well_icon.png";
-    else if (energyLevel >= 3) filename = "energy_well_icon.png";
-    else if (energyLevel >= 2) filename = "energy_bad_icon.png";
-    else filename = "energy_very_bad_icon.png";
+const MOOD_CONFIG: Record<
+  number,
+  { iconUrl: string; color: string; labelKey: string }
+> = {
+  5: { iconUrl: "./icons/MoodTracker/energy_very_well_icon.png", color: "#2E7D32", labelKey: "very_well" },
+  4: { iconUrl: "./icons/MoodTracker/energy_well_icon.png", color: "#4CAF50", labelKey: "well" },
+  3: { iconUrl: "./icons/MoodTracker/energy_container_title_icon.png", color: "#FFC107", labelKey: "neutral" },
+  2: { iconUrl: "./icons/MoodTracker/energy_bad_icon.png", color: "#FF9800", labelKey: "not_very_well" },
+  1: { iconUrl: "./icons/MoodTracker/energy_very_bad_icon.png", color: "#F44336", labelKey: "very_bad" },
+};
 
-    return prefix + filename;
+function getMoodConfig(level: number | null) {
+  if (level === null) return null;
+  return (
+    MOOD_CONFIG[level] || { iconUrl: "", color: "#9E9E9E", labelKey: "neutral" }
+  );
+}
+
+export function getEnergyIconByEnergyLevel(level: number): string {
+  return getMoodConfig(level)?.iconUrl ?? "";
 }
 
 export function levelToStr(level: number): string {
-    if (level >= 4) return "energy_very_well";
-    if (level >= 3) return "energy_well";
-    if (level >= 2) return "energy_bad";
-    return "energy_very_bad";
+  return getMoodConfig(level)?.labelKey ?? "neutral";
 }
 
-function levelToColor(level: number): string {
-    if (level >= 4) return styles.veryWellColor;
-    if (level >= 3) return styles.wellColor;
-    if (level >= 2) return styles.badColor;
-    return styles.veryBadColor;
-}
+const IMPACT_KEYS: Record<string, string> = {
+  Estudo: "study", Trabalho: "work", Família: "family", Amigos: "friends",
+  Saúde: "health", Sono: "sleep", Dinheiro: "money", Tempo: "time",
+  "Auto-estima": "self_esteem", "Acontecimentos Atuais": "current_events",
+};
 
-function EnergyStatus({ status }: { status: DailyEnergyStatus }) {
-    return (
-        <div className={styles.textAndIconContainer}>
-            <img src={getEnergyIconByEnergyLevel(status.level)} alt="Energy Status Icon"
-                 className={styles.energyHistoryStatusIcon} />
-            {status.date.getDate()} {status.date.toLocaleString("default", { month: "long" }).substring(0, 3).toUpperCase()}
-        </div>
-    );
-}
-
-function EnergyStatusHistory({ energyHistory, onSeeFullHistoryClick }:
-                                 {
-                                     energyHistory: DailyEnergyStatus[],
-                                     onSeeFullHistoryClick: () => void
-                                 }) {
-    return (
-        energyHistory.length != 0 ?
-            <>
-                <div className={styles.historyFirstContainer}>
-                    <span className={styles.historyTitle}>History</span>
-                    <SeeFullHistory />
-                </div>
-
-                <div className={styles.historyStatusAndDate}>
-                    {energyHistory
-                        .sort((status1: DailyEnergyStatus, status2: DailyEnergyStatus) => { // sorts by increasing year and week
-                            const lower = status1.date < status2.date;
-                            if (lower)
-                                return -1;
-                            else {
-                                if (status1.date > status2.date)
-                                    return 1;
-
-                                return 0;
-                            }
-                        })
-                        .reverse()
-                        .slice(0, 6)
-                        .reverse()
-                        .map((value: DailyEnergyStatus, index: number) =>
-                            <EnergyStatus status={value} key={index} />
-                        )
-                    }
-                </div>
-            </>
-            :
-            <NoDataYetAvailableMessage />
-    );
-}
-
-function TodayDate() {
-    const { t } = useTranslation(["statistics"]);
-    const today = new Date();
-    return (
-        <div className={styles.containerHeaderDate}>
-            {t("statistics:today")}, {today.getDate()} {today.toLocaleString("default", { month: "long" })}
-        </div>
-    );
-}
-
-//const tags = ["sleep well", "sports", "healthy food", "sun", "friends"]
-
-function Tags({ dailyTags }: { dailyTags: string[] }) {
-    return (
-        <div className={styles.tagsContainer}>
-            {
-                dailyTags.map((tag: string, index: number) =>
-                    <span key={index} className={styles.energyTag}>{tag} </span>
-                )
-            }
-        </div>
-    );
-}
-
-function TodayEnergyStatus({ status, dailyTags }: { status: DailyEnergyStatus | undefined, dailyTags: string[] }) {
-    const { t } = useTranslation(["statistics"]);
-    return (
-        <>
-            {status ?
-                <div className={classNames(levelToColor(status.level), styles.todayEnergyStatusTitle)}>
-                    <img src={getEnergyIconByEnergyLevel(status.level)} alt="Energy Status Icon"
-                         className={styles.icon} />
-                    {`${t("statistics:i_feel")} ${t(`statistics:${levelToStr(status.level)}`)}`}
-                </div>
-                :
-                <NoDataYetAvailableMessage />
-            }
-            <Spacer />
-            <Tags dailyTags={dailyTags} />
-        </>
-    );
-}
-
-function useEnergyStats() {
-    const setError = useSetGlobalError();
-    const [energyHistory, setEnergyHistory] = useState<DailyEnergyStatus[] | undefined>(undefined);
-    const [dailyTags, setDailyTags] = useState<string[]>([]);
-
-    useEffect(() => {
-        service.fetchEnergyHistory()
-            .then((value) => setEnergyHistory(value))
-            .catch((error) => setError(error));
-
-        service.getDailyTags()
-            .then((tags) => setDailyTags(tags.slice(0, 5)))
-            .catch((error) => setError(error));
-    }, []);
-
-    function getTodayEnergyStatus(): DailyEnergyStatus | undefined {
-        //console.log(energyHistory)
-        return energyHistory?.find((value) => utils.sameDay(value.date, new Date()));
-    }
-
-    return {
-        energyHistory,
-        getTodayEnergyStatus,
-        dailyTags
-    };
-}
-
+// --- 4. PREENCHER LINHA DO TEMPO ---
+// --- COMPONENTE PRINCIPAL ---
 export function EnergyStats() {
-    const { t } = useTranslation(["statistics"]);
-    const {
-        energyHistory,
-        getTodayEnergyStatus,
-        dailyTags
-    } = useEnergyStats();
+  const { t, i18n } = useTranslation(["statistics"]);
+  const locale = i18n.language.startsWith("en") ? "en-GB" : "pt-PT";
+  const [timeline, setTimeline] = useState<DailyEnergyStatus[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-    function onSeeFullHistoryClickHandler() {
-        // VIEW NOT YET AVAILABLE
-    }
+  useEffect(() => {
+    service
+      .fetchEnergyHistory()
+      .then((data) => {
+        const fullHistory = energyTimeline(data, new Date());
+        setTimeline(fullHistory);
+        setLoading(false);
+        setTimeout(() => {
+          if (scrollRef.current) {
+            scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
+          }
+        }, 100);
+      })
+      .catch(() => {
+        setLoadError(true);
+        setLoading(false);
+      });
+  }, []);
 
-    return (
-        <>
-            <div className={styles.statsContainer}>
-                <div className={styles.statsContainerTitleAndDateDiv}>
-                    <div className={styles.statsContainerTitle}>
-                        <img src="icons/energy_container_title_icon.png" alt="Energy Title Icon"
-                             className={styles.titleImg} />
-                        {t("statistics:energy_container_title")}
-                    </div>
-                    <TodayDate />
+  const insights = energyInsights(timeline);
+
+  if (loading || loadError) {
+    return <div className={styles.statCardContainer}>
+      <div className={styles.statTitle}>{t("energy_monitoring")}</div>
+      <p role={loadError ? "alert" : "status"}>{t(loadError ? "statistics_load_error" : "loading")}</p>
+    </div>;
+  }
+
+  return (
+    <div className={styles.statsContainer}>
+      <div className={styles.statTitle}>
+        <img
+          src="/icons/task_progress_icon.svg"
+            alt={t("task_progress_icon_alt")}
+          style={{ height: "1.2em" }}
+          onError={(e) => (e.currentTarget.style.display = "none")}
+        />
+        {t("energy_monitoring")}
+      </div>
+
+      {/* --- SCROLL HORIZONTAL --- */}
+      {!loading && timeline.length > 0 ? (
+        <div className={styles.energyScrollContainer} ref={scrollRef}>
+          {timeline.map((status, index) => {
+            const hasLog = status.level !== null;
+            const config = getMoodConfig(hasLog ? status.level : null);
+            const isLastItem = index === timeline.length - 1;
+
+            return (
+              <div
+                key={index}
+                className={`${styles.energyItem} ${
+                  isLastItem ? styles.todayItem : ""
+                }`}
+                title={status.label === "no_record" ? t("no_record") : (config ? t(config.labelKey) : "")}
+              >
+                {hasLog && config ? (
+                  <img
+                    src={config.iconUrl}
+                    alt={t(config.labelKey)}
+                    style={{
+                      width: isLastItem ? "56px" : "35px",
+                      height: isLastItem ? "56px" : "35px",
+                      objectFit: "contain",
+                      filter: isLastItem
+                        ? "drop-shadow(0 4px 6px rgba(0,0,0,0.2))"
+                        : "grayscale(40%) opacity(0.8)",
+                      cursor: "default",
+                      transition: "all 0.3s ease",
+                    }}
+                  />
+                ) : (
+                  <div className={styles.emptyDayDash}>—</div>
+                )}
+
+                <div
+                  style={{
+                    fontSize: isLastItem ? "0.8rem" : "0.65rem",
+                    color: isLastItem ? "var(--color-3)" : "#888",
+                    fontWeight: "bold",
+                    whiteSpace: "nowrap",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  {status.date.getDate()}{" "}
+                  {status.date
+                    .toLocaleString(locale, { month: "short" })
+                    .replace(".", "")}
                 </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className={styles.noDataAvailableMessage}>
+          {loading ? t("loading") : loadError ? t("statistics_load_error") : t("no_data_available")}
+        </div>
+      )}
 
-                <TodayEnergyStatus status={getTodayEnergyStatus()} dailyTags={dailyTags} />
+      {/* --- PADRÕES DE AUTORREGULAÇÃO --- */}
+      <div>
+        <div className={styles.historyTitle}>{t("energy_descriptive_patterns")}</div>
 
-                <br /><br />
 
-                <EnergyStatusHistory energyHistory={energyHistory ? energyHistory : []}
-                                     onSeeFullHistoryClick={onSeeFullHistoryClickHandler} />
+        {insights && insights.hasData ? (
+          <div className={styles.insightsContainer}>
+            {/* 1. Facilitadores */}
+            <div
+              className={styles.insightCard}
+            >
+              <div className={styles.insightTitle}>
+                {t("energy_positive_association")}
+              </div>
+              <div className={styles.insightContent}>
+                {insights.facilitator ? (
+                  <>
+                    {t("energy_positive_context")} {" "}
+                    <br />
+                    <span
+                      className={styles.insightImpactLabel}
+                      style={{
+                        color: "#4CAF50",
+                        background: "#e8f5e9",
+                        padding: "2px 8px",
+                        borderRadius: "4px",
+                        marginTop: "4px",
+                      }}
+                    >
+                      <FaWandMagicSparkles aria-hidden="true" />
+                      <span>{t(`impact_${IMPACT_KEYS[insights.facilitator] || "other"}`)}</span>
+                    </span>
+                  </>
+                ) : (
+                  <span className={styles.insightImpactLabel} style={{ fontSize: "0.8rem", color: "#888" }}>
+                    <FaWandMagicSparkles aria-hidden="true" />
+                    <span>{t("awaiting_positive_data")}</span>
+                  </span>
+                )}
+              </div>
             </div>
-        </>
-    );
+
+            {/* 2. Barreiras */}
+            <div className={styles.insightCardBarrier}>
+              <div className={styles.insightTitleBarrier}>
+                {t("recurring_challenge")}
+              </div>
+              <div className={styles.insightContent}>
+                {insights.barrier ? (
+                  <>
+                    {t("factor_difficult_days", { impact: t(`impact_${IMPACT_KEYS[insights.barrier] || "other"}`) })}
+                    <div className={styles.insightStrategyBox}>
+                      <b>{t("suggested_strategy")}</b>
+                      <br />
+                      {t(`suggestion_${IMPACT_KEYS[insights.barrier] || "default"}`)}
+                    </div>
+                  </>
+                ) : (
+                  <span style={{ fontSize: "0.8rem", color: "#888" }}>
+                    {t("awaiting_challenge_data")}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* 3. Resiliência */}
+            {insights.resilienceEvent && (
+              <div
+                className={styles.insightCard}
+                style={{ borderLeftColor: "#2196F3", gridColumn: "1 / -1" }}
+              >
+                <div
+                  className={styles.insightTitle}
+                  style={{ color: "#1565C0" }}
+                >
+                  <FaTrophy /> {t("energy_later_positive")}
+                </div>
+                <div className={styles.insightContent}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                    }}
+                  >
+                    <FaDumbbell style={{ fontSize: "1.5rem", color: "var(--color-1)" }} />
+                    <div>
+                      {t("on_day", { date: insights.resilienceEvent.date.toLocaleDateString(locale, { day: "numeric", month: "long" }) })}{" "}
+                      <b>"{t(`impact_${IMPACT_KEYS[insights.resilienceEvent.impact] || "other"}`)}"</b>{" "}
+                      {t("energy_positive_same_context")}
+                      <br />
+                      <span style={{ fontSize: "0.8rem", color: "#666" }}>
+                        {t("energy_reflection")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div
+            style={{
+              marginTop: "15px",
+              fontSize: "0.9rem",
+              color: "#666",
+              fontStyle: "italic",
+              textAlign: "center",
+              background: "#f9f9f9",
+              padding: "10px",
+              borderRadius: "8px",
+            }}
+          >
+            {t("energy_insufficient_data")}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }

@@ -1,5 +1,7 @@
 import random
+from contextlib import nullcontext
 from datetime import datetime
+from typing import Optional
 
 from sqlmodel import Session, select
 
@@ -12,8 +14,8 @@ engine = database.get_engine()
 
 class AcademicChallengeSqlRepo(AcademicChallengeRepo):
 
-    def create_new_batch(self, user_id: int, new_level: int, challenge_ids: list[int] | list[list[int]]) -> int:
-        with Session(engine) as session:
+    def create_new_batch(self, user_id: int, new_level: int, challenge_ids: list[int] | list[list[int]], db: Session | None = None) -> int:
+        with (nullcontext(db) if db is not None else Session(engine)) as session:
 
             # Generates a random ID, that is not yet taken
             random_generated_id: int = 0
@@ -83,12 +85,14 @@ class AcademicChallengeSqlRepo(AcademicChallengeRepo):
             session.add_all(batch_days)
             session.flush()
             session.add_all(challenges)
-            session.commit()
+            if db is None:
+                session.commit()
+            else:
+                session.flush()
 
             return new_batch.id
 
-    def complete_challenge(self, user_id: int, batch_id: int, batch_day_id: int, challenge_id: int,
-                           completion_date: datetime):
+    def complete_challenge(self, user_id: int, batch_id: int, batch_day_id: int, challenge_id: int, completion_date: datetime, user_answer: Optional[str] = None):
         with Session(engine) as session:
             statement = select(ChallengeModel).where(
                 ChallengeModel.user_id == user_id,
@@ -102,10 +106,11 @@ class AcademicChallengeSqlRepo(AcademicChallengeRepo):
                 raise ValueError("Challenge not found")
 
             existing_challenge.completion_date = completion_date
+            existing_challenge.user_answer = user_answer
             session.add(existing_challenge)  # This is optional; changes are tracked automatically
             session.commit()
 
-    def edit_day_notes(self, user_id: int, batch_id: int, batch_day_id: int, notes: str, date: datetime):
+    def edit_day_notes(self, user_id: int, batch_id: int, batch_day_id: int, notes: str, date: datetime, user_answer: Optional[str] = None):
         with Session(engine) as session:
             statement = select(BatchDayModel).where(
                 BatchDayModel.user_id == user_id,

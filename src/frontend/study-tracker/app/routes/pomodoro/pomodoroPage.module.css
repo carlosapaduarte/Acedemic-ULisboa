@@ -1,0 +1,678 @@
+/* --- DEFINIÇÕES GERAIS DO PAINEL ESQUERDO (TIMER) --- */
+.modalCloseButton {
+  composes: formCloseButton from "../../components/FormModal/formModal.module.css";
+}
+
+.pomodoroContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  margin: 0;
+  max-width: 500px;
+  background-color: var(--color-3);
+  color: var(--text-color-2);
+  --edge-size: 0.5rem;
+  clip-path: polygon(var(--edge-size) 0,
+      calc(100% - var(--edge-size)) 0,
+      100% var(--edge-size),
+      100% calc(100% - var(--edge-size)),
+      calc(100% - var(--edge-size)) 100%,
+      var(--edge-size) 100%,
+      0 calc(100% - var(--edge-size)),
+      0 var(--edge-size));
+  flex-basis: 400px;
+  flex-shrink: 0;
+  grid-column: 2;
+}
+
+.taskListContainer,
+.eventsContainer {
+  --path: polygon(var(--edge-size) 0,
+      calc(100% - var(--edge-size)) 0,
+      100% var(--edge-size),
+      100% calc(100% - var(--edge-size)),
+      calc(100% - var(--edge-size)) 100%,
+      var(--edge-size) 100%,
+      0 calc(100% - var(--edge-size)),
+      0 var(--edge-size));
+}
+
+/* --- ESTRUTURA DAS CAIXAS DE EVENTOS E TAREFAS --- */
+.taskListContainer,
+.eventsContainer {
+  position: relative;
+  flex-grow: 1;
+  padding: 1.5rem;
+  background-color: transparent;
+  color: var(--color-3);
+  --edge-size: 0.5rem;
+  z-index: 1;
+  clip-path: none;
+  transition: opacity 0.3s ease;
+}
+
+.taskListContainer::before,
+.eventsContainer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-3);
+  clip-path: var(--path);
+  z-index: -2;
+}
+
+.taskListContainer::after,
+.eventsContainer::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background-color: var(--bg-color);
+  clip-path: var(--path);
+  z-index: -1;
+}
+
+.title {
+  font-family: var(--font-family2);
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  color: var(--text-color-2);
+  margin-bottom: 1rem;
+}
+
+.instructionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-family2);
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  color: var(--color-3);
+  text-align: center;
+  margin-top: 0.5rem;
+  margin-bottom: 2rem;
+  font-weight: 700;
+}
+
+.taskListTitle {
+  font-family: var(--font-family2);
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  color: var(--color-3);
+  margin: 0 0 1.5rem 0;
+  text-align: center;
+  border-bottom: 2px solid var(--color-3);
+  padding-bottom: 0.5rem;
+}
+
+.otherTasksTitle {
+  margin-top: 2rem;
+}
+
+.taskListContainer :global(.taskTitle) {
+  color: var(--color-3) !important;
+  position: relative;
+  padding-left: 1.4rem;
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+.noEventsText {
+  font-family: var(--font-family1);
+  color: var(--color-3);
+  opacity: 0.7;
+  font-style: italic;
+  text-align: center;
+  padding: 1rem 0;
+}
+
+.eventList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.eventItem {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-3);
+}
+
+.eventTime {
+  font-family: var(--font-family1);
+  font-weight: 600;
+  font-size: 0.875rem;
+  flex-shrink: 0;
+  width: 100px;
+  text-align: right;
+  opacity: 0.8;
+}
+
+.eventTitle {
+  font-family: var(--font-family1);
+  font-weight: 500;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+}
+
+.eventColorStripContainer {
+  display: flex;
+  gap: 3px;
+  margin: 0 0.5rem;
+  align-self: stretch;
+}
+
+.colorStripe {
+  width: 4px;
+  height: 50%;
+  min-height: 1.5rem;
+}
+
+.timeSelectionForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  align-items: center;
+}
+
+.timeInputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 80%;
+}
+
+.timeLabel {
+  font-family: var(--font-family1);
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.timeInput {
+  font-family: var(--font-family2);
+  font-size: 1.5rem;
+  padding: 0.5rem;
+  text-align: center;
+  background-color: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--color-2);
+  border-radius: 6px;
+  color: var(--text-color-2);
+}
+
+.timeInput::-webkit-outer-spin-button,
+.timeInput::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.timeInput[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.confirmButton {
+  padding: 0.8rem 2rem;
+  border: none;
+  border-radius: 5px;
+  font-family: var(--font-family2);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  background-color: var(--color-2);
+  color: var(--color-3);
+  transition: background-color 0.2s ease-in-out;
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.confirmButton:hover {
+  background-color: var(--color-2-hover);
+}
+
+.timerDisplay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: calc(8ch + 4rem + 4px);
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-family2);
+  font-size: 4rem;
+  line-height: 1;
+  background-color: rgba(0, 0, 0, 0.3);
+  padding: 1.5rem 2rem;
+  border-radius: 10px;
+  border: 2px solid var(--color-2);
+  margin: 1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.timerText {
+  font-family: var(--font-family2);
+  font-size: inherit;
+  color: var(--text-color-2);
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timerDigit {
+  display: inline-block;
+  flex: 0 0 2ch;
+  width: 2ch;
+  text-align: center;
+}
+
+.timerSeparator {
+  flex: 0 0 0.5ch;
+  width: 0.5ch;
+  text-align: center;
+}
+
+.taskEmptyState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.pausedIndicator {
+  display: flex;
+  justify-content: center;
+  color: var(--color-2);
+  font-size: 1.25rem;
+  margin: 0.25rem 0 -0.5rem;
+}
+
+.controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  width: 100%;
+}
+
+.controls>div.tutorial-target-pomodoro-start {
+  flex: 1;
+}
+
+.controlButton {
+  padding: 0.6rem 1.2rem;
+  background-color: var(--color-2);
+  color: var(--color-3);
+  border-radius: 5px;
+  font-family: var(--font-family2);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  flex: 1;
+  width: 100%;
+}
+
+.controlButton:hover {
+  background-color: rgba(125, 244, 190, 0.15);
+  color: var(--text-color-2);
+}
+
+.pomodoroLayout {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: flex-start;
+  gap: 2rem;
+  width: 100%;
+  max-width: 1600px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  box-sizing: border-box;
+}
+
+.pomodoroOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.pomodoroDialog {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem 2rem;
+  background-color: var(--color-1);
+  color: var(--text-color-2);
+  border-radius: 8px;
+  max-width: 560px;
+  max-height: 90vh;
+  width: 90%;
+  overflow: hidden;
+  outline: none;
+  border: 2px solid var(--color-3);
+}
+
+.modalTitle {
+  margin: 0 2.5rem 0.25rem 0;
+  color: var(--text-color-2);
+  font-family: var(--font-family2);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.modalText,
+.modalWarningText {
+  font-family: var(--font-family1);
+  font-size: 1rem;
+  color: var(--text-color-2);
+  margin: 0 0 0.5rem;
+}
+
+.modalWarningText {
+  opacity: 0.85;
+  font-size: 0.9rem;
+}
+
+.modalTaskList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.5rem 0 1.25rem;
+  max-height: 240px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-2) var(--color-3);
+  padding: 0.15rem 0.35rem 0.15rem 0;
+}
+
+.modalTaskItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-family1);
+  font-size: 1rem;
+  color: var(--text-color-2);
+  cursor: pointer;
+  padding: 0.6rem 0.65rem;
+  border-left: 2px solid var(--color-2);
+  border-radius: 4px;
+  background-color: rgba(0, 0, 0, 0.12);
+}
+
+.modalTaskItem:hover {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.modalCheckbox {
+  width: 1.25rem !important;
+  height: 1.25rem !important;
+  border-width: 2px !important;
+  flex: 0 0 1.25rem;
+}
+
+.completionCheckbox {
+  border-color: var(--color-2) !important;
+}
+
+.completionCheckbox:hover {
+  outline: 1px solid var(--color-2);
+  outline-offset: 2px;
+}
+
+.completionCheckbox:focus-visible {
+  outline: 2px solid var(--text-color-2);
+  outline-offset: 3px;
+}
+
+.completionCheckboxChecked {
+  border-color: var(--color-2) !important;
+}
+
+.modalTaskTime {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  color: var(--text-color-2);
+  opacity: 0.9;
+  font-size: 0.85rem;
+}
+
+.modalTaskTime svg {
+  flex: 0 0 auto;
+  color: var(--color-2);
+}
+
+.modalButtonContainer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.modalButtonPrimary,
+.modalButtonSecondary {
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 5px;
+  font-family: var(--font-family2);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.modalButtonPrimary:hover,
+.modalButtonSecondary:hover {
+  filter: brightness(1.15);
+}
+
+.modalButtonPrimary {
+  background-color: var(--color-2);
+  color: var(--color-3) !important;
+}
+
+.modalButtonPrimary:focus-visible {
+  outline: 2px solid var(--color-3);
+  outline-offset: 2px;
+}
+
+
+.taskSelectionRows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.taskSelectionRow {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 2.4rem;
+  box-sizing: border-box;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--color-3);
+  font-family: var(--font-family1);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.taskSelectionRow:hover {
+  border-color: var(--color-1);
+  background-color: transparent;
+}
+
+.taskSelectionSelected,
+.taskSelectionSelected:hover {
+  border-color: var(--color-1);
+  font-weight: 600;
+}
+
+.taskSelectionRow:focus-within {
+  outline: 2px solid var(--color-1);
+  outline-offset: 1px;
+}
+
+.taskSelectionCheckbox {
+  flex: 0 0 1.5rem;
+  width: 1.5rem !important;
+  height: 1.5rem !important;
+  border-width: 2px !important;
+  padding: 0;
+  cursor: pointer;
+}
+
+.taskSelectionReadOnly {
+  cursor: default;
+}
+
+.taskSelectionReadOnly:hover {
+  border-color: transparent;
+  background-color: var(--color-2);
+}
+
+.microTaskToggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-family1);
+  font-size: 0.9rem;
+  color: var(--color-3);
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+
+  padding: 0.5rem 0.75rem;
+  background-color: rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-3);
+  border-radius: 6px;
+
+  opacity: 0.8;
+  transition: all 0.2s ease;
+}
+
+.microTaskToggle:hover {
+  opacity: 1;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.taskListContainer :global(.microTaskContainer) :global(.taskTitle)::before {
+  content: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" fill="var(--color-2)"><path d="M0 256L28.5 28c2-16 15.6-28 31.8-28H228.9c10.7 0 20.8 5.7 26.1 14.8l128 216c6.2 10.4 6.2 23.1 0 33.5l-128 216C249.7 498.3 239.6 512 228.9 512H60.3c-16.2 0-29.8-12-31.8-28L0 256z"/></svg>');
+  width: 0.8rem;
+  height: 0.8rem;
+  position: absolute;
+  left: 0.2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: block;
+}
+
+/* ==========================================
+   DISPOSITIVOS MÓVEIS (Ordem e Larguras Corrigidas)
+   ========================================== */
+@media (max-width: 1024px) {
+  .pomodoroLayout {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    /* 💡 O SEGREDO MÁGICO: Obriga TODAS as caixas a esticar até às pontas do ecrã! */
+    gap: 1.5rem;
+    padding: 0 1rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* 💡 Reordenar pela posição no HTML */
+  .pomodoroLayout> :nth-child(1) {
+    order: 3 !important;
+  }
+
+  .pomodoroLayout> :nth-child(2) {
+    order: 1 !important;
+  }
+
+  .pomodoroLayout> :nth-child(3) {
+    order: 2 !important;
+  }
+
+  /* Garantir que os wrappers invisíveis do tutorial acompanham a largura */
+  #tour-timer,
+  #tour-timer-active,
+  #tour-events,
+  #tour-tasks {
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 💡 AQUI AS CAIXAS ESTICAM (O ESPAÇO ROSA DESAPARECE) */
+  .pomodoroContainer,
+  .eventsContainer,
+  .taskListContainer {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-basis: auto !important;
+    /* Remove o bloqueio de 400px do Desktop */
+    box-sizing: border-box !important;
+  }
+
+  /* Limpar margens extra e manter paddings ajustados */
+  .pomodoroContainer {
+    margin: 0 !important;
+    padding: 1.5rem 1rem !important;
+  }
+
+  .taskListContainer,
+  .eventsContainer {
+    padding: 1.5rem 1rem !important;
+  }
+
+  .timerDisplay {
+    font-size: 3rem;
+    min-width: min(calc(8ch + 2rem + 4px), 100%);
+    padding: 1rem;
+  }
+
+  /* Botões empilhados (Pausar, Continuar, Parar) */
+  .controls {
+    flex-direction: column !important;
+    gap: 0.8rem !important;
+    width: 100%;
+  }
+
+  .controls>div.tutorial-target-pomodoro-start {
+    width: 100%;
+  }
+
+  .controlButton,
+  .confirmButton {
+    width: 100% !important;
+  }
+}
+
+/* Telemóveis pequenos */
+@media (max-width: 480px) {
+  .timerDisplay {
+    font-size: 2.5rem;
+    min-width: min(calc(8ch + 2rem + 4px), 100%);
+  }
+
+  .timeInput {
+    font-size: 1.2rem;
+  }
+}

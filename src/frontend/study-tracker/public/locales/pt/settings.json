@@ -1,0 +1,17 @@
+{
+  "page_title": "Definições",
+  "student_profile": "Perfil do Estudante",
+  "display_name": "Nome de Exibição:",
+  "email": "E-mail:",
+  "avatar_title": "Avatar",
+  "system_title": "Sistema",
+  "dark_mode": "Modo Noturno (Em breve)",
+  "repeat_tutorial": "Repetir Tutorial",
+  "tutorial_save_error": "Não foi possível guardar o progresso do tutorial.",
+  "repeating_tutorial": "A reiniciar tutorial...",
+  "repeat_tutorial_error": "Não foi possível reiniciar o tutorial. Tenta novamente.",
+  "saving": "Salvando...",
+  "saved_success": "Alterações Salvas!",
+  "save_profile": "Salvar Perfil",
+  "save_error": "Erro ao salvar alterações!"
+}

@@ -1,0 +1,954 @@
+.pageContainer {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text-color-1);
+  min-height: 100vh;
+}
+
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 3rem;
+}
+
+/* --- ALTERAÇÕES NOS CARDS INICIAIS --- */
+.statCard {
+  position: relative;
+  background-color: transparent;
+  color: var(--color-3);
+  border: none;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  justify-content: center;
+  z-index: 1;
+
+  --edge-size: 0.8rem;
+  --path: polygon(
+    var(--edge-size) 0,
+    calc(100% - var(--edge-size)) 0,
+    100% var(--edge-size),
+    100% calc(100% - var(--edge-size)),
+    calc(100% - var(--edge-size)) 100%,
+    var(--edge-size) 100%,
+    0 calc(100% - var(--edge-size)),
+    0 var(--edge-size)
+  );
+}
+
+.statCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-3);
+  clip-path: var(--path);
+  z-index: -2;
+}
+
+.statCard::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  background-color: var(--bg-color);
+  clip-path: var(--path);
+  z-index: -1;
+}
+
+.statLabel {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.statValue {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--color-3);
+  line-height: 1.1;
+}
+
+.statSub {
+  font-size: 0.85rem;
+  color: var(--color-3);
+  opacity: 0.8;
+}
+
+.periodForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.periodForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.periodPanel {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 2px solid var(--color-3);
+  border-radius: 12px;
+  color: var(--color-3);
+}
+
+.periodFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.periodFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.periodHint {
+  width: 100%;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+  color: var(--color-3);
+}
+
+.yearCombobox {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.yearCombobox input {
+  padding-right: 2.5rem;
+}
+
+.yearCombobox input[aria-invalid="true"] {
+  border-color: #c0392b;
+}
+
+.yearToggle {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  padding: 0.35rem;
+  border: none;
+  background: transparent;
+  color: var(--color-3);
+  cursor: pointer;
+}
+
+.yearOptions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 220px;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--color-3);
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+.yearOption {
+  padding: 0.5rem 0.8rem;
+  color: var(--color-3);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.yearOption:hover,
+.yearOptionActive,
+.yearOption[aria-selected="true"] {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.assignmentForm {
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-3);
+}
+
+.confirmButton:disabled,
+.btnSaveUc:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+/* ------------------------------------- */
+
+.headerAction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  border-bottom: 2px solid var(--color-3);
+  padding-bottom: 1rem;
+}
+
+.pageTitle {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--color-3);
+  margin: 0;
+  text-transform: uppercase;
+}
+
+/* --- ALTERAÇÕES NO BOTÃO NOVA UC --- */
+.topCreateButton {
+  background-color: var(--color-3);
+  color: var(--color-2);
+  border: 2px solid var(--color-3);
+  padding: 0.8rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+}
+
+.topCreateButton:hover {
+  background-color: var(--color-3);
+  filter: brightness(1.2);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+/* ----------------------------------- */
+
+.ucGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.cardContainer {
+  background-color: var(--color-2);
+  color: var(--color-3);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  padding-bottom: 1rem;
+}
+
+.cardTitle {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--color-3);
+}
+
+.ectsBadge {
+  background-color: var(--color-3);
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--text-color-2);
+}
+
+.minGradeBadge {
+  background-color: rgba(239, 83, 80, 0.1);
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #EF5350;
+}
+
+.headerTitleWrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.headerActionsWrapper {
+  display: flex;
+  gap: 15px;
+  padding-top: 5px;
+}
+
+.btnActionIcon {
+  background: none;
+  border: none;
+  color: var(--color-3);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btnActionIcon:hover {
+  opacity: 1;
+}
+
+.btnActionIconDel {
+  background: none;
+  border: none;
+  color: #EF5350;
+  opacity: 0.8;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btnActionIconDel:hover {
+  opacity: 1;
+}
+
+.simulatorContainer {
+  background-color: rgba(255, 255, 255, 0.4);
+  padding: 1.5rem;
+  border-radius: 10px;
+  margin-bottom: 2rem;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.progressLabels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  margin-bottom: 0.8rem;
+  color: var(--color-3);
+}
+
+.targetInputWrapper {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.progressBarBg {
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  height: 12px;
+  background-color: rgba(0, 0, 0, 0.1);
+  border-radius: 6px;
+}
+
+.progressFillLocked {
+  background-color: var(--color-3);
+  height: 100%;
+  transition: width 0.3s ease;
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.progressFillUnlocked {
+  background-color: rgba(255, 255, 255, 0.8);
+  height: 100%;
+  transition: width 0.3s ease;
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.progressMarkerWrapper {
+  position: absolute;
+  top: -20px;
+  z-index: 98;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.progressMarkerLabel {
+  font-size: 0.65rem;
+  font-weight: bold;
+  white-space: nowrap;
+  margin-bottom: 2px;
+}
+
+.progressMarkerLine {
+  width: 2px;
+  height: 28px;
+}
+
+.markerMin .progressMarkerLabel {
+  color: #EF5350;
+}
+.markerMin .progressMarkerLine {
+  background-color: #EF5350;
+}
+
+.markerTarget {
+  z-index: 99;
+}
+.markerTarget .progressMarkerLabel {
+  color: var(--color-3);
+}
+.markerTarget .progressMarkerLine {
+  background-color: var(--color-3);
+}
+
+.simulationText {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-3);
+  font-style: italic;
+  margin-bottom: 1rem;
+}
+
+.simulationText svg {
+  display: inline-block;
+  vertical-align: -0.125em;
+  margin-right: 0.35em;
+}
+
+.gradeList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 2rem;
+}
+
+.gradeItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: rgba(255, 255, 255, 0.4);
+  padding: 0.8rem 1.2rem;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+.gradeItemLocked {
+  border-left: 4px solid var(--color-3);
+}
+
+.gradeItemUnlocked {
+  border-left: 4px solid rgba(255, 255, 255, 0.8);
+}
+
+.gradeItem:hover {
+  background-color: rgba(255, 255, 255, 0.5);
+}
+
+.gradeInfoWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gradeName {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--color-3);
+}
+
+.gradeWeight {
+  font-size: 0.9rem;
+  color: var(--color-3);
+  opacity: 0.7;
+  margin-left: 0.5rem;
+}
+
+.gradeInputWrapper {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gradeInput {
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--color-3);
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 4px;
+  padding: 4px 8px;
+  width: 70px;
+  outline: none;
+  font-weight: bold;
+}
+
+.gradeInput::-webkit-inner-spin-button,
+.gradeInput::-webkit-outer-spin-button {
+  width: 1.5rem;
+  height: 2rem;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.gradeInput:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.gradeValLabel {
+  font-size: 0.8rem;
+  color: var(--color-3);
+  opacity: 0.8;
+}
+
+.gradeActionsWrapper {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.btnLock {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.2rem;
+  color: var(--color-3);
+}
+
+.btnLockUnlocked {
+  color: rgba(0, 0, 0, 0.2);
+}
+
+.btnDelGrade {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: #EF5350;
+}
+
+.btnDelGrade:disabled {
+  color: rgba(0, 0, 0, 0.1);
+  cursor: not-allowed;
+}
+
+.addGradeSection {
+  background-color: rgba(255, 255, 255, 0.2);
+  padding: 1.5rem;
+  border-radius: 12px;
+}
+
+.gradeError {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: #70140e;
+  background-color: #fff4f1;
+  border: 1px solid #70140e;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 1rem 0 0.625rem;
+}
+
+.gradeError svg {
+  flex: 0 0 auto;
+}
+
+.subTitle {
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--color-3);
+  opacity: 0.8;
+  margin: 0 0 1rem 0;
+  font-weight: 800;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+  color: var(--color-3);
+  font-weight: bold;
+}
+
+.input {
+  background-color: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: var(--color-3);
+  padding: 0.8rem;
+  border-radius: 6px;
+  font-size: 1rem;
+  width: 100%;
+  font-weight: bold;
+}
+
+.input:focus {
+  outline: none;
+  background-color: #fff;
+  border-color: var(--color-3);
+}
+
+.input::-webkit-outer-spin-button,
+.input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.addButton {
+  width: 100%;
+  padding: 0.9rem;
+  background-color: var(--color-2);
+  color: var(--color-3);
+  border: 2px solid var(--color-3);
+  border-radius: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.addButton:hover {
+  background-color: var(--color-2-hover);
+}
+
+.addButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.emptyStateWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  background-color: var(--color-3);
+  border-radius: 16px;
+  text-align: center;
+  color: var(--text-color-2);
+}
+
+.emptyStateTitle {
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+  font-weight: 800;
+}
+
+.emptyStateText {
+  opacity: 0.8;
+  margin-bottom: 2rem;
+  font-size: 1.1rem;
+}
+
+/* --- MODAL --- */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.modalContent {
+  background: var(--color-1);
+  padding: 2.5rem;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.modalTitle {
+  margin-top: 0;
+  color: var(--text-color-2);
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+}
+
+.modalInput {
+  background-color: #fff;
+  border: 1px solid rgba(0,0,0,0.1);
+  color: var(--color-3);
+  padding: 0.8rem;
+  border-radius: 8px;
+  width: 100%;
+  font-size: 1rem;
+  margin-top: 0.5rem;
+  font-weight: bold;
+}
+.modalInput:focus {
+  outline: none;
+  border-color: var(--color-3);
+}
+.modalLabel {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-color-2);
+  text-transform: uppercase;
+}
+
+.modalActions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.cancelButton {
+  flex: 1;
+  padding: 0.8rem;
+  background: transparent;
+  border: 2px solid var(--text-color-2);
+  color: var(--text-color-2);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 800;
+}
+.cancelButton:hover {
+  background-color: rgba(0,0,0,0.05);
+}
+
+.confirmButton {
+  flex: 1;
+  padding: 0.8rem;
+  background-color: var(--color-2);
+  color: var(--color-3);
+  border: 2px solid var(--color-3);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 800;
+}
+.confirmButton:hover {
+  background-color: var(--color-2-hover);
+}
+
+/* Edit UC Container */
+.editUcContainer {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  align-items: center;
+  background: rgba(255,255,255,0.4);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+}
+
+.editUcInputGroup {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.editUcLabel {
+  font-size: 0.85rem;
+  color: var(--color-3);
+  font-weight: bold;
+}
+
+.btnSaveUc {
+  background: var(--color-2);
+  border: 2px solid var(--color-3);
+  color: var(--color-3);
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btnCancelUc {
+  background: #EF5350;
+  border: 2px solid var(--color-3);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Scenarios */
+.scenariosContainer {
+  background: rgba(255,255,255,0.4);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.scenarioSummary {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: bold;
+  color: var(--color-3);
+}
+
+.scenarioSummary svg {
+  display: inline-block;
+  vertical-align: -0.125em;
+  margin-right: 0.35em;
+}
+
+.scenariosToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-3);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.scenariosToggle + div {
+  margin-top: 0.75rem;
+}
+
+.scenariosHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.scenariosTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-3);
+  font-weight: bold;
+}
+
+.scenariosIcon {
+  font-size: 0.8rem;
+  color: var(--color-3);
+}
+
+.scenariosList {
+  margin: 0;
+  margin-top: 10px;
+  padding-left: 20px;
+  font-size: 0.85rem;
+  color: var(--color-3);
+  font-weight: bold;
+}
+
+.scenariosItem {
+  margin-bottom: 4px;
+}
+
+.evaluationsComplete {
+  text-align: center;
+  padding: 12px;
+  background: rgba(255,255,255,0.4);
+  color: var(--color-3);
+  border-radius: 8px;
+  font-weight: bold;
+  margin-top: 1rem;
+}
+
+/* --- ALTERAÇÃO NO TEXTO DE ERRO --- */
+.errorText {
+  color: var(--text-color-2);
+  font-size: 0.85rem;
+  margin-top: -10px;
+  margin-bottom: 15px;
+  font-weight: bold;
+}
+/* ---------------------------------- */
+
+.targetInput {
+  width: 70px;
+  background: rgba(255,255,255,0.7);
+  border: none;
+  color: var(--color-3);
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-weight: bold;
+  outline: none;
+}
+
+.formWrapperModal {
+  margin-bottom: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+.formWrapperPage {
+  margin-bottom: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.formColLarge {
+  flex: 2;
+  width: 100%;
+}
+
+.formColSmall {
+  flex: 1;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .cardHeader {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 1rem;
+  }
+
+  .headerTitleWrapper {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+
+  .headerActionsWrapper {
+    width: 100%;
+    justify-content: flex-end;
+    border-top: 1px dashed rgba(0, 0, 0, 0.2);
+    padding-top: 1rem !important;
+  }
+
+  .headerActionsWrapper button {
+    padding: 0.5rem;
+    background-color: rgba(255, 255, 255, 0.4) !important;
+    border-radius: 8px;
+  }
+  
+  .headerActionsWrapper button svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+}

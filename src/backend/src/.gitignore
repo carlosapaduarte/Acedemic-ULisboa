@@ -3,8 +3,16 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
 # C extensions
 *.so
+
+*.pem
+*.key
 
 # Distribution / packaging
 .Python
