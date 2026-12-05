@@ -177,7 +177,10 @@ export function App() {
               </GlobalErrorController>
             </ReactErrorBoundary>
           </main>
-          <Footer aria-hidden={loading ? true : undefined} />
+          <Footer
+            aria-hidden={loading ? true : undefined}
+            isLightContext={location.pathname.startsWith("/log-in")}
+          />
           <LoadingOverlay loading={loading} />
           <AppFeedbackHost />
         </div>
