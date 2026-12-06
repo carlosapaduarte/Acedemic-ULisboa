@@ -63,7 +63,7 @@ function storageKey() {
 }
 
 export function usePomodoro(
-  onSessionEnd: (mins: number) => void,
+  onSessionEnd: (mins: number, taskIds: number[]) => void,
   onDismissBlock: () => void,
   taskIds: () => number[],
   enabled: boolean,
@@ -196,9 +196,31 @@ export function usePomodoro(
     if (!pending.some(item => item.id === record.id)) {
       writeStorage(key, JSON.stringify([...pending, record]));
       const minutes = record.intervals.reduce((sum, [a, b]) => sum + b - a, 0) / 60;
-      if (minutes >= 1) onSessionEnd(Math.floor(minutes));
+      if (minutes >= 1) {
+        if (current.taskIds.length > 0) {
+          // Persist the question so it survives leaving the Pomodoro page or a refresh.
+          const confirmKey = `${keyRef.current}:confirm`;
+          const waiting: number[] = JSON.parse(localStorage.getItem(confirmKey) || "[]");
+          writeStorage(confirmKey, JSON.stringify([...new Set([...waiting, ...current.taskIds])]));
+        }
+        onSessionEnd(Math.floor(minutes), current.taskIds);
+      }
     }
     void flushPending();
+  }
+
+  // Returns (and clears) the tasks whose completion still has to be confirmed.
+  function takePendingConfirmation(): number[] {
+    if (!keyRef.current) return [];
+    const confirmKey = `${keyRef.current}:confirm`;
+    try {
+      const ids: unknown = JSON.parse(localStorage.getItem(confirmKey) || "[]");
+      localStorage.removeItem(confirmKey);
+      return Array.isArray(ids) ? ids.filter((id): id is number => Number.isInteger(id) && id > 0) : [];
+    } catch {
+      localStorage.removeItem(confirmKey);
+      return [];
+    }
   }
 
   function onTimeSelected(studyMins: number, restMins: number, cycles: number) {
@@ -210,6 +232,8 @@ export function usePomodoro(
       return;
     }
     publish(newPhase(studyMins * 60, restMins * 60, cycles));
+    // A new session was started: the "start your next session" warning is fulfilled.
+    localStorage.removeItem("streak_deadline");
     if (audioRef.current) audioRef.current.volume = 0;
     audioRef.current?.play().then(() => {
       if (audioRef.current) {
@@ -280,6 +304,7 @@ export function usePomodoro(
 
   return {
     ready,
+    takePendingConfirmation,
     timerStopDate: state ? new Date(state.end * 1000) : undefined,
     onTimeSelected, onStopClick, onTimerFinish, onPauseChange,
     paused: state?.paused ?? false,

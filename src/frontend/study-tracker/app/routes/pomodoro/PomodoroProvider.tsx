@@ -4,7 +4,7 @@ import type { Event } from "~/service/service";
 import { usePomodoro } from "./usePomodoro";
 
 type Configuration = {
-  onSessionEnd: (minutes: number) => void;
+  onSessionEnd: (minutes: number, taskIds: number[]) => void;
   onDismissBlock: () => void;
   taskIds: number[];
 };
@@ -17,7 +17,7 @@ const PomodoroContext = createContext<{
 export function PomodoroProvider({ children, enabled }: { children: ReactNode; enabled: boolean }) {
   const configuration = useRef<Configuration | null>(null);
   const controller = usePomodoro(
-    minutes => configuration.current?.onSessionEnd(minutes),
+    (minutes, taskIds) => configuration.current?.onSessionEnd(minutes, taskIds),
     () => configuration.current?.onDismissBlock(),
     () => configuration.current?.taskIds ?? [],
     enabled,
@@ -29,7 +29,7 @@ export function PomodoroProvider({ children, enabled }: { children: ReactNode; e
 }
 
 export function usePomodoroController(
-  onSessionEnd: (minutes: number) => void,
+  onSessionEnd: (minutes: number, taskIds: number[]) => void,
   activeBlock: Event | undefined,
   onDismissBlock: () => void,
   taskIds: number[],

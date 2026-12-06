@@ -60,7 +60,11 @@ function GlobalStatusWidgets() {
 
       // 2. ALERTA DE STREAK
       const streakEndStr = localStorage.getItem("streak_deadline");
-      if (streakEndStr) {
+      if (streakEndStr && localStorage.getItem("active_pomodoro_end")) {
+        // A session is running, so the warning no longer applies.
+        setStreakWarning(null);
+        localStorage.removeItem("streak_deadline");
+      } else if (streakEndStr) {
         const end = parseInt(streakEndStr, 10);
         const diff = Math.floor((end - now) / 1000);
         

@@ -80,7 +80,7 @@ export default function TasksPage() {
   return (
     <div className={styles.taskListPage}>
       <div className={styles.header}>
-        <h1 className={styles.tasksListTitle}>
+        <h1 className={`${styles.tasksListTitle} tutorial-target-tasks-title`}>
           {t("task:my_tasks_list_title", "As minhas tarefas")}
         </h1>
 
@@ -96,7 +96,7 @@ export default function TasksPage() {
           <MenuTrigger>
             <Button
               aria-label={t("task:filter_tasks", "Filtrar")}
-              className={styles.filterButton}
+              className={`${styles.filterButton} tutorial-target-tasks-filter`}
             >
               <FaFilter size={18} />
             </Button>
