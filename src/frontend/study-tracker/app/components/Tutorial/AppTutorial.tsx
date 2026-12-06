@@ -47,6 +47,9 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const [tasksAlreadyExist, setTasksAlreadyExist] = useState(false);
   const taskModalOpenedRef = useRef(false);
   const savedTutorialsRef = useRef<Set<string>>(new Set());
+  // Closing a step with "X" pauses the tour on that step; the floating button resumes it.
+  const [paused, setPaused] = useState(false);
+  const pausedPathRef = useRef<string | null>(null);
   const location = useLocation();
   const targetRetryRef = useRef<Record<number, number>>({});
   const { setPreventSidebarClose, setSidebarOpen } = useTutorialMenu();
@@ -372,7 +375,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   useEffect(() => {
     if (!user) return;
     const seen = (user.tutorial_progress || []).filter(
-      (seenKey) => !(run && seenKey === tutorialKey),
+      (seenKey) => !((run || paused) && seenKey === tutorialKey),
     );
     let stepsToRun: Step[] = [];
     let key = "";
@@ -483,11 +486,22 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       setSteps(stepsToRun);
       setTutorialKey(key);
       setStepIndex(0);
+      setPaused(false);
       setTimeout(() => setRun(true), 500);
-    } else if (key && key === tutorialKey && run) {
+    } else if (key && key === tutorialKey && (run || paused)) {
       setSteps(stepsToRun);
     }
-  }, [user, location.pathname, i18n.language, tutorialKey, run, tasksAlreadyExist]);
+  }, [user, location.pathname, i18n.language, tutorialKey, run, paused, tasksAlreadyExist]);
+
+  // A paused tour belongs to its page: leaving the page drops it, so it can start
+  // again from the beginning if it was never saved as seen.
+  useEffect(() => {
+    if (paused && pausedPathRef.current !== location.pathname) {
+      setPaused(false);
+      setTutorialKey("");
+      setStepIndex(0);
+    }
+  }, [location.pathname, paused]);
 
   useEffect(() => {
     if (!run || tutorialKey !== "onboarding_general") {
@@ -541,7 +555,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   // Tasks tutorial: pause while the create modal is open (the Joyride overlay would
   // cover it) and continue to the list once the first task exists.
   useEffect(() => {
-    if (tutorialKey !== "page_tasks") return;
+    if (tutorialKey !== "page_tasks" || paused) return;
     if (stepIndex === 0 && run) {
       setTasksAlreadyExist(!!document.querySelector(".tutorial-target-tasks-list"));
       return;
@@ -564,7 +578,12 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       setRun(true);
     }, 200);
     return () => clearInterval(check);
-  }, [stepIndex, run, tutorialKey]);
+  }, [stepIndex, run, tutorialKey, paused]);
+
+  const resumeTutorial = () => {
+    setPaused(false);
+    setRun(true);
+  };
 
   const handleJoyrideCallback = async (data: CallBackProps) => {
     const { status, action, type, index } = data;
@@ -615,6 +634,15 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       }
     }
 
+    if (type === EVENTS.STEP_AFTER && action === ACTIONS.CLOSE) {
+      setRun(false);
+      setStepIndex(index);
+      setPreventSidebarClose(false);
+      pausedPathRef.current = location.pathname;
+      setPaused(true);
+      return;
+    }
+
     if (type === EVENTS.STEP_AFTER) {
       setStepIndex(index + (action === ACTIONS.PREV ? -1 : 1));
       // Save as soon as the user engages with the tour, so a refresh or leaving the
@@ -626,6 +654,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
 
     if (status === STATUS.FINISHED || status === STATUS.SKIPPED) {
       setRun(false);
+      setPaused(false);
       setPreventSidebarClose(false);
       targetRetryRef.current = {};
       if (tutorialKey) {
@@ -689,6 +718,15 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
           skip: t("tutorial:skip", "Saltar"),
         }}
       />
+      {paused && (
+        <button
+          type="button"
+          className={styles.resumeButton}
+          onClick={resumeTutorial}
+          aria-label={t("tutorial:resume")}
+          title={t("tutorial:resume")}
+        />
+      )}
     </IconContext.Provider>
   );
 }

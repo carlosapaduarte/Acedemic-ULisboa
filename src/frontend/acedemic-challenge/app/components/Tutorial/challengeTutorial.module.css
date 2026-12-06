@@ -1,0 +1,46 @@
+.resumeButton {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 9999;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.resumeButton::before,
+.resumeButton::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+
+.resumeButton::before {
+  inset: 0;
+  border: 2px solid #491351;
+  background: rgba(73, 19, 81, 0.25);
+  animation: tutorialBeaconPulse 1.2s ease-in-out infinite;
+}
+
+.resumeButton::after {
+  inset: 30%;
+  background: #491351;
+}
+
+.resumeButton:focus-visible {
+  outline: 3px solid #491351;
+  outline-offset: 3px;
+}
+
+@keyframes tutorialBeaconPulse {
+  0%, 100% { transform: scale(1); }
+  55% { transform: scale(0.7); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resumeButton::before { animation: none; }
+}

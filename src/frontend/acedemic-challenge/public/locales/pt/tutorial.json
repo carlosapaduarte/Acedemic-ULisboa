@@ -26,5 +26,6 @@
   "last": "Concluir",
   "next": "Seguinte",
   "next_with_progress": "Seguinte (passo {step} de {steps})",
-  "skip": "Saltar"
+  "skip": "Saltar",
+  "resume": "Continuar tutorial"
 }

@@ -79,5 +79,6 @@
   "uc_target_set": "Type the final grade you want to achieve in the Target field (0 to 20). If you don't set a target, the minimum grade is used.",
   "uc_target_bar": "The bar shows the part guaranteed by final grades (dark) and the simulated part (light), with markers for the minimum grade and your target.",
   "uc_target_scenarios": "When only one component is left unlocked, we show the grade you need in it to reach your target. Click See other scenarios to see the final grade you would get with other results.",
-  "choose_language": "Choose language"
+  "choose_language": "Choose language",
+  "resume": "Resume tutorial"
 }
