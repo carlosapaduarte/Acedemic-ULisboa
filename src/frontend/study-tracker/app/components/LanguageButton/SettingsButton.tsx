@@ -43,7 +43,12 @@ function Dropdown({ trigger }: { trigger: JSX.Element }) {
             </DropdownMenu.Item>
           )}
           <DropdownMenu.Item asChild>
-            <a href="mailto:ateixeira@lasige.di.fc.ul.pt?subject=Suporte%20Study%20Tracker" className={styles.menuItem}>
+            <a
+              href="mailto:ateixeira@lasige.di.fc.ul.pt?subject=Suporte%20Study%20Tracker"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.menuItem}
+            >
               <RiCustomerService2Line aria-hidden="true" />
               <span>{t("appbar:contact_support")}</span>
             </a>

@@ -6,6 +6,7 @@ import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 import { CHALLENGE_TUTORIAL_KEYS } from "./tutorialKeys";
 import { service, UserInfo } from "~/service/service";
 import { LanguageButton } from "~/components/LanguageButton/LanguageButton";
+import styles from "./challengeTutorial.module.css";
 
 type TutorialKey = typeof CHALLENGE_TUTORIAL_KEYS[number];
 type TutorialStep = { target: string; text: string; optional?: boolean; languageSelector?: boolean };
@@ -65,6 +66,8 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
     const [active, setActive] = useState<{ key: TutorialKey; steps: TutorialStep[] } | null>(null);
     const [stepIndex, setStepIndex] = useState(0);
     const [run, setRun] = useState(false);
+    // Closing a step with "X" pauses the tour on that step; the floating button resumes it.
+    const [paused, setPaused] = useState(false);
     const activeRef = useRef<TutorialKey | null>(null);
     const dismissedRef = useRef<TutorialKey | null>(null);
     const lastPath = useRef(location.pathname);
@@ -79,6 +82,7 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
             blockedPath.current = null;
             activeRef.current = null;
             setRun(false);
+            setPaused(false);
             setActive(null);
             setStepIndex(0);
         }
@@ -88,6 +92,7 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
             dismissedRef.current = null;
             activeRef.current = null;
             setRun(false);
+            setPaused(false);
             setActive(null);
             setStepIndex(0);
         }
@@ -104,6 +109,7 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
             if (activeRef.current && (activeRef.current !== key || !marker)) {
                 activeRef.current = null;
                 setRun(false);
+                setPaused(false);
                 setActive(null);
                 setStepIndex(0);
             }
@@ -153,6 +159,7 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
         dismissedRef.current = key;
         activeRef.current = null;
         setRun(false);
+        setPaused(false);
         setActive(null);
         if (!presented.current) {
             dismissedRef.current = null;
@@ -172,6 +179,10 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
         }
         if (data.status === STATUS.FINISHED || data.status === STATUS.SKIPPED) {
             void finish();
+        } else if (data.type === EVENTS.STEP_AFTER && data.action === ACTIONS.CLOSE) {
+            setRun(false);
+            setStepIndex(data.index);
+            setPaused(true);
         } else if (data.type === EVENTS.STEP_AFTER || data.type === EVENTS.TARGET_NOT_FOUND) {
             const next = data.index + (data.action === ACTIONS.PREV ? -1 : 1);
             if (next >= steps.length) void finish();
@@ -180,6 +191,7 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
     };
 
     return (
+        <>
         <Joyride
             steps={steps}
             run={run}
@@ -208,5 +220,18 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
                 skip: t("tutorial:skip"),
             }}
         />
+        {paused && (
+            <button
+                type="button"
+                className={styles.resumeButton}
+                onClick={() => {
+                    setPaused(false);
+                    setRun(true);
+                }}
+                aria-label={t("tutorial:resume")}
+                title={t("tutorial:resume")}
+            />
+        )}
+        </>
     );
 }

@@ -44,6 +44,12 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const [steps, setSteps] = useState<Step[]>([]);
   const [tutorialKey, setTutorialKey] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
+  const [tasksAlreadyExist, setTasksAlreadyExist] = useState(false);
+  const taskModalOpenedRef = useRef(false);
+  const savedTutorialsRef = useRef<Set<string>>(new Set());
+  // Closing a step with "X" pauses the tour on that step; the floating button resumes it.
+  const [paused, setPaused] = useState(false);
+  const pausedPathRef = useRef<string | null>(null);
   const location = useLocation();
   const targetRetryRef = useRef<Record<number, number>>({});
   const { setPreventSidebarClose, setSidebarOpen } = useTutorialMenu();
@@ -144,13 +150,30 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
 
     tasks_page: [
       {
-        target: ".tutorial-target-tasks-header",
+        target: ".tutorial-target-tasks-title",
         content: t("tutorial:tasks_welcome"),
+        disableBeacon: true,
+      },
+      {
+        target: ".tutorial-target-tasks-create",
+        content: t("tutorial:tasks_create"),
+        placement: "bottom" as const,
+        // Without tasks the next step has no target: the user must create one first.
+        hideFooter: !tasksAlreadyExist,
+        spotlightClicks: true,
+        disableOverlayClose: true,
         disableBeacon: true,
       },
       {
         target: ".tutorial-target-tasks-list",
         content: t("tutorial:tasks_list"),
+        disableBeacon: true,
+      },
+      {
+        target: ".tutorial-target-tasks-filter",
+        content: t("tutorial:tasks_filter"),
+        placement: "bottom" as const,
+        disableBeacon: true,
       },
     ],
 
@@ -351,7 +374,9 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
 
   useEffect(() => {
     if (!user) return;
-    const seen = user.tutorial_progress || [];
+    const seen = (user.tutorial_progress || []).filter(
+      (seenKey) => !((run || paused) && seenKey === tutorialKey),
+    );
     let stepsToRun: Step[] = [];
     let key = "";
 
@@ -438,7 +463,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       stepsToRun = TUTORIAL_STEPS.pomodoro_page;
       key = "page_pomodoro";
     } else if (
-      location.pathname.includes("/tasks") &&
+      /\/tasks\/?$/.test(location.pathname) &&
       !seen.includes("page_tasks")
     ) {
       stepsToRun = TUTORIAL_STEPS.tasks_page;
@@ -461,11 +486,22 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       setSteps(stepsToRun);
       setTutorialKey(key);
       setStepIndex(0);
+      setPaused(false);
       setTimeout(() => setRun(true), 500);
-    } else if (key && key === tutorialKey && run) {
+    } else if (key && key === tutorialKey && (run || paused)) {
       setSteps(stepsToRun);
     }
-  }, [user, location.pathname, i18n.language, tutorialKey, run]);
+  }, [user, location.pathname, i18n.language, tutorialKey, run, paused, tasksAlreadyExist]);
+
+  // A paused tour belongs to its page: leaving the page drops it, so it can start
+  // again from the beginning if it was never saved as seen.
+  useEffect(() => {
+    if (paused && pausedPathRef.current !== location.pathname) {
+      setPaused(false);
+      setTutorialKey("");
+      setStepIndex(0);
+    }
+  }, [location.pathname, paused]);
 
   useEffect(() => {
     if (!run || tutorialKey !== "onboarding_general") {
@@ -516,6 +552,39 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
     }
   }, [stepIndex, run, tutorialKey]);
 
+  // Tasks tutorial: pause while the create modal is open (the Joyride overlay would
+  // cover it) and continue to the list once the first task exists.
+  useEffect(() => {
+    if (tutorialKey !== "page_tasks" || paused) return;
+    if (stepIndex === 0 && run) {
+      setTasksAlreadyExist(!!document.querySelector(".tutorial-target-tasks-list"));
+      return;
+    }
+    if (stepIndex !== 1) return;
+    const check = setInterval(() => {
+      const modalOpen = !!document.querySelector(".tutorial-target-task-modal");
+      if (modalOpen) {
+        if (!taskModalOpenedRef.current) {
+          taskModalOpenedRef.current = true;
+          setRun(false);
+        }
+        return;
+      }
+      if (!taskModalOpenedRef.current) return;
+      taskModalOpenedRef.current = false;
+      const hasTasks = !!document.querySelector(".tutorial-target-tasks-list");
+      setTasksAlreadyExist(hasTasks);
+      if (hasTasks) setStepIndex(2);
+      setRun(true);
+    }, 200);
+    return () => clearInterval(check);
+  }, [stepIndex, run, tutorialKey, paused]);
+
+  const resumeTutorial = () => {
+    setPaused(false);
+    setRun(true);
+  };
+
   const handleJoyrideCallback = async (data: CallBackProps) => {
     const { status, action, type, index } = data;
 
@@ -565,22 +634,49 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       }
     }
 
+    if (type === EVENTS.STEP_AFTER && action === ACTIONS.CLOSE) {
+      setRun(false);
+      setStepIndex(index);
+      setPreventSidebarClose(false);
+      pausedPathRef.current = location.pathname;
+      setPaused(true);
+      return;
+    }
+
     if (type === EVENTS.STEP_AFTER) {
       setStepIndex(index + (action === ACTIONS.PREV ? -1 : 1));
+      // Save as soon as the user engages with the tour, so a refresh or leaving the
+      // page midway does not restart a tutorial that was already followed.
+      if (action !== ACTIONS.PREV && tutorialKey) {
+        void saveTutorialProgress(tutorialKey, false);
+      }
     }
 
     if (status === STATUS.FINISHED || status === STATUS.SKIPPED) {
       setRun(false);
+      setPaused(false);
       setPreventSidebarClose(false);
       targetRetryRef.current = {};
       if (tutorialKey) {
-        try {
-          await service.markTutorialAsSeen(tutorialKey);
-          refreshUser();
-        } catch {
-          notify({ type: "error", message: t("settings:tutorial_save_error") });
-        }
+        await saveTutorialProgress(tutorialKey, true);
       }
+    }
+  };
+
+  const saveTutorialProgress = async (key: string, refresh: boolean) => {
+    if (savedTutorialsRef.current.has(key)) {
+      if (refresh) refreshUser();
+      return;
+    }
+    savedTutorialsRef.current.add(key);
+    try {
+      await service.markTutorialAsSeen(key);
+      // Refreshing mid-tour would not stop it (seen keys are only checked on start),
+      // but keep it for the end so the user state is up to date.
+      if (refresh) refreshUser();
+    } catch {
+      savedTutorialsRef.current.delete(key);
+      notify({ type: "error", message: t("settings:tutorial_save_error") });
     }
   };
 
@@ -622,6 +718,15 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
           skip: t("tutorial:skip", "Saltar"),
         }}
       />
+      {paused && (
+        <button
+          type="button"
+          className={styles.resumeButton}
+          onClick={resumeTutorial}
+          aria-label={t("tutorial:resume")}
+          title={t("tutorial:resume")}
+        />
+      )}
     </IconContext.Provider>
   );
 }

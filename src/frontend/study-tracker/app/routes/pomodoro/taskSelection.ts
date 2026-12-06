@@ -119,6 +119,20 @@ export function getTrackedTaskIds(
     .map(({ task }) => task.id);
 }
 
+// Inverse of getTrackedTaskIds: restores the pending subtasks of each tracked branch.
+export function expandTrackedTaskIds(
+  tasks: Task[],
+  trackedTaskIds: number[],
+): number[] {
+  const trackedIds = new Set(trackedTaskIds);
+  return getSelectableTaskEntries(tasks)
+    .filter(
+      ({ task, ancestorIds }) =>
+        trackedIds.has(task.id) || ancestorIds.some((id) => trackedIds.has(id)),
+    )
+    .map(({ task }) => task.id);
+}
+
 export function getTotalPlannedMinutes(task: Task): number {
   return (
     task.data.planned_minutes +

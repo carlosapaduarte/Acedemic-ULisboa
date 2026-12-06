@@ -59,11 +59,11 @@ function setup({ path = "/challenge/calendar", failSave = false, level = "1" } =
   const jsx = (type, props) => ({ type, props: props || {} });
   const modules = {
     react: hooks,
-    "react/jsx-runtime": { jsx, jsxs: jsx },
+    "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     "react-joyride": {
       default: "Joyride", __esModule: true,
       STATUS: { FINISHED: "finished", SKIPPED: "skipped" },
-      ACTIONS: { PREV: "prev" },
+      ACTIONS: { PREV: "prev", CLOSE: "close" },
       EVENTS: { STEP_BEFORE: "step:before", TOOLTIP: "tooltip", STEP_AFTER: "step:after", TARGET_NOT_FOUND: "target:not-found" },
     },
     "@remix-run/react": { useLocation: () => location },
@@ -75,6 +75,7 @@ function setup({ path = "/challenge/calendar", failSave = false, level = "1" } =
     "~/components/error/GlobalErrorContainer": { useAppFeedback: () => ({ notify: (item) => notifications.push(item) }) },
     "~/components/LanguageButton/LanguageButton": { LanguageButton: "LanguageButton" },
     "./tutorialKeys": { CHALLENGE_TUTORIAL_KEYS: [] },
+    "./challengeTutorial.module.css": { resumeButton: "resumeButton" },
   };
   const document = {
     body: {},
@@ -106,12 +107,16 @@ function setup({ path = "/challenge/calendar", failSave = false, level = "1" } =
       result = exports.ChallengeTutorial({ user, ready, resetVersion, refreshUser: () => {} });
       pendingEffects.forEach((effect) => effect());
     } while (dirty);
-    return result;
+    const children = [result.props.children].flat();
+    resumeButton = children.find((child) => child?.type === "button");
+    return children.find((child) => child?.type === "Joyride");
   };
   const add = (...items) => items.forEach((item) => selectors.add(item));
   const marker = (name) => `[data-tutorial-page="${name}"]`;
+  let resumeButton;
   return {
     render, location, saved, notifications, add, marker,
+    resumeButton: () => resumeButton,
     remove: (item) => selectors.delete(item),
     mutate: () => observer?.(),
   };
@@ -254,4 +259,23 @@ test("challenge tutorial reflects both basic and advanced layouts", () => {
     const view = app.render();
     assert.equal(view.props.steps[1].content, expected);
   }
+});
+
+test("closing a step pauses the tour on that step until the resume button is pressed", () => {
+  const app = setup();
+  app.add(app.marker("calendar"), ...calendarTargets);
+  let view = app.render();
+  view.props.callback({ type: "tooltip", index: 0 });
+  view.props.callback({ type: "step:after", action: "close", index: 1 });
+  view = app.render();
+  assert.equal(view.props.run, false);
+  assert.equal(view.props.stepIndex, 1);
+  assert.deepEqual(app.saved, []);
+  const button = app.resumeButton();
+  assert.ok(button);
+  button.props.onClick();
+  view = app.render();
+  assert.equal(view.props.run, true);
+  assert.equal(view.props.stepIndex, 1);
+  assert.equal(app.resumeButton(), undefined);
 });

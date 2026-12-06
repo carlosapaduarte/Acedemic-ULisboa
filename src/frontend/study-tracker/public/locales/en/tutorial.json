@@ -11,7 +11,9 @@
   "statistics": "Review your performance with charts about focus, energy and completed tasks.",
   "done": "All set! Explore the app at your own pace.",
   "tasks_welcome": "Welcome to your tasks! Manage assignments, projects and deadlines here.",
-  "tasks_list": "Your tasks appear here. Organise them and mark them as complete.",
+  "tasks_create": "Let's create your first task! Click ?Create New Task?, give it a title and, if you like, a deadline, a priority or tags. Then click ?Create Task?.",
+  "tasks_list": "Here is your task! Click the circle to mark it as complete, or click the task to see its details, edit it and add subtasks.",
+  "tasks_filter": "Use the filter to show only high-priority tasks, tasks with a close deadline or flash tasks. You're all set!",
   "stats_title": "Your statistics",
   "stats_intro": "Let's take a quick tour to help you understand your results.",
   "stats_summary": "At the top, you can see a weekly summary of your total focus time, completed tasks and notes.",
@@ -77,5 +79,6 @@
   "uc_target_set": "Type the final grade you want to achieve in the Target field (0 to 20). If you don't set a target, the minimum grade is used.",
   "uc_target_bar": "The bar shows the part guaranteed by final grades (dark) and the simulated part (light), with markers for the minimum grade and your target.",
   "uc_target_scenarios": "When only one component is left unlocked, we show the grade you need in it to reach your target. Click See other scenarios to see the final grade you would get with other results.",
-  "choose_language": "Choose language"
+  "choose_language": "Choose language",
+  "resume": "Resume tutorial"
 }

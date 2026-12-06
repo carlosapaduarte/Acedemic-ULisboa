@@ -22,6 +22,7 @@ import {
 import {
   getSelectableTaskEntries,
   getSelectedTaskEntries,
+  expandTrackedTaskIds,
   getTopmostSelectedTaskIds,
   getTrackedTaskIds,
   getTotalPlannedMinutes,
@@ -116,6 +117,7 @@ function useAssociatedTasks(showMicroTasks: boolean) {
   }
 
   return {
+    tasksLoaded: availableTasks !== undefined,
     tasksForToday,
     otherTasks,
     allAvailableTasks: availableTasks ?? [],
@@ -659,6 +661,7 @@ function PomodoroPage() {
   const [showMicroTasks, setShowMicroTasks] = useState(true);
 
   const {
+    tasksLoaded,
     tasksForToday,
     otherTasks,
     allAvailableTasks,
@@ -695,20 +698,24 @@ function PomodoroPage() {
       .catch((err) => console.error("Erro ao carregar tags para cores:", err));
   }, []);
 
-  const openConfirmationModal = (minutesCompleted: number) => {
-    if (selectedTaskIds.length > 0 && minutesCompleted > 0) {
-      const selected = getSelectedTaskEntries(
-        allAvailableTasks,
-        selectedTaskIds,
-      );
+  const askTaskCompletion = (taskIds: number[]) => {
+    const selected = getSelectedTaskEntries(
+      allAvailableTasks,
+      expandTrackedTaskIds(allAvailableTasks, taskIds),
+    );
+    if (selected.length === 0) return;
+    setTasksToConfirm(selected);
+    setConfirmationSessionKey((key) => key + 1);
+    setIsConfirmModalOpen(true);
+  };
 
-      setTasksToConfirm(selected);
-      setConfirmationSessionKey((key) => key + 1);
-      setIsConfirmModalOpen(true);
-    } else {
-      console.log(
-        "⚠️ Modal não vai guardar tempo porque as tarefas estão vazias ou o tempo é 0.",
-      );
+  // The session keeps its own task list: the page selection is lost when the user
+  // leaves the Pomodoro page or refreshes during the session.
+  const openConfirmationModal = (minutesCompleted: number, sessionTaskIds: number[]) => {
+    const taskIds = sessionTaskIds.length > 0 ? sessionTaskIds : selectedTaskIds;
+    if (taskIds.length > 0 && minutesCompleted > 0) {
+      takePendingConfirmation();
+      askTaskCompletion(taskIds);
     }
   };
 
@@ -749,12 +756,21 @@ function PomodoroPage() {
     paused,
     remainingSeconds,
     onPauseChange,
+    ready: pomodoroReady,
+    takePendingConfirmation,
   } = usePomodoroController(
     openConfirmationModal,
     activeBlock,
     () => happeningStudyBlock && setDismissedBlockId(happeningStudyBlock.id),
     getTrackedTaskIds(allAvailableTasks, selectedTaskIds),
   );
+
+  // A session that ended while the user was elsewhere still asks about its tasks.
+  useEffect(() => {
+    if (!pomodoroReady || !tasksLoaded) return;
+    const pendingTaskIds = takePendingConfirmation();
+    if (pendingTaskIds.length > 0) askTaskCompletion(pendingTaskIds);
+  }, [pomodoroReady, tasksLoaded]);
 
   useEffect(() => {
     service

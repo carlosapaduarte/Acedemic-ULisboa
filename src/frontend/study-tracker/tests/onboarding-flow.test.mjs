@@ -121,6 +121,7 @@ function createLogin(app, { loggedIn, setup, visitAction = "welcome" }) {
     "~/routes/log-in/QuizPage/QuizPage": { default: pages.quiz, __esModule: true },
     "~/components/AppBar/AppBarProvider": { useAppBar() {} },
     "~/components/auth/Authn": { useIsLoggedIn: () => loggedIn },
+    "~/service/service": { service: { fetchUserInfo: async () => ({ id: 42 }) } },
     "~/components/auth/returningVisit": {
       markAuthenticationSucceeded: () => calls.authenticated++,
       markVisitAuthenticated: () => calls.visited++,

@@ -173,7 +173,7 @@ const CreateTaskModal = React.memo(function CreateTaskModal({
       <Modal>
         <Dialog>
           {({ close }) => (
-            <div className={styles.newTaskModalContainer}>
+            <div className={`${styles.newTaskModalContainer} tutorial-target-task-modal`}>
               <Button
                 className={classNames(styles.closeButton)}
                 onPress={close}
@@ -360,7 +360,7 @@ export function CreateTaskButton({
       forceOpen={forceOpen}
       onClose={onClose}
     >
-      <Button className={classNames(styles.createNewTaskButton)}>
+      <Button className={classNames(styles.createNewTaskButton, "tutorial-target-tasks-create")}>
         + {t("task:create_new_task")}
       </Button>
     </ModalWrapper>

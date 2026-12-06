@@ -11,7 +11,9 @@
   "statistics": "Analisa o teu desempenho com gráficos sobre foco, energia e tarefas concluídas.",
   "done": "Tudo pronto! Explora a app ao teu ritmo.",
   "tasks_welcome": "Bem-vindo às tuas tarefas! Gere aqui os trabalhos, projetos e prazos.",
-  "tasks_list": "As tuas tarefas aparecem aqui. Organiza-as e marca-as como concluídas.",
+  "tasks_create": "Vamos criar a tua primeira tarefa! Clica em ?Criar Nova Tarefa?, d?-lhe um t?tulo e, se quiseres, um prazo, uma prioridade ou etiquetas. No fim, clica em ?Criar Tarefa?.",
+  "tasks_list": "Aqui est? a tua tarefa! Clica no c?rculo para a marcar como conclu?da ou clica na tarefa para veres os detalhes, edit?-la e adicionar subtarefas.",
+  "tasks_filter": "Usa o filtro para veres s? as tarefas de prioridade alta, com prazo pr?ximo ou as tarefas rel?mpago. Est? tudo pronto!",
   "stats_title": "As tuas estatísticas",
   "stats_intro": "Vamos fazer uma visita rápida para te ajudar a compreender os resultados.",
   "stats_summary": "No topo tens um resumo semanal do tempo total de foco, das tarefas concluídas e dos apontamentos.",
@@ -77,5 +79,6 @@
   "uc_target_set": "Escreve a nota final que queres alcançar no campo «Meta» (0 a 20). Se não definires uma meta, usamos a nota mínima.",
   "uc_target_bar": "A barra mostra a parte garantida pelas notas definitivas (cor escura) e a parte simulada (cor clara), com marcadores para a nota mínima e para a meta.",
   "uc_target_scenarios": "Quando só falta uma componente por trancar, mostramos a nota de que precisas nela para atingir a meta. Clica em «Ver outros cenários» para veres que nota final obténs com outros resultados.",
-  "choose_language": "Escolher idioma"
+  "choose_language": "Escolher idioma",
+  "resume": "Continuar tutorial"
 }

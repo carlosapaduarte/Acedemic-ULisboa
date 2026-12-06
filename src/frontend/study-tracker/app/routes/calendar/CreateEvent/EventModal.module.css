@@ -23,6 +23,30 @@
   background-color: transparent;
   border: none !important;
   box-shadow: none !important;
+  /* Always show the scrollbar so users notice the form continues below. */
+  overflow-y: scroll !important;
+}
+
+/* A styled WebKit scrollbar is never auto-hidden (macOS/mobile overlay scrollbars). */
+.newEventFormContainer::-webkit-scrollbar {
+  width: 8px;
+}
+
+.newEventFormContainer::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+.newEventFormContainer::-webkit-scrollbar-thumb {
+  background: var(--text-color-2);
+  border-radius: 4px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .newEventFormContainer {
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-color-2) rgba(255, 255, 255, 0.15);
+  }
 }
 
 .newEventForm {
