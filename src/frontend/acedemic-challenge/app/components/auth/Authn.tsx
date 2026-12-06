@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Logger } from "tslog";
 import { service, UserInfo } from "~/service/service";
+import { NotAuthorizedError } from "~/service/error";
 import { markExplicitLogout } from "./returningVisit";
 import { CHALLENGE_TUTORIAL_KEYS } from "~/components/Tutorial/tutorialKeys";
 
@@ -41,15 +42,22 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
     const [tutorialResetVersion, setTutorialResetVersion] = useState(0);
 
     const fetchUserData = useCallback(async () => {
-        try {
-            const userData = await service.fetchUserInfo();
-            setUser(userData as UserInfo);
-            setIsLoggedIn(true);
-            logger.debug("Dados do utilizador carregados com sucesso");
-        } catch (error) {
-            logger.error("Erro ao carregar utilizador:", error);
-            clearSession();
+        // A transient failure (network, backend restart) must not wipe a valid SSO
+        // token; only an invalid token (401) or repeated failures end the session.
+        for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+                const userData = await service.fetchUserInfo();
+                setUser(userData as UserInfo);
+                setIsLoggedIn(true);
+                logger.debug("Dados do utilizador carregados com sucesso");
+                return;
+            } catch (error) {
+                logger.error("Erro ao carregar utilizador:", error);
+                if (error instanceof NotAuthorizedError) break;
+                if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+            }
         }
+        clearSession();
     }, []);
 
     function logIn() {
@@ -100,13 +108,16 @@ export function AuthnContainer({ children }: { children: React.ReactNode }) {
             // Tenta validar o token e buscar o user
             try {
                 await service.testTokenValidity();
-
-                // Se válido, buscamos os dados completos
-                await fetchUserData();
             } catch (e) {
                 logger.warn("Token invalid or validation failed", e);
-                clearSession();
+                if (e instanceof NotAuthorizedError) {
+                    clearSession();
+                    return;
+                }
             }
+
+            // Se válido (ou se a validação falhou por erro temporário), buscamos os dados completos
+            await fetchUserData();
         }
 
         initAuth();

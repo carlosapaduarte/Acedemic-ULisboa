@@ -7,6 +7,7 @@ import styles from "./login.module.css";
 import classNames from "classnames";
 import { useAppBar } from "~/components/AppBar/AppBarProvider";
 import { useIsLoggedIn } from "~/components/auth/Authn";
+import { service } from "~/service/service";
 import { Button } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { FaTrophy } from "react-icons/fa6";
@@ -37,15 +38,9 @@ function CurrentView() {
             if (currentView === "initial" || currentView === "authentication") {
                 if (isSetup) {
                     markAuthenticationSucceeded();
-                    const token = localStorage.getItem("token");
-                    if (token) {
-                        fetch('/api/commons/users/me', {
-                            headers: { Authorization: `Bearer ${token}` }
-                        })
-                        .then(res => res.json())
-                        .then(data => setUserId(data.id))
+                    service.fetchUserInfo()
+                        .then((data) => setUserId(data.id))
                         .catch(console.error);
-                    }
                     setCurrentView("selectAvatar");
                 } else {
                     markVisitAuthenticated();
