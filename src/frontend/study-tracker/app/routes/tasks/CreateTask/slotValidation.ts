@@ -40,6 +40,18 @@ export function isTimeRangeInvalid(
   return endTime === startTime;
 }
 
+/** Builds a slot from the form inputs; an end before the start rolls over to the next day. */
+export function slotFromInputs(date: string, startTime: string, endTime: string): SlotToWorkDto | undefined {
+  const [year, month, day] = date.split("-").map(Number);
+  const [startH, startM] = startTime.split(":").map(Number);
+  const [endH, endM] = endTime.split(":").map(Number);
+  const start = new Date(year, month - 1, day, startH, startM);
+  const end = new Date(year, month - 1, day, endH, endM);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return undefined;
+  if (endsNextDay(startTime, endTime)) end.setDate(end.getDate() + 1);
+  return { start, end };
+}
+
 export function isSlotRangeInvalid(slot: SlotToWorkDto): boolean {
   return slot.end.getTime() <= slot.start.getTime();
 }

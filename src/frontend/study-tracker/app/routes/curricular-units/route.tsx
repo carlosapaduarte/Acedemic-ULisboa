@@ -537,7 +537,7 @@ function CurricularUnitCard({
           </div>
         )}
 
-        <div className={styles.simulatorContainer}>
+        <div className={`${styles.simulatorContainer} tutorial-target-uc-progress`}>
           <div className={styles.progressLabels}>
             <span>
               {t(!gradeState.filled ? "curricular_units:label_partial" : gradeState.provisional ? "curricular_units:label_projection" : "curricular_units:label_current")}{" "}
@@ -546,7 +546,7 @@ function CurricularUnitCard({
               </strong>{" "}
               val.
             </span>
-            <span className={styles.targetInputWrapper}>
+            <span className={`${styles.targetInputWrapper} tutorial-target-uc-target`}>
               <FaBullseye color="var(--color-3)" />{" "}
               {t("curricular_units:label_target")}
               <input
@@ -572,7 +572,7 @@ function CurricularUnitCard({
           </div>
           {targetError && <p className={styles.gradeError} role="alert">{targetError}</p>}
 
-          <div style={{ position: "relative", marginTop: "30px", marginBottom: "15px" }}>
+          <div className="tutorial-target-uc-bar" style={{ position: "relative", marginTop: "30px", marginBottom: "15px" }}>
             
             {/* O estilo dinâmico 'left' permanece inline por obrigação do React */}
             <div className={`${styles.progressMarkerWrapper} ${styles.markerMin}`} style={{ left: `${(minGrade / 20) * 100}%` }}>
@@ -736,6 +736,8 @@ export default function CurricularUnitsPage() {
   const [retry, setRetry] = useState(0);
   const refreshVersion = useRef(0);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  // The period form stays open until a period is chosen; afterwards only a one-line summary shows.
+  const [periodExpanded, setPeriodExpanded] = useState(true);
 
   const refresh = useCallback(() => {
     const version = ++refreshVersion.current;
@@ -772,6 +774,7 @@ export default function CurricularUnitsPage() {
         if (version === refreshVersion.current) setCuList(units);
         setPeriod(savedPeriod);
         setDraftPeriod(withDefaultAcademicYear(savedPeriod));
+        setPeriodExpanded(!isDefinedAcademicPeriod(savedPeriod));
         if ((savedPeriod.semester !== null || savedPeriod.academic_year !== null) && !isDefinedAcademicPeriod(savedPeriod)) {
           setPeriodError(t("curricular_units:invalid_period"));
         }
@@ -811,6 +814,7 @@ export default function CurricularUnitsPage() {
       await service.updateAcademicPeriod(draftPeriod);
       setPeriod(draftPeriod);
       setCreateModalOpen(false);
+      setPeriodExpanded(false);
     } catch {
       setPeriodError(t("curricular_units:period_save_error"));
     } finally {
@@ -832,23 +836,42 @@ export default function CurricularUnitsPage() {
           </div>
         )}
 
-        <section className={`${styles.periodPanel} tutorial-target-uc-period`} aria-label={t("curricular_units:consult_period")}>
-          <h2 className={styles.subTitle}>{t("curricular_units:consult_period")}</h2>
-          <form className={styles.periodForm} noValidate onSubmit={applyPeriod}>
-            <AcademicPeriodFields value={draftPeriod} onChange={value => {
-              setDraftPeriod(value);
-              setPeriodError(undefined);
-            }} years={years} disabled={loading || savingPeriod} />
-            {periodError && <p className={styles.gradeError} role="alert">{periodError}</p>}
-            <button className={styles.confirmButton} type="submit" disabled={loading || savingPeriod}>
-              {t("curricular_units:apply_period")}
-            </button>
-          </form>
-          <p className={styles.periodHint} aria-live="polite">
-            {hasPeriod
-              ? t("curricular_units:showing_period", { year: period.academic_year, semester: period.semester })
-              : t("curricular_units:select_period_first")}
-          </p>
+        <section
+          className={`${styles.periodPanel} ${periodExpanded ? "" : styles.periodPanelCollapsed} tutorial-target-uc-period`}
+          aria-label={t("curricular_units:consult_period")}
+        >
+          <div className={styles.periodSummary}>
+            <p className={styles.periodSummaryText} aria-live="polite">
+              {hasPeriod
+                ? t("curricular_units:showing_period", { year: period.academic_year, semester: period.semester })
+                : t("curricular_units:select_period_first")}
+            </p>
+            {hasPeriod && (
+              <button
+                type="button"
+                className={styles.scenariosToggle}
+                aria-expanded={periodExpanded}
+                aria-controls="uc-period-form"
+                onClick={() => setPeriodExpanded(open => !open)}
+              >
+                {t(periodExpanded ? "curricular_units:hide_period" : "curricular_units:change_period")}
+                {periodExpanded ? <FaChevronUp aria-hidden="true" /> : <FaChevronDown aria-hidden="true" />}
+              </button>
+            )}
+          </div>
+          {periodExpanded && (
+            <form id="uc-period-form" className={styles.periodForm} noValidate onSubmit={applyPeriod}>
+              <h2 className={styles.subTitle}>{t("curricular_units:consult_period")}</h2>
+              <AcademicPeriodFields value={draftPeriod} onChange={value => {
+                setDraftPeriod(value);
+                setPeriodError(undefined);
+              }} years={years} disabled={loading || savingPeriod} />
+              {periodError && <p className={styles.gradeError} role="alert">{periodError}</p>}
+              <button className={styles.confirmButton} type="submit" disabled={loading || savingPeriod}>
+                {t("curricular_units:apply_period")}
+              </button>
+            </form>
+          )}
         </section>
 
         {!loading && hasPeriod && (

@@ -134,6 +134,10 @@ test("changing period filters cards and statistics; a failed save keeps the prev
   let tree = h.render();
   assert.deepEqual(h.cards(tree), [1]);
   assert.deepEqual(h.stats(tree), ["8.0", 6]);
+  // With a saved period only the summary shows; the form opens on demand.
+  assert.equal(descendants(tree).some(element => element.props.id === "uc-period-form"), false);
+  descendants(tree).find(element => element.props["aria-controls"] === "uc-period-form").props.onClick();
+  tree = h.render();
   h.fields(tree).props.onChange({ semester: 2, academic_year: "2026/2027" });
   h.failSave(true);
   await h.form(h.render()).props.onSubmit({ preventDefault() {} });
@@ -145,6 +149,7 @@ test("changing period filters cards and statistics; a failed save keeps the prev
   h.failSave(false);
   await h.form(tree).props.onSubmit({ preventDefault() {} });
   assert.deepEqual(h.cards(h.render()), [2]);
+  assert.equal(descendants(h.render()).some(element => element.props.id === "uc-period-form"), false);
   assert.deepEqual(h.stats(h.render()), ["18.0", 9]);
 });
 
