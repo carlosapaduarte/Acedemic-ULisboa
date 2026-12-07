@@ -3,6 +3,7 @@ import { useSearchParams } from "@remix-run/react";
 import { SelectTime } from "./TimeSelection";
 import { Timer } from "./Timer";
 import { usePomodoroController } from "./PomodoroProvider";
+import { FOCUS_RECORDED_EVENT } from "./usePomodoro";
 import { Event, service, Task, Tag } from "~/service/service";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
 import { RequireAuthn } from "~/components/auth/RequireAuthn";
@@ -240,7 +241,7 @@ function AssociatedTaskListView({
           onClick={onToggleMicroTasks}
           className={styles.modalCheckbox}
         />
-        {t("study:show_micro_tasks", "Incluir tarefas relâmpago")}
+        {t("study:show_micro_tasks", "Incluir tarefas relÃ¢mpago")}
       </label>
 
       <h3 className={styles.instructionTitle}>
@@ -370,13 +371,13 @@ function ConfirmationModalContent({
       </button>
 
       <h3 className={styles.modalTitle}>
-        {t("study:pomodoro_complete_title", "Sessão Terminada")}
+        {t("study:pomodoro_complete_title", "SessÃ£o Terminada")}
       </h3>
       <p className={styles.modalText}>
-        {t("study:pomodoro_multi_q", "Quais das seguintes tarefas concluíste?")}
+        {t("study:pomodoro_multi_q", "Quais das seguintes tarefas concluÃ­ste?")}
       </p>
       <p className={styles.modalWarningText}>
-        {t("study:pomodoro_no_task_warning", "(Caso não tenhas terminado nenhuma tarefa, não seleciones nenhuma e clica apenas em confirmar.)")}
+        {t("study:pomodoro_no_task_warning", "(Caso nÃ£o tenhas terminado nenhuma tarefa, nÃ£o seleciones nenhuma e clica apenas em confirmar.)")}
       </p>
 
       <div className={styles.modalTaskList}>
@@ -426,7 +427,7 @@ function ConfirmationModalContent({
                     {isExhausted
                       ? t(
                           "study:task_time_exhausted",
-                          "Tempo esgotado! Já terminaste?",
+                          "Tempo esgotado! JÃ¡ terminaste?",
                         )
                       : t("study:task_time_progress", {
                           tracked: formatTime(tracked),
@@ -479,7 +480,7 @@ function TodayEventsList({
                 t.name_en === tag,
             );
 
-            // Tenta ir buscar a cor à tag diretamente (se for um objeto), ou à lista, ou usa fallback
+            // Tenta ir buscar a cor Ã  tag diretamente (se for um objeto), ou Ã  lista, ou usa fallback
             const finalColor = tag.color || tagObj?.color || "var(--color-2)";
             const finalName = tagObj
               ? tagObj.name_en || tagObj.name_pt
@@ -559,7 +560,7 @@ function TodayEventsList({
         renderList(todayEvents)
       )}
       <h2 className={classNames(styles.taskListTitle, styles.otherTasksTitle)}>
-        {t("study:upcoming_events", "PRÓXIMOS EVENTOS")}
+        {t("study:upcoming_events", "PRÃ“XIMOS EVENTOS")}
       </h2>
       {isLoading ? (
         <p className={styles.noEventsText}>
@@ -657,7 +658,7 @@ function PomodoroPage() {
   const [allUserTags, setAllUserTags] = useState<Tag[]>([]);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [confirmationSessionKey, setConfirmationSessionKey] = useState(0);
-  const [tasksToConfirm, setTasksToConfirm] = useState<TaskTreeEntry[]>([]);
+  const [confirmSnapshot, setConfirmSnapshot] = useState<TaskTreeEntry[]>([]);
   const [showMicroTasks, setShowMicroTasks] = useState(true);
 
   const {
@@ -704,7 +705,7 @@ function PomodoroPage() {
       expandTrackedTaskIds(allAvailableTasks, taskIds),
     );
     if (selected.length === 0) return;
-    setTasksToConfirm(selected);
+    setConfirmSnapshot(selected);
     setConfirmationSessionKey((key) => key + 1);
     setIsConfirmModalOpen(true);
   };
@@ -738,7 +739,7 @@ function PomodoroPage() {
         currentIds.filter((id) => pendingTaskIds.has(id)),
       );
     } catch (err) {
-      console.error("Erro ao atualizar tarefas após a sessão", err);
+      console.error("Erro ao atualizar tarefas apÃ³s a sessÃ£o", err);
     } finally {
       setIsConfirmModalOpen(false);
     }
@@ -758,12 +759,39 @@ function PomodoroPage() {
     onPauseChange,
     ready: pomodoroReady,
     takePendingConfirmation,
+    sessionTaskIds,
   } = usePomodoroController(
     openConfirmationModal,
     activeBlock,
     () => happeningStudyBlock && setDismissedBlockId(happeningStudyBlock.id),
     getTrackedTaskIds(allAvailableTasks, selectedTaskIds),
   );
+
+  // Show up-to-date tracked minutes once the finished session has been saved.
+  const tasksToConfirm = React.useMemo(() => {
+    const byId = new Map(allAvailableTasks.map((task) => [task.id, task]));
+    return confirmSnapshot.map((entry) => ({
+      ...entry,
+      task: byId.get(entry.task.id) ?? entry.task,
+    }));
+  }, [confirmSnapshot, allAvailableTasks]);
+
+  useEffect(() => {
+    const refresh = () => refreshTasks();
+    window.addEventListener(FOCUS_RECORDED_EVENT, refresh);
+    return () => window.removeEventListener(FOCUS_RECORDED_EVENT, refresh);
+  }, [refreshTasks]);
+
+  // The page selection is lost when the user leaves during a session: restore it
+  // from the running session so its tasks stay visible in the list.
+  useEffect(() => {
+    if (!tasksLoaded || !timerStopDate || sessionTaskIds.length === 0) return;
+    setSelectedTaskIds((current) =>
+      current.length > 0
+        ? current
+        : expandTrackedTaskIds(allAvailableTasks, sessionTaskIds),
+    );
+  }, [tasksLoaded, !!timerStopDate, sessionTaskIds.join(",")]);
 
   // A session that ended while the user was elsewhere still asks about its tasks.
   useEffect(() => {

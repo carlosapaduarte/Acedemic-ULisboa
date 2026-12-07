@@ -6,6 +6,8 @@ import classNames from "classnames";
 import "./notesModalReactAria.css";
 import notesModalStyles from "./notesModal.module.css";
 
+export const NOTE_MAX_LENGTH = 500;
+
 export function NotesModal(
     {
         batchDayNumber,
@@ -52,8 +54,11 @@ export function NotesModal(
                                   value={notesText}
                                   onChange={(e) => setNotesText(e.target.value)}
                                   placeholder={t("dashboard:notes")}
-
+                                  maxLength={NOTE_MAX_LENGTH}
                         />
+                        <div className={notesModalStyles.charCounter} aria-live="polite">
+                            {notesText.length} / {NOTE_MAX_LENGTH}
+                        </div>
                     </div>
                 )}
             </Dialog>

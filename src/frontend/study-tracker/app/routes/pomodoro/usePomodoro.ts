@@ -4,6 +4,8 @@ import { service } from "~/service/service";
 import { useSetGlobalError } from "~/components/error/GlobalErrorContainer";
 import { finishFocus, FocusClock, FocusRecord, pauseFocus } from "./focusClock";
 
+export const FOCUS_RECORDED_EVENT = "tracker:focus-recorded";
+
 type TimerState = {
   clock: FocusClock | null;
   end: number;
@@ -76,6 +78,7 @@ export function usePomodoro(
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const flushing = useRef(false);
+  const flushAgain = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   function writeStorage(key: string, value: string | null) {
@@ -107,20 +110,32 @@ export function usePomodoro(
   }
 
   async function flushPending() {
-    if (flushing.current || !keyRef.current) return;
+    if (!keyRef.current) return;
+    if (flushing.current) {
+      // A record added during a running flush must not wait for the 30s retry.
+      flushAgain.current = true;
+      return;
+    }
     flushing.current = true;
+    let saved = 0;
     try {
       const key = `${keyRef.current}:pending`;
-      const records: FocusRecord[] = JSON.parse(localStorage.getItem(key) || "[]");
-      for (const record of records) {
-        await service.recordFocusSession(record);
-        const current: FocusRecord[] = JSON.parse(localStorage.getItem(key) || "[]");
-        writeStorage(key, JSON.stringify(current.filter(item => item.id !== record.id)));
-      }
+      do {
+        flushAgain.current = false;
+        const records: FocusRecord[] = JSON.parse(localStorage.getItem(key) || "[]");
+        for (const record of records) {
+          await service.recordFocusSession(record);
+          saved += 1;
+          const current: FocusRecord[] = JSON.parse(localStorage.getItem(key) || "[]");
+          writeStorage(key, JSON.stringify(current.filter(item => item.id !== record.id)));
+        }
+      } while (flushAgain.current);
     } catch (error) {
       setError(new Error(t("study:focus_save_error")));
     } finally {
       flushing.current = false;
+      // Task time is computed from saved focus sessions: let pages refresh it now.
+      if (saved > 0) window.dispatchEvent(new window.Event(FOCUS_RECORDED_EVENT));
     }
   }
 
@@ -313,5 +328,6 @@ export function usePomodoro(
     currentCycle: state?.cycle ?? 1,
     totalCycles: state?.cycles ?? 1,
     isStudyPhase: state?.studying ?? true,
+    sessionTaskIds: state?.taskIds ?? [],
   };
 }

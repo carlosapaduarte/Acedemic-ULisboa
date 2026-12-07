@@ -8,7 +8,7 @@ import * as focus from "../app/routes/pomodoro/focusClock.ts";
 // Exercise the real hook with deterministic React/browser boundaries, no server.
 const source = stripTypeScriptTypes(readFileSync(new URL("../app/routes/pomodoro/usePomodoro.ts", import.meta.url), "utf8"))
   .replace(/^import \{([^}]+)\} from "([^"]+)";/gm, 'const {$1} = require("$2");')
-  .replace("export function usePomodoro", "function usePomodoro");
+  .replace(/^export /gm, "");
 
 function harness(storage = new Map()) {
   let now = 1000000;

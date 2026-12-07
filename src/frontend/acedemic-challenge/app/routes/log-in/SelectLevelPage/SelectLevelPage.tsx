@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import styles from "./selectLevelPage.module.css";
 import { getChallengeIdList } from "~/challenges/getLevels";
 import classNames from "classnames";
+import { useAppFeedback } from "~/components/error/GlobalErrorContainer";
 
 import RewardAnimation from "~/components/RewardAnimation"; 
 import type { Badge } from "~/types/Badge";
@@ -13,10 +14,10 @@ export default function SelectLevelPage(
         onLevelSelected,
         onStartQuizClick
     }: {
-        onLevelSelected: () => void;
+        onLevelSelected: () => void | Promise<void>;
         onStartQuizClick: () => void;
     }) {
-    const { onConfirmClick, selectedLevel, setSelectedLevel } =
+    const { onConfirmClick, selectedLevel, setSelectedLevel, submitting } =
         useSelectLevelPage({
             onLevelSelected,
             onStartQuizClick
@@ -60,20 +61,20 @@ export default function SelectLevelPage(
                         selectedLevel={selectedLevel}
                         onLevelClick={setSelectedLevel}
                     />
-                    <div className={`${styles.confirmButtonContainer} tutorial-target-level-confirm`}>
-                        <button 
-                            className={`${styles.confirmLevelButton}`}
-                            // 💡 MAGIA MOBILE: onTouchEnd forçado
-                            onTouchEnd={(e) => {
-                                e.preventDefault(); // Impede o browser de baralhar o toque com scroll
-                                if (selectedLevel !== null) onConfirmClick(selectedLevel);
-                            }}
+                    <div className={styles.confirmButtonContainer}>
+                        <button
+                            type="button"
+                            className={`${styles.confirmLevelButton} tutorial-target-level-confirm`}
+                            disabled={selectedLevel === null || submitting}
                             onClick={() => {
-                                if (selectedLevel !== null) onConfirmClick(selectedLevel);
+                                if (selectedLevel !== null) void onConfirmClick(selectedLevel);
                             }}
                         >
                             {t("login:confirm_level")}
                         </button>
+                        {selectedLevel === null && (
+                            <p className={styles.confirmHint}>{t("login:select_level_hint")}</p>
+                        )}
                     </div>
                 </div>
             </div>
@@ -83,17 +84,28 @@ export default function SelectLevelPage(
 
 function useSelectLevelPage(
     { onLevelSelected, onStartQuizClick }: {
-        onLevelSelected: () => void;
+        onLevelSelected: () => void | Promise<void>;
         onStartQuizClick: () => void;
     }) {
     const [selectedLevel, setSelectedLevel] = React.useState<LevelType | null>(
         null
     );
+    const [submitting, setSubmitting] = React.useState(false);
+    const { notify } = useAppFeedback();
+    const { t } = useTranslation(["login"]);
 
     async function onConfirmClickHandler(level: LevelType) {
-        await service
-            .createBatch(level, getChallengeIdList(level))
-            .then(() => onLevelSelected());
+        if (submitting) return;
+        setSubmitting(true);
+        try {
+            await service.createBatch(level, getChallengeIdList(level));
+            await onLevelSelected();
+        } catch (error) {
+            console.error("Level selection failed:", error);
+            notify({ type: "error", message: t("login:select_level_error") });
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     // TODO Quiz Button
@@ -101,7 +113,8 @@ function useSelectLevelPage(
     return {
         onConfirmClick: onConfirmClickHandler,
         selectedLevel,
-        setSelectedLevel
+        setSelectedLevel,
+        submitting
     };
 }
 

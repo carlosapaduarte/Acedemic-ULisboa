@@ -1,5 +1,5 @@
 {
-    "view_edit_notes": "Ver/Editar Notas",
+    "view_edit_notes": "Ver/Editar nota",
     "confirm_new_note": "Adicionar Nota",
     "current_challenge": "Desafios Para Hoje",
     "day": "Dia",
@@ -11,8 +11,8 @@
     "main_message": "A melhor maneira de quebrar um hábito é largá-lo",
     "mark_complete": "Marcar Como Completo",
     "my_notes": "As Minhas Notas",
-    "no_notes": "Não há notas ainda...",
-    "notes": "Notas",
+    "no_notes": "Ainda não há nota...",
+    "notes": "Nota",
     "not_on_batch_message": "Ainda não está num conjunto de 21 desafios, selecione um nível para começar um novo!",
     "reflection_placeholder": "Escreva aqui a sua reflexão...",
     "reflection_add": "Adicionar reflexão",

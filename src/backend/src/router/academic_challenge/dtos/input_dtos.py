@@ -18,7 +18,7 @@ class SetShareProgressPreferenceDto(BaseModel):
 
 
 class NewUserNoteDto(BaseModel):
-    notes: str
+    notes: str = Field(max_length=500)
 
 
 class ChallengeCompletedDto(BaseModel):

@@ -6,7 +6,7 @@ import { SecondModalContext } from "~/routes/tasks/CreateTask/SecondModalContext
 import { useTranslation } from "react-i18next";
 import { FaXmark } from "react-icons/fa6";
 import { SlotToWorkDto } from "~/service/output_dtos";
-import { isTimeRangeInvalid, localDateFromInput } from "~/routes/tasks/CreateTask/slotValidation";
+import { endsNextDay, formatSlotDuration, isTimeRangeInvalid, localDateFromInput } from "~/routes/tasks/CreateTask/slotValidation";
 
 const formatDate = (
   dateString: string | undefined,
@@ -122,17 +122,25 @@ export function ModalContent({
             {t("task:slot_to_work", { number: index + 1, defaultValue: `Sessão de Trabalho ${index + 1}` })}
           </h1>
 
-          {showError && (
-            <p className={styles.errorText}>
+          {(showError || isEndBeforeStart) && (
+            <p className={styles.errorText} role="alert">
               {isEndBeforeStart
                 ? t(
-                    "task:slot_end_before_start",
-                    "A hora de fim deve ser posterior à hora de início.",
+                    "task:slot_end_equals_start",
+                    "A hora de fim deve ser diferente da hora de início.",
                   )
                 : t(
                     "task:fill_all_fields",
                     "Preencha todos os campos obrigatórios.",
                   )}
+            </p>
+          )}
+          {!isEndBeforeStart && endsNextDay(tempStartTime, tempEndTime) && (
+            <p className={styles.warningText} role="status">
+              {t("task:slot_ends_next_day", {
+                duration: formatSlotDuration(tempStartTime, tempEndTime),
+                defaultValue: "Atenção: esta sessão termina no dia seguinte ({{duration}}). Confirma se está correto.",
+              })}
             </p>
           )}
 
@@ -273,6 +281,9 @@ export function SlotToWork({
 
     const startObj = createValidDate(data.date, data.start);
     const endObj = createValidDate(data.date, data.end);
+    if (endObj && endsNextDay(data.start, data.end)) {
+      endObj.setDate(endObj.getDate() + 1);
+    }
 
     if (startObj && endObj) {
       onClosePressed({ start: startObj, end: endObj });

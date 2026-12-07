@@ -217,3 +217,22 @@
   filter: invert(79%) sepia(50%) saturate(600%) hue-rotate(33deg) brightness(100%) contrast(100%);
   cursor: pointer;
 }
+
+.infoText {
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.warningText {
+  color: #8a5a00;
+  font-size: 0.9rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  text-align: center;
+  background-color: rgba(255, 176, 32, 0.18);
+  border: 1px solid rgba(255, 176, 32, 0.6);
+  border-radius: 6px;
+}

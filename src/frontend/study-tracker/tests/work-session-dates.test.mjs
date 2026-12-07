@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  endsNextDay,
+  formatSlotDuration,
   hasInvalidSlotRanges,
   isTimeRangeInvalid,
   localDateFromInput,
@@ -17,7 +19,9 @@ test("past and future sessions are valid when the end follows the start", () => 
     assert.equal(hasInvalidSlotRanges([{ start: end, end: start }]), true);
     assert.equal(hasInvalidSlotRanges([{ start, end: start }]), true);
   }
-  assert.equal(isTimeRangeInvalid("10:30", "09:15"), true);
+  assert.equal(isTimeRangeInvalid("10:30", "09:15"), false);
+  assert.equal(endsNextDay("21:00", "00:00"), true);
+  assert.equal(endsNextDay("09:15", "10:30"), false);
   assert.equal(isTimeRangeInvalid("09:15", "09:15"), true);
 });
 
@@ -32,4 +36,11 @@ test("date-only display retains the selected calendar day in different time zone
     assert.equal(result.status, 0, `${timezone}: ${result.stderr}`);
   }
   assert.equal(localDateFromInput("2025-01-02").getDate(), 2);
+});
+
+test("overnight slot duration is formatted for the warning", () => {
+  assert.equal(formatSlotDuration("21:00", "00:00"), "3h");
+  assert.equal(formatSlotDuration("23:30", "01:00"), "1h 30min");
+  assert.equal(formatSlotDuration("21:00", "20:00"), "23h");
+  assert.equal(formatSlotDuration("10:00", "10:45"), "45min");
 });

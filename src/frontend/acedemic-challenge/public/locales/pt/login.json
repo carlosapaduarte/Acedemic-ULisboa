@@ -1,5 +1,7 @@
 {
     "confirm_level": "Confirmar",
+    "select_level_hint": "Escolhe um nível para continuar.",
+    "select_level_error": "Não foi possível guardar o nível. Tenta novamente.",
     "level_1_description": "Perco o foco e tenho hábitos de estudo desorganizados, o que resulta em baixo desempenho escolar",
     "level_1_title": "Não Eficaz",
     "level_2_description": "Tenho dificuldade em manter uma rotina de estudo, alcançando notas sólidas, mas médias",

@@ -37,8 +37,8 @@ def record_focus(db: Session, user_id: int, dto: RecordFocusInputDto):
     tasks = db.exec(
         select(STTaskModel).where(STTaskModel.user_id == user_id, STTaskModel.id.in_(dto.task_ids))
     ).all() if dto.task_ids else []
-    if len(tasks) != len(dto.task_ids):
-        raise HTTPException(409, "A selected task no longer exists")
+    # A task deleted during the session must not reject the focus time: the client
+    # retries pending sessions in order, so a permanent error would block all later ones.
     seconds = sum(end - start for start, end in dto.intervals)
     db.add(FocusSessionModel(
         user_id=user_id, id=str(dto.id), ended_at=dto.ended_at,
