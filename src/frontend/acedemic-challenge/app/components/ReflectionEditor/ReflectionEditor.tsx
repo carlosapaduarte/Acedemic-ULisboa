@@ -60,6 +60,7 @@ export function ReflectionEditor({ challenge, batchId, dayId, onSaved }: {
                     editing
                     saving={saving}
                     onClose={() => setOpen(false)}
+                    onDismiss={() => setOpen(false)}
                     onSubmit={(answer) => void save(answer)}
                     onDelete={() => void deleteReflection()}
                 />

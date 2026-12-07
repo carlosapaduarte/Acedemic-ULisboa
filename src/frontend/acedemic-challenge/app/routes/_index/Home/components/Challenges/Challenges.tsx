@@ -1,6 +1,6 @@
 import { BatchDay, Challenge } from "~/challenges/types";
 import React from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ReflectionModal } from "~/routes/_index/Home/components/ReflectionModal/ReflectionModal";
 import styles from "./challenges.module.css";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ export default function Challenges({
     onReflectionSaved,
 }: {
     currentBatchDay: BatchDay;
-    onMarkComplete: (challenge: Challenge, userAnswer: string | null) => void;
+    onMarkComplete: (challenge: Challenge, userAnswer: string | null) => void | Promise<void>;
     onViewNotesButtonClick: () => void;
     batchId: number;
     onReflectionSaved: () => void;
@@ -27,32 +27,46 @@ export default function Challenges({
     const currentDayNumber = currentBatchDay.id;
     const challenges = currentBatchDay.challenges;
 
+    // Blocks a second completion (and a re-opened modal) while one is in flight.
+    const completingRef = useRef(false);
+
     const handleCompleteClick = (challenge: Challenge) => {
+        if (completingRef.current || challenge.completionDate) return;
         // Se o desafio tem uma pergunta, abre o modal
         if (challenge.reflection_prompt) {
             setSelectedChallenge(challenge);
             setIsModalOpen(true);
         } else {
-            // Senão, completa diretamente sem resposta (Ação concluída)
-            onMarkComplete(challenge, null);
+            void complete(challenge, null);
         }
     };
+
+    const closeModal = () => {
+        setIsModalOpen(false);
+        setSelectedChallenge(null);
+    };
+
+    async function complete(challenge: Challenge, userAnswer: string | null) {
+        if (completingRef.current) return;
+        completingRef.current = true;
+        try {
+            await onMarkComplete(challenge, userAnswer);
+        } finally {
+            completingRef.current = false;
+        }
+    }
 
     const handleModalSubmit = (userAnswer: string) => {
-        if (selectedChallenge) {
-            onMarkComplete(selectedChallenge, userAnswer);
-        }
-        setIsModalOpen(false);
-        setSelectedChallenge(null);
+        const challenge = selectedChallenge;
+        closeModal();
+        if (challenge) void complete(challenge, userAnswer);
     };
 
-    const handleModalClose = () => {
-        // Mesmo que o utilizador feche/salte, marca como completo
-        if (selectedChallenge) {
-            onMarkComplete(selectedChallenge, null);
-        }
-        setIsModalOpen(false);
-        setSelectedChallenge(null);
+    // "Saltar": completes the challenge without a reflection.
+    const handleModalSkip = () => {
+        const challenge = selectedChallenge;
+        closeModal();
+        if (challenge) void complete(challenge, null);
     };
 
     // Per challenge, there is a "Mark Complete" button
@@ -64,7 +78,8 @@ export default function Challenges({
                     key={selectedChallenge.id}
                     challenge={selectedChallenge}
                     onSubmit={handleModalSubmit}
-                    onClose={handleModalClose}
+                    onClose={handleModalSkip}
+                    onDismiss={closeModal}
                 />
             )}
             {currentBatchDay.level == 1 || currentBatchDay.level == 2 ? (
