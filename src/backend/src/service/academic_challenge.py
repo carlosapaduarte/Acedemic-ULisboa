@@ -89,11 +89,14 @@ def complete_challenge(
         raise HTTPException(status_code=409, detail="This challenge program is no longer active")
     # marca o desafio como completo
     ranks_before = gamification_service.get_completed_level_ranks(db, user_id, app_scope="academic_challenge")
-    academic_challenge_repo.complete_challenge(
+    newly_completed = academic_challenge_repo.complete_challenge(
         user_id=user_id, batch_id=batch_id, batch_day_id=batch_day_id, 
         challenge_id=challenge_id, completion_date=completion_date,
         user_answer=user_answer
     )
+    if not newly_completed:
+        # Already completed: do not count it twice in metrics/badges.
+        return {"newly_awarded_badges": [], "completed_level_rank": None}
     
     newly_awarded_badges = gamification_service.update_challenge_completion_metrics(db, user_id)
     ranks_after = gamification_service.get_completed_level_ranks(db, user_id, app_scope="academic_challenge")

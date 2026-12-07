@@ -14,6 +14,7 @@
 }
 
 .modalContent {
+    position: relative;
     padding: 2rem;
     box-sizing: border-box;
     width: min(550px, calc(100vw - 2rem));
@@ -110,4 +111,27 @@
     font-size: 0.8rem;
     color: #a0a0a0;
     margin-top: -1rem;
+}
+
+.closeIcon {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+
+    background: none;
+    border: none;
+    color: white;
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.closeIcon:hover:not(:disabled) {
+    opacity: 1;
+}
+
+.closeIcon:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
 }

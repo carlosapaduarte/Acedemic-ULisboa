@@ -19,6 +19,7 @@
     "reflection_edit": "Edit reflection",
     "reflection_delete": "Delete reflection",
     "reflection_cancel": "Cancel",
+    "reflection_close": "Close",
     "reflection_delete_title": "Delete reflection",
     "reflection_delete_confirm": "Delete this reflection? The challenge will remain completed.",
     "reflection_saved": "Reflection saved.",

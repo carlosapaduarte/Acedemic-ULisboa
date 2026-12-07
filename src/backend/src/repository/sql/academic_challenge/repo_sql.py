@@ -92,7 +92,8 @@ class AcademicChallengeSqlRepo(AcademicChallengeRepo):
 
             return new_batch.id
 
-    def complete_challenge(self, user_id: int, batch_id: int, batch_day_id: int, challenge_id: int, completion_date: datetime, user_answer: Optional[str] = None):
+    def complete_challenge(self, user_id: int, batch_id: int, batch_day_id: int, challenge_id: int, completion_date: datetime, user_answer: Optional[str] = None) -> bool:
+        """Marks the challenge as completed. Returns False if it was already completed."""
         with Session(engine) as session:
             statement = select(ChallengeModel).where(
                 ChallengeModel.user_id == user_id,
@@ -105,10 +106,19 @@ class AcademicChallengeSqlRepo(AcademicChallengeRepo):
             if not existing_challenge:
                 raise ValueError("Challenge not found")
 
+            if existing_challenge.completion_date is not None:
+                # Repeated requests (double clicks, "skip" after "save") must not erase the reflection.
+                if user_answer and user_answer.strip() and not existing_challenge.user_answer:
+                    existing_challenge.user_answer = user_answer
+                    session.add(existing_challenge)
+                    session.commit()
+                return False
+
             existing_challenge.completion_date = completion_date
             existing_challenge.user_answer = user_answer
             session.add(existing_challenge)  # This is optional; changes are tracked automatically
             session.commit()
+            return True
 
     def edit_day_notes(self, user_id: int, batch_id: int, batch_day_id: int, notes: str, date: datetime, user_answer: Optional[str] = None):
         with Session(engine) as session:

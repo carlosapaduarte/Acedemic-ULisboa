@@ -105,6 +105,7 @@ export function ChallengesPage() {
                         void complete(reflection.challenge, reflection.day, reflection.batch, null);
                         setReflection(null);
                     }}
+                    onDismiss={() => setReflection(null)}
                 />
             )}
             <div className={`${styles.mainContent}`}>

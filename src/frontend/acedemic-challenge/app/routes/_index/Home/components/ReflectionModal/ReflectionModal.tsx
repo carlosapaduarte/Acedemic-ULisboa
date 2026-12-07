@@ -7,6 +7,8 @@ import styles from "./ReflectionModal.module.css";
 interface ReflectionModalProps {
     challenge: Challenge;
     onClose: () => void;
+    /** Closes without completing or saving (the "X"). */
+    onDismiss: () => void;
     onSubmit: (userAnswer: string) => void;
     editing?: boolean;
     onDelete?: () => void;
@@ -16,6 +18,7 @@ interface ReflectionModalProps {
 export function ReflectionModal({
     challenge,
     onClose,
+    onDismiss,
     onSubmit,
     editing = false,
     onDelete,
@@ -30,8 +33,19 @@ export function ReflectionModal({
 
     if (typeof document === "undefined") return null;
     return createPortal(
-        <div className={styles.modalOverlay}>
+        // Stop clicks from bubbling through the portal into React parents (e.g. the "complete" button).
+        <div className={styles.modalOverlay} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalContent} role="dialog" aria-modal="true" aria-labelledby="reflection-title">
+                <button
+                    type="button"
+                    className={styles.closeIcon}
+                    onClick={onDismiss}
+                    disabled={saving}
+                    aria-label={t("dashboard:reflection_close")}
+                    title={t("dashboard:reflection_close")}
+                >
+                    ×
+                </button>
                 <h2 id="reflection-title">{challenge.title}</h2>
 
                 <label
