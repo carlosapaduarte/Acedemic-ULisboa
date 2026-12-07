@@ -13,6 +13,7 @@ import {
   FaClock,
   FaFolderOpen,
   FaGraduationCap,
+  FaLink,
   FaListCheck,
   FaLock,
   FaMagnifyingGlass,
@@ -37,6 +38,7 @@ interface AppTutorialProps {
 }
 
 const tutorialListStyle = { paddingLeft: "20px", marginTop: "10px" };
+const FIRST_UC = ".tutorial-target-uc-simulator-first";
 
 export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const [mounted, setMounted] = useState(false);
@@ -46,6 +48,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const [stepIndex, setStepIndex] = useState(0);
   const [tasksAlreadyExist, setTasksAlreadyExist] = useState(false);
   const [ucCardExists, setUcCardExists] = useState(false);
+  const [ucLockExists, setUcLockExists] = useState(false);
   const taskModalOpenedRef = useRef(false);
   const savedTutorialsRef = useRef<Set<string>>(new Set());
   // Closing a step with "X" pauses the tour on that step; the floating button resumes it.
@@ -274,6 +277,28 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         content: t("tutorial:notes_search"),
       },
       {
+        target: ".tutorial-target-notes-actions",
+        placement: "bottom" as const,
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <ul style={tutorialListStyle}>
+              <li>{t("tutorial:notes_create_note")}</li>
+              <li>{t("tutorial:notes_create_folder")}</li>
+            </ul>
+          </div>
+        ),
+      },
+      {
+        target: ".tutorial-target-notes-link",
+        placement: "bottom" as const,
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:notes_link_title")} <FaLink aria-hidden="true" /></strong>
+            <p>{t("tutorial:notes_link")}</p>
+          </div>
+        ),
+      },
+      {
         target: ".tutorial-target-notes-list",
         placement: "top" as const,
         content: t("tutorial:notes_list"),
@@ -341,9 +366,10 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         ),
       },
       {
-        target: ".tutorial-target-uc-simulator-first",
+        target: `${FIRST_UC} .tutorial-target-uc-create-grade`,
         placement: "top" as const,
         disableBeacon: true,
+        spotlightClicks: true,
         content: (
           <div style={{ textAlign: "left" }}>
             <strong>{t("tutorial:uc_components_title")}</strong>
@@ -355,7 +381,34 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         ),
       },
       {
-        target: ".tutorial-target-uc-lock",
+        target: `${FIRST_UC} .tutorial-target-uc-target`,
+        placement: "bottom" as const,
+        disableBeacon: true,
+        spotlightClicks: true,
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:uc_target_title")} <FaBullseye aria-hidden="true" /></strong>
+            <p>{t("tutorial:uc_target_set")}</p>
+          </div>
+        ),
+      },
+      {
+        target: `${FIRST_UC} .tutorial-target-uc-progress`,
+        placement: "bottom" as const,
+        disableBeacon: true,
+        content: (
+          <div style={{ textAlign: "left" }}>
+            <strong>{t("tutorial:uc_progress_title")}</strong>
+            <p>{t("tutorial:uc_target_scenarios")}</p>
+          </div>
+        ),
+      },
+    ],
+
+    // Shown only once the first assessment component exists, so the padlock is on screen.
+    curricular_units_lock: [
+      {
+        target: `${FIRST_UC} .tutorial-target-uc-lock`,
         placement: "left" as const,
         disableBeacon: true,
         content: (
@@ -370,17 +423,13 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         ),
       },
       {
-        target: ".tutorial-target-uc-simulator-first",
-        placement: "top" as const,
+        target: `${FIRST_UC} .tutorial-target-uc-bar`,
+        placement: "bottom" as const,
         disableBeacon: true,
         content: (
           <div style={{ textAlign: "left" }}>
-            <strong>{t("tutorial:uc_target_title")} <FaBullseye aria-hidden="true" /></strong>
-            <ul style={tutorialListStyle}>
-              <li>{t("tutorial:uc_target_set")}</li>
-              <li>{t("tutorial:uc_target_bar")}</li>
-              <li>{t("tutorial:uc_target_scenarios")}</li>
-            </ul>
+            <strong>{t("tutorial:uc_bar_title")}</strong>
+            <p>{t("tutorial:uc_target_bar")}</p>
           </div>
         ),
       },
@@ -501,13 +550,22 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       ucCardExists &&
       !seen.includes("page_curricular_units_card")
     ) {
-      // Components, lock and goal live on a UC card, so this part waits for one to exist.
+      // Components and goal live on a UC card, so this part waits for one to exist.
+      // Once the weights reach 100% the "add component" form is gone: point at the card instead.
       stepsToRun = TUTORIAL_STEPS.curricular_units_card.map((step) =>
-        step.target === ".tutorial-target-uc-lock" && !document.querySelector(".tutorial-target-uc-lock")
-          ? { ...step, target: ".tutorial-target-uc-simulator-first", placement: "top" as const }
+        step.target === `${FIRST_UC} .tutorial-target-uc-create-grade` && !document.querySelector(step.target)
+          ? { ...step, target: FIRST_UC }
           : step,
       );
       key = "page_curricular_units_card";
+    } else if (
+      location.pathname.includes("/curricular-units") &&
+      ucLockExists &&
+      seen.includes("page_curricular_units_card") &&
+      !seen.includes("page_curricular_units_lock")
+    ) {
+      stepsToRun = TUTORIAL_STEPS.curricular_units_lock;
+      key = "page_curricular_units_lock";
     }
 
     if (key && key !== tutorialKey) {
@@ -519,7 +577,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
     } else if (key && key === tutorialKey && (run || paused)) {
       setSteps(stepsToRun);
     }
-  }, [user, location.pathname, i18n.language, tutorialKey, run, paused, tasksAlreadyExist, ucCardExists]);
+  }, [user, location.pathname, i18n.language, tutorialKey, run, paused, tasksAlreadyExist, ucCardExists, ucLockExists]);
 
   // A paused tour belongs to its page: leaving the page drops it, so it can start
   // again from the beginning if it was never saved as seen.
@@ -583,9 +641,13 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   useEffect(() => {
     if (!location.pathname.includes("/curricular-units")) {
       setUcCardExists(false);
+      setUcLockExists(false);
       return;
     }
-    const check = () => setUcCardExists(!!document.querySelector(".tutorial-target-uc-card"));
+    const check = () => {
+      setUcCardExists(!!document.querySelector(".tutorial-target-uc-card"));
+      setUcLockExists(!!document.querySelector(`${FIRST_UC} .tutorial-target-uc-lock`));
+    };
     check();
     const interval = setInterval(check, 1000);
     return () => clearInterval(interval);

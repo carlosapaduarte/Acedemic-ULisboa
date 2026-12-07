@@ -473,7 +473,7 @@ function NotesPage() {
             <FaArrowLeft aria-hidden="true" /> {t("notes:back")}
           </button>
         )}
-        <div className={styles.searchBar}>
+        <div className={`${styles.searchBar} tutorial-target-notes-search`}>
           <FaMagnifyingGlass className={styles.searchIcon} />
           <input
             placeholder={t("notes:search_placeholder")}
@@ -485,11 +485,11 @@ function NotesPage() {
         </div>
         <div style={{ flex: 1 }} />
         
-        <div className={styles.actions}>
+        <div className={`${styles.actions} tutorial-target-notes-actions`}>
           <Button className={styles.secondaryButton} onPress={() => setIsCreateFolderOpen(true)}>
             <FaFolderPlus aria-hidden="true" /> {t("notes:create_folder_button")}
           </Button>
-          <Button className={styles.secondaryButton} onPress={() => setIsLinkModalOpen(true)}>
+          <Button className={`${styles.secondaryButton} tutorial-target-notes-link`} onPress={() => setIsLinkModalOpen(true)}>
             <FaCloudArrowUp aria-hidden="true" /> {t("notes:create_link_button")}
           </Button>
           <Button className={styles.primaryButton} onPress={() => setIsCreateFileOpen(true)}>
@@ -498,7 +498,7 @@ function NotesPage() {
         </div>
       </div>
 
-      <div className={styles.contentArea}>
+      <div className={`${styles.contentArea} tutorial-target-notes-list`}>
         <div className={styles.gridContainer}>
           {archivesToShow
             .map(({ archive, path }) => (

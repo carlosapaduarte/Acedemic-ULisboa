@@ -19,6 +19,8 @@
   "select_semester": "Select semester",
   "consult_period": "Browse academic period",
   "apply_period": "Save and view",
+  "change_period": "Change period",
+  "hide_period": "Hide",
   "showing_period": "Viewing: {{year}} · semester {{semester}}",
   "select_period_first": "Select an academic year and semester to view or add curricular units.",
   "invalid_period": "Select semester 1 or 2 and an academic year in 20YY/20YY format with consecutive years (e.g. 2026/2027).",

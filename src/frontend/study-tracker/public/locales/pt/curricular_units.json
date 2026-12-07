@@ -19,6 +19,8 @@
   "select_semester": "Selecionar semestre",
   "consult_period": "Consultar período",
   "apply_period": "Guardar e consultar",
+  "change_period": "Alterar período",
+  "hide_period": "Ocultar",
   "showing_period": "Período consultado: {{year}} · {{semester}}.º semestre",
   "select_period_first": "Seleciona o ano letivo e o semestre para consultar ou adicionar unidades curriculares.",
   "invalid_period": "Seleciona o semestre 1 ou 2 e um ano letivo no formato 20AA/20AA com anos consecutivos (ex.: 2026/2027).",

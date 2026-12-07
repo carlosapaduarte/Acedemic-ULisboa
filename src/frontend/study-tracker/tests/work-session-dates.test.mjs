@@ -7,6 +7,7 @@ import {
   hasInvalidSlotRanges,
   isTimeRangeInvalid,
   localDateFromInput,
+  slotFromInputs,
 } from "../app/routes/tasks/CreateTask/slotValidation.ts";
 
 test("past and future sessions are valid when the end follows the start", () => {
@@ -43,4 +44,16 @@ test("overnight slot duration is formatted for the warning", () => {
   assert.equal(formatSlotDuration("23:30", "01:00"), "1h 30min");
   assert.equal(formatSlotDuration("21:00", "20:00"), "23h");
   assert.equal(formatSlotDuration("10:00", "10:45"), "45min");
+});
+
+test("an overnight slot built from the form ends the next day and is valid", () => {
+  const slot = slotFromInputs("2026-12-08", "23:00", "01:00");
+  assert.equal(slot.start.getDate(), 8);
+  assert.equal(slot.end.getDate(), 9);
+  assert.equal(slot.end.getHours(), 1);
+  assert.equal((slot.end - slot.start) / 60000, 120);
+  assert.equal(hasInvalidSlotRanges([slot]), false);
+  const sameDay = slotFromInputs("2026-12-08", "09:00", "10:30");
+  assert.equal(sameDay.end.getDate(), 8);
+  assert.equal(slotFromInputs("", "09:00", "10:00"), undefined);
 });

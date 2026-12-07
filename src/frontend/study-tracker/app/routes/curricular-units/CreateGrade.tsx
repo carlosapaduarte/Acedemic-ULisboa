@@ -79,7 +79,7 @@ export function CreateGrade({
   }
 
   return (
-    <div className={styles.addGradeSection}>
+    <div className={`${styles.addGradeSection} tutorial-target-uc-create-grade`}>
       <h4 className={styles.subTitle}>
         {t("curricular_units:add_component_title", "Adicionar Avaliação")}
       </h4>

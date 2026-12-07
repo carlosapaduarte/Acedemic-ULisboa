@@ -26,6 +26,7 @@ import calendarStyles from "~/routes/calendar/CreateEvent/EventModal.module.css"
 import { SecondModalContext } from "~/routes/tasks/CreateTask/SecondModalContext";
 import slotStyles from "~/routes/tasks/CreateTask/SlotToWork/slotToWork.module.css";
 import { togglePriority } from "~/routes/tasks/priority";
+import { slotFromInputs } from "~/routes/tasks/CreateTask/slotValidation";
 
 const priorityValues = ["low", "medium", "high"];
 
@@ -124,18 +125,9 @@ const SlotsToWorkSection = React.memo(function SlotsToWorkSection({
         initialStartTime={undefined}
         initialEndTime={undefined}
         onConfirm={(data) => {
-          const [year, month, day] = data.date.split("-").map(Number);
-          const [startH, startM] = data.start.split(":").map(Number);
-          const [endH, endM] = data.end.split(":").map(Number);
-          
-          const startObj = new Date(year, month - 1, day, startH, startM);
-          const endObj = new Date(year, month - 1, day, endH, endM);
-          
-          if (!isNaN(startObj.getTime()) && !isNaN(endObj.getTime())) {
-            setLocalSlots((prev) => [
-              ...prev,
-              { id: crypto.randomUUID(), data: { start: startObj, end: endObj } },
-            ]);
+          const slot = slotFromInputs(data.date, data.start, data.end);
+          if (slot) {
+            setLocalSlots((prev) => [...prev, { id: crypto.randomUUID(), data: slot }]);
           }
         }}
         onCancel={() => {}} // Se cancelar, não fazemos nada e a caixa fantasma não é criada

@@ -6,7 +6,7 @@ import { SecondModalContext } from "~/routes/tasks/CreateTask/SecondModalContext
 import { useTranslation } from "react-i18next";
 import { FaXmark } from "react-icons/fa6";
 import { SlotToWorkDto } from "~/service/output_dtos";
-import { endsNextDay, formatSlotDuration, isTimeRangeInvalid, localDateFromInput } from "~/routes/tasks/CreateTask/slotValidation";
+import { endsNextDay, formatSlotDuration, isTimeRangeInvalid, localDateFromInput, slotFromInputs } from "~/routes/tasks/CreateTask/slotValidation";
 
 const formatDate = (
   dateString: string | undefined,
@@ -135,14 +135,6 @@ export function ModalContent({
                   )}
             </p>
           )}
-          {!isEndBeforeStart && endsNextDay(tempStartTime, tempEndTime) && (
-            <p className={styles.warningText} role="status">
-              {t("task:slot_ends_next_day", {
-                duration: formatSlotDuration(tempStartTime, tempEndTime),
-                defaultValue: "Atenção: esta sessão termina no dia seguinte ({{duration}}). Confirma se está correto.",
-              })}
-            </p>
-          )}
 
           <div className={styles.slotFormContainer}>
             <TextField autoFocus>
@@ -194,6 +186,14 @@ export function ModalContent({
                 })}
               />
             </TextField>
+            {!isEndBeforeStart && endsNextDay(tempStartTime, tempEndTime) && (
+              <p className={styles.warningText} role="status">
+                {t("task:slot_ends_next_day", {
+                  duration: formatSlotDuration(tempStartTime, tempEndTime),
+                  defaultValue: "Atenção: esta sessão termina no dia seguinte ({{duration}}). Confirma se está correto.",
+                })}
+              </p>
+            )}
           </div>
 
           <div
@@ -272,22 +272,8 @@ export function SlotToWork({
     setStartTime(data.start);
     setEndTime(data.end);
 
-    const createValidDate = (dateStr: string, timeStr: string) => {
-      const [year, month, day] = dateStr.split("-").map(Number);
-      const [hours, minutes] = timeStr.split(":").map(Number);
-      const newDate = new Date(year, month - 1, day, hours, minutes);
-      return isNaN(newDate.getTime()) ? undefined : newDate;
-    };
-
-    const startObj = createValidDate(data.date, data.start);
-    const endObj = createValidDate(data.date, data.end);
-    if (endObj && endsNextDay(data.start, data.end)) {
-      endObj.setDate(endObj.getDate() + 1);
-    }
-
-    if (startObj && endObj) {
-      onClosePressed({ start: startObj, end: endObj });
-    }
+    const slot = slotFromInputs(data.date, data.start, data.end);
+    if (slot) onClosePressed(slot);
   };
 
   const handleCancel = () => {

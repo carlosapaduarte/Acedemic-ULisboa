@@ -952,3 +952,29 @@
     height: 18px !important;
   }
 }
+
+.periodPanelCollapsed {
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+}
+
+.periodSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.periodSummaryText {
+  margin: 0;
+  font-weight: 600;
+}
+
+.periodSummary + .periodForm {
+  margin-top: 1rem;
+}
+
+.periodSummary .scenariosToggle {
+  margin: 0;
+}
