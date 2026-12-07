@@ -173,3 +173,14 @@
         font-size: clamp(1rem, 2vw, 1.25rem);
     }
 }
+
+.confirmLevelButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.confirmHint {
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}

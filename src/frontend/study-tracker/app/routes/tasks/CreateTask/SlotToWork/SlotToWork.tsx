@@ -6,7 +6,7 @@ import { SecondModalContext } from "~/routes/tasks/CreateTask/SecondModalContext
 import { useTranslation } from "react-i18next";
 import { FaXmark } from "react-icons/fa6";
 import { SlotToWorkDto } from "~/service/output_dtos";
-import { endsNextDay, isTimeRangeInvalid, localDateFromInput } from "~/routes/tasks/CreateTask/slotValidation";
+import { endsNextDay, formatSlotDuration, isTimeRangeInvalid, localDateFromInput } from "~/routes/tasks/CreateTask/slotValidation";
 
 const formatDate = (
   dateString: string | undefined,
@@ -136,8 +136,11 @@ export function ModalContent({
             </p>
           )}
           {!isEndBeforeStart && endsNextDay(tempStartTime, tempEndTime) && (
-            <p className={styles.infoText}>
-              {t("task:slot_ends_next_day", "Esta sessão termina no dia seguinte.")}
+            <p className={styles.warningText} role="status">
+              {t("task:slot_ends_next_day", {
+                duration: formatSlotDuration(tempStartTime, tempEndTime),
+                defaultValue: "Atenção: esta sessão termina no dia seguinte ({{duration}}). Confirma se está correto.",
+              })}
             </p>
           )}
 

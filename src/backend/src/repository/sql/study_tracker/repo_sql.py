@@ -470,7 +470,8 @@ class StudyTrackerSqlRepo(StudyTrackerRepo):
         session.add(new_task_model)
         session.flush()
 
-        for tag_id_str in task.tags:
+        # Duplicate tag ids would violate the task-tag primary key.
+        for tag_id_str in dict.fromkeys(task.tags):
             try:
                 tag_id = int(tag_id_str)
                 tag_obj = session.get(TagModel, tag_id)

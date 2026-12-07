@@ -72,5 +72,5 @@
   "deadline_day_ago": "Há 1 dia",
   "deadline_days_ago": "Há {{count}} dias",
   "slot_end_equals_start": "A hora de fim deve ser diferente da hora de início.",
-  "slot_ends_next_day": "Esta sessão termina no dia seguinte."
+  "slot_ends_next_day": "Atenção: esta sessão termina no dia seguinte ({{duration}}). Confirma se está correto."
 }

@@ -150,6 +150,8 @@ export function ChallengeTutorial({ user, refreshUser, ready, resetVersion }: Ch
             ) : t(`tutorial:${text}`),
             placement: step.target === "body" ? "center" : "auto",
             disableBeacon: true,
+            // Let users interact with the highlighted element (e.g. "Confirm") while the tour runs.
+            spotlightClicks: true,
         };
     }), [active, t]);
 
