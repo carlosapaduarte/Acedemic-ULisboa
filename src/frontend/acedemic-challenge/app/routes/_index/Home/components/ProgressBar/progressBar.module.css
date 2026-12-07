@@ -50,9 +50,14 @@
 }
 
 .progressBarLabel {
-    margin-top: 0.25rem;
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
 
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-weight: bold;
-    opacity: 0.8;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
 }

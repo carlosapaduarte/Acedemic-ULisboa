@@ -75,7 +75,7 @@ export default function Challenges({
             {/* Rendered once, outside any button: portal clicks still bubble through React parents. */}
             {isModalOpen && selectedChallenge && (
                 <ReflectionModal
-                    key={selectedChallenge.id}
+                    key={`reflection-${selectedChallenge.id}`}
                     challenge={selectedChallenge}
                     onSubmit={handleModalSubmit}
                     onClose={handleModalSkip}

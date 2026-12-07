@@ -240,7 +240,7 @@ function GradeRow({
           disabled={locking || (!g.is_locked && localValue === "")}
           aria-label={t(g.is_locked ? "curricular_units:btn_unlock" : "curricular_units:btn_lock")}
           title={t(g.is_locked ? "curricular_units:btn_unlock" : "curricular_units:btn_lock")}
-          className={`${styles.btnLock} ${!g.is_locked && styles.btnLockUnlocked}`}
+          className={`${styles.btnLock} ${!g.is_locked && styles.btnLockUnlocked} ${index === 0 ? "tutorial-target-uc-lock" : ""}`}
         >
           {g.is_locked ? <FaLock /> : <FaUnlock />}
         </button>

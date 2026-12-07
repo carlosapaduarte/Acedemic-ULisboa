@@ -68,6 +68,8 @@
   "uc_create_name": "Nome: tal como aparece no teu plano de estudos.",
   "uc_create_ects": "ECTS: os créditos da UC. Servem para ponderar a média — uma UC de 6 ECTS conta o dobro de uma de 3.",
   "uc_create_min": "Nota mínima: a nota necessária para aprovação (por defeito 9,5). Aparece como marcador na barra de progresso.",
+  "uc_card_title": "A tua UC",
+  "uc_card_intro": "J? tens uma UC criada! Vamos ver como adicionar as componentes de avaliação, usar o cadeado e definir a tua meta.",
   "uc_components_title": "3. Componentes de avaliação",
   "uc_components_weights": "Adiciona cada componente com o seu peso (ex.: Teste 40%, Projeto 60%). Os pesos têm de somar 100% para que a meta e os cenários sejam calculados.",
   "uc_components_values": "Escreve a nota de cada componente. Enquanto não a tornares definitiva, é apenas uma simulação: podes experimentar valores à vontade.",

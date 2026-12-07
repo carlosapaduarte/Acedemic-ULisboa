@@ -45,6 +45,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
   const [tutorialKey, setTutorialKey] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
   const [tasksAlreadyExist, setTasksAlreadyExist] = useState(false);
+  const [ucCardExists, setUcCardExists] = useState(false);
   const taskModalOpenedRef = useRef(false);
   const savedTutorialsRef = useRef<Set<string>>(new Set());
   // Closing a step with "X" pauses the tour on that step; the floating button resumes it.
@@ -325,6 +326,20 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         content: t("tutorial:uc_create_more"),
         disableBeacon: true,
       },
+    ],
+
+    curricular_units_card: [
+      {
+        target: ".tutorial-target-uc-simulator-first",
+        placement: "top" as const,
+        disableBeacon: true,
+        content: (
+          <div>
+            <strong>{t("tutorial:uc_card_title")} <FaGraduationCap aria-hidden="true" /></strong>
+            <p>{t("tutorial:uc_card_intro")}</p>
+          </div>
+        ),
+      },
       {
         target: ".tutorial-target-uc-simulator-first",
         placement: "top" as const,
@@ -340,8 +355,8 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
         ),
       },
       {
-        target: ".tutorial-target-uc-simulator-first",
-        placement: "top" as const,
+        target: ".tutorial-target-uc-lock",
+        placement: "left" as const,
         disableBeacon: true,
         content: (
           <div style={{ textAlign: "left" }}>
@@ -481,6 +496,19 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       stepsToRun = TUTORIAL_STEPS.curricular_units_page;
       key = "page_curricular_units";
     }
+    else if (
+      location.pathname.includes("/curricular-units") &&
+      ucCardExists &&
+      !seen.includes("page_curricular_units_card")
+    ) {
+      // Components, lock and goal live on a UC card, so this part waits for one to exist.
+      stepsToRun = TUTORIAL_STEPS.curricular_units_card.map((step) =>
+        step.target === ".tutorial-target-uc-lock" && !document.querySelector(".tutorial-target-uc-lock")
+          ? { ...step, target: ".tutorial-target-uc-simulator-first", placement: "top" as const }
+          : step,
+      );
+      key = "page_curricular_units_card";
+    }
 
     if (key && key !== tutorialKey) {
       setSteps(stepsToRun);
@@ -491,7 +519,7 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
     } else if (key && key === tutorialKey && (run || paused)) {
       setSteps(stepsToRun);
     }
-  }, [user, location.pathname, i18n.language, tutorialKey, run, paused, tasksAlreadyExist]);
+  }, [user, location.pathname, i18n.language, tutorialKey, run, paused, tasksAlreadyExist, ucCardExists]);
 
   // A paused tour belongs to its page: leaving the page drops it, so it can start
   // again from the beginning if it was never saved as seen.
@@ -551,6 +579,17 @@ export function AppTutorial({ user, refreshUser }: AppTutorialProps) {
       return () => clearInterval(checkUCreated);
     }
   }, [stepIndex, run, tutorialKey]);
+
+  useEffect(() => {
+    if (!location.pathname.includes("/curricular-units")) {
+      setUcCardExists(false);
+      return;
+    }
+    const check = () => setUcCardExists(!!document.querySelector(".tutorial-target-uc-card"));
+    check();
+    const interval = setInterval(check, 1000);
+    return () => clearInterval(interval);
+  }, [location.pathname]);
 
   // Tasks tutorial: pause while the create modal is open (the Joyride overlay would
   // cover it) and continue to the list once the first task exists.

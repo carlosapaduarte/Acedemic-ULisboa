@@ -24,15 +24,15 @@ export function ProgressBar({
                              } as React.CSSProperties}>
                     </div>
                 </div>
+                {total !== undefined && total > 0 && (
+                    <span className={styles.progressBarLabel}>
+                        {completed ?? 0}/{total} ({Math.round(progress)}%)
+                    </span>
+                )}
                 <img src="icons/trophy_icon.svg"
                      alt={t("common:trophy")}
                      className={styles.progressBarTrophyIcon} />
             </div>
-            {total !== undefined && total > 0 && (
-                <span className={styles.progressBarLabel}>
-                    {completed ?? 0}/{total} ({Math.round(progress)}%)
-                </span>
-            )}
         </div>
     );
 }
