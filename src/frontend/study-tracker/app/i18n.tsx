@@ -45,4 +45,6 @@ export const i18nConfig = {
   supportedLngs: ["en", "pt"],
   fallbackLng: "en",
   defaultNS: "common",
+  // React already escapes rendered text, so i18next must not escape values (e.g. "2026/2027").
+  interpolation: { escapeValue: false },
 };

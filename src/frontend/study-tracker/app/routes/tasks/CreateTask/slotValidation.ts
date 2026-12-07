@@ -5,13 +5,22 @@ export function localDateFromInput(dateString: string): Date {
   return new Date(year, month - 1, day);
 }
 
-/** Compares HH:mm strings (same-day slot picker). */
+/** An end time earlier than the start (e.g. 21:00 → 00:00) means the slot ends the next day. */
+export function endsNextDay(
+  startTime: string | undefined,
+  endTime: string | undefined,
+): boolean {
+  if (!startTime || !endTime) return false;
+  return endTime < startTime;
+}
+
+/** Only an empty (zero-length) range is invalid; overnight ranges end the next day. */
 export function isTimeRangeInvalid(
   startTime: string | undefined,
   endTime: string | undefined,
 ): boolean {
   if (!startTime || !endTime) return false;
-  return endTime <= startTime;
+  return endTime === startTime;
 }
 
 export function isSlotRangeInvalid(slot: SlotToWorkDto): boolean {

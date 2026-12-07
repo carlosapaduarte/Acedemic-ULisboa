@@ -14,6 +14,7 @@ import { EnergyStats } from "./Energy";
 import { FocusStats } from "./FocusStats";
 import { SummaryCards } from "./SummaryCards";
 import { DrillDownStats } from "./DrillDownStats";
+import { FOCUS_RECORDED_EVENT } from "~/routes/pomodoro/usePomodoro";
 
 export default function Statistics() {
   const { t } = useTranslation(["statistics"]);
@@ -46,6 +47,15 @@ export default function Statistics() {
       }
     }
     loadData();
+  }, []);
+
+  // A session that finishes (or is synced) while this page is open must count too.
+  useEffect(() => {
+    const refresh = () => {
+      service.getStudyTimeByWeek().then(setWeeklyStudyTime).catch(() => {});
+    };
+    window.addEventListener(FOCUS_RECORDED_EVENT, refresh);
+    return () => window.removeEventListener(FOCUS_RECORDED_EVENT, refresh);
   }, []);
 
   return (

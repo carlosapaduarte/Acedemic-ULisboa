@@ -60,9 +60,9 @@ export default function SelectLevelPage(
                         selectedLevel={selectedLevel}
                         onLevelClick={setSelectedLevel}
                     />
-                    <div className={`${styles.confirmButtonContainer} tutorial-target-level-confirm`}>
+                    <div className={styles.confirmButtonContainer}>
                         <button 
-                            className={`${styles.confirmLevelButton}`}
+                            className={`${styles.confirmLevelButton} tutorial-target-level-confirm`}
                             // 💡 MAGIA MOBILE: onTouchEnd forçado
                             onTouchEnd={(e) => {
                                 e.preventDefault(); // Impede o browser de baralhar o toque com scroll

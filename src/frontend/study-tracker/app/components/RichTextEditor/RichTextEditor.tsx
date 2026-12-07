@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import styles from "./richTextEditor.module.css";
@@ -8,11 +9,18 @@ const MenuBar = ({ editor }: { editor: any }) => {
   const { t } = useTranslation(["task", "notes"]);
   if (!editor) return null;
 
+  // Keep the editor's focus/selection on mouse down and focus without scrolling,
+  // otherwise the page jumps to the bottom whenever a formatting button is used.
+  const run = (apply: (chain: any) => any) => () =>
+    apply(editor.chain().focus(null, { scrollIntoView: false })).run();
+  const keepFocus = (event: React.MouseEvent) => event.preventDefault();
+
   return (
     <div className={styles.menuBar}>
       <button
         type="button"
-        onClick={() => editor.chain().focus().toggleBold().run()}
+        onMouseDown={keepFocus}
+        onClick={run((c) => c.toggleBold())}
         className={editor.isActive("bold") ? styles.isActive : ""}
         aria-label={t("notes:bold")}
         title={t("notes:bold")}
@@ -21,7 +29,8 @@ const MenuBar = ({ editor }: { editor: any }) => {
       </button>
       <button
         type="button"
-        onClick={() => editor.chain().focus().toggleItalic().run()}
+        onMouseDown={keepFocus}
+        onClick={run((c) => c.toggleItalic())}
         className={editor.isActive("italic") ? styles.isActive : ""}
         aria-label={t("notes:italic")}
         title={t("notes:italic")}
@@ -30,7 +39,8 @@ const MenuBar = ({ editor }: { editor: any }) => {
       </button>
       <button
         type="button"
-        onClick={() => editor.chain().focus().toggleStrike().run()}
+        onMouseDown={keepFocus}
+        onClick={run((c) => c.toggleStrike())}
         className={editor.isActive("strike") ? styles.isActive : ""}
         aria-label={t("notes:strike")}
         title={t("notes:strike")}
@@ -39,7 +49,8 @@ const MenuBar = ({ editor }: { editor: any }) => {
       </button>
       <button
         type="button"
-        onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+        onMouseDown={keepFocus}
+        onClick={run((c) => c.toggleHeading({ level: 1 }))}
         className={editor.isActive("heading", { level: 1 }) ? styles.isActive : ""}
         aria-label={t("notes:heading_1")}
         title={t("notes:heading_1")}
@@ -48,7 +59,8 @@ const MenuBar = ({ editor }: { editor: any }) => {
       </button>
       <button
         type="button"
-        onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+        onMouseDown={keepFocus}
+        onClick={run((c) => c.toggleHeading({ level: 2 }))}
         className={editor.isActive("heading", { level: 2 }) ? styles.isActive : ""}
         aria-label={t("notes:heading_2")}
         title={t("notes:heading_2")}
@@ -57,7 +69,8 @@ const MenuBar = ({ editor }: { editor: any }) => {
       </button>
       <button
         type="button"
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
+        onMouseDown={keepFocus}
+        onClick={run((c) => c.toggleBulletList())}
         className={editor.isActive("bulletList") ? styles.isActive : ""}
         aria-label={t("notes:bullets")}
         title={t("notes:bullets")}
@@ -66,7 +79,8 @@ const MenuBar = ({ editor }: { editor: any }) => {
       </button>
       <button
         type="button"
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        onMouseDown={keepFocus}
+        onClick={run((c) => c.toggleOrderedList())}
         className={editor.isActive("orderedList") ? styles.isActive : ""}
         aria-label={t("notes:numbered")}
         title={t("notes:numbered")}

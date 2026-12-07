@@ -3,6 +3,7 @@
   background-color: transparent;
   border: none;
   width: 100%;
+  min-width: 0;
   max-width: none;
   min-height: 0;
   margin: 0;
@@ -47,15 +48,21 @@
   color: var(--color-3, #990553);
 }
 
-/* ✍️ O TEXTO EM SI */
+/* ✍️ O TEXTO EM SI - a bounded writing box that never grows wider than the page */
 .editorContent {
   flex: 1;
-  display: flex;
-  min-height: 60vh;
-  padding: 0;
-  /* Notion-like: the text sits directly on the page, without a framed box. */
-  background: transparent;
-  border: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 50vh;
+  max-height: 65vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem 1.25rem;
+  box-sizing: border-box;
+  background: rgba(128, 128, 128, 0.06);
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 10px;
   cursor: text;
   font-family: var(--font-family1);
   color: var(--text-color-1, #eaeaea);
@@ -63,24 +70,31 @@
   line-height: 1.7;
 }
 
-/* TipTap's class names are global; CSS Modules would otherwise rename them. */
-.editorContent > :global(.tiptap) {
-  display: flex;
-  flex: 1;
+.editorContent:focus-within {
+  border-color: rgba(128, 128, 128, 0.5);
 }
 
-/* Força o cursor a piscar com uma cor visível */
+/* TipTap's class names are global; CSS Modules would otherwise rename them.
+   The editor must be a normal block so paragraphs stack vertically. */
 .editorContent :global(.ProseMirror) {
+  display: block;
   outline: none;
   border: none;
   box-shadow: none;
-  flex: 1;
-  min-height: 60vh;
+  min-height: calc(50vh - 2rem);
   width: 100%;
-  padding: 0.25rem 0;
+  max-width: 100%;
+  padding: 0;
   box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   cursor: text;
-  caret-color: var(--text-color-1, #fff); 
+  caret-color: var(--text-color-1, #fff);
+}
+
+.editorContent :global(.ProseMirror) p {
+  margin: 0;
 }
 
 .editorContent :global(.ProseMirror) p:global(.is-editor-empty):first-child::before {
@@ -93,7 +107,7 @@
 }
 
 .editorContent :global(.ProseMirror) > * + * {
-  margin-top: 1em;
+  margin-top: 0.5em;
 }
 
 .editorContent :global(.ProseMirror) h1,

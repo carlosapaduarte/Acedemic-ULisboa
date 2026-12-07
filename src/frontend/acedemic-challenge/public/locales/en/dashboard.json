@@ -1,5 +1,5 @@
 {
-    "view_edit_notes": "View/Edit Notes",
+    "view_edit_notes": "View/Edit note",
     "confirm_new_note": "Submit",
     "current_challenge": "Today's Challenges",
     "day": "Day",
@@ -11,8 +11,8 @@
     "main_message": "Best way to break a habit is to drop it",
     "mark_complete": "Mark Complete",
     "my_notes": "My Notes",
-    "no_notes": "No notes yet...",
-    "notes": "Notes",
+    "no_notes": "No note yet...",
+    "notes": "Note",
     "not_on_batch_message": "You are not in a set of 21 challenges yet, select a level to start a new one!",
     "reflection_placeholder": "Write here your reflection...",
     "reflection_add": "Add reflection",

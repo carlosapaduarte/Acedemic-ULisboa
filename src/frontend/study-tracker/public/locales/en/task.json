@@ -70,5 +70,7 @@
   "deadline_days_left": "{{count}} days left",
   "deadline_yesterday": "Due: Yesterday",
   "deadline_day_ago": "1 day ago",
-  "deadline_days_ago": "{{count}} days ago"
+  "deadline_days_ago": "{{count}} days ago",
+  "slot_end_equals_start": "End time must be different from start time.",
+  "slot_ends_next_day": "This session ends the next day."
 }

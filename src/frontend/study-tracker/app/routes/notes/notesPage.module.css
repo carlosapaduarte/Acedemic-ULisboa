@@ -18,6 +18,7 @@
 .editorWorkspace {
   display: flex;
   flex: 1 0 auto;
+  min-width: 0;
   min-height: calc(100vh - 11rem);
   margin-top: 1.25rem;
 }

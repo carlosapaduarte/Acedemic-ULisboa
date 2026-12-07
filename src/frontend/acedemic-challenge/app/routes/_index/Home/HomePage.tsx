@@ -20,6 +20,8 @@ function useHomePage() {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [completedCount, setCompletedCount] = useState(0);
+    const [totalCount, setTotalCount] = useState(0);
 
     useEffect(() => {
         if (!batchDays || !currentBatch) return;
@@ -31,6 +33,8 @@ function useHomePage() {
         const completedCount = allChallenges.filter(
             (c) => c.completionDate,
         ).length;
+        setCompletedCount(completedCount);
+        setTotalCount(allChallenges.length);
         setProgress(
             allChallenges.length > 0
                 ? (completedCount / allChallenges.length) * 100
@@ -73,6 +77,8 @@ function useHomePage() {
     return {
         ...contextData,
         progress,
+        completedCount,
+        totalCount,
         isModalOpen,
         setIsModalOpen,
         notesText,
@@ -88,6 +94,8 @@ function HomePageContent() {
         currentBatch,
         currentDayIndex,
         progress,
+        completedCount,
+        totalCount,
         fetchUserInfo,
         isModalOpen,
         setIsModalOpen,
@@ -116,7 +124,11 @@ function HomePageContent() {
                 </>
             ) : (
                 <>
-                    <ProgressBar progress={progress} />
+                    <ProgressBar
+                        progress={progress}
+                        completed={completedCount}
+                        total={totalCount}
+                    />
                     <ChallengeView
                         onViewNotesButtonClick={() => setIsModalOpen(true)}
                     />

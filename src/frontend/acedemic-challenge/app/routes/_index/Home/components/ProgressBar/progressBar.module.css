@@ -48,3 +48,11 @@
 
     height: 110%;
 }
+
+.progressBarLabel {
+    margin-top: 0.25rem;
+
+    font-size: 0.85rem;
+    font-weight: bold;
+    opacity: 0.8;
+}
