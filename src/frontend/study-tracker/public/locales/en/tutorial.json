@@ -68,6 +68,8 @@
   "uc_create_name": "Name: as it appears in your study plan.",
   "uc_create_ects": "ECTS: the course credits. They weight the average — a 6 ECTS course counts twice as much as a 3 ECTS one.",
   "uc_create_min": "Minimum grade: the grade needed to pass (9.5 by default). It is shown as a marker on the progress bar.",
+  "uc_card_title": "Your course unit",
+  "uc_card_intro": "You now have a course unit! Let's see how to add assessment components, use the lock and set your goal.",
   "uc_components_title": "3. Assessment components",
   "uc_components_weights": "Add each component with its weight (e.g. Test 40%, Project 60%). Weights must add up to 100% before the target and scenarios can be calculated.",
   "uc_components_values": "Enter the grade for each component. Until you make it final, it is only a simulation: feel free to try different values.",
